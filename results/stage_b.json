@@ -1,0 +1,1700 @@
+{
+ "sources": {
+  "commit": "281c1e91d56bfbaf6868a3846d09b4026d253d95",
+  "files": {
+   "arena_rank/models/agent_index.py": {
+    "bytes": 34949,
+    "sha256": "c85d2b5ee7b4d6259aac5ef9ab90edd79bd2bf4e81dc9b436c79acb4e13e32eb"
+   },
+   "examples/example_utils.py": {
+    "bytes": 28736,
+    "sha256": "3c62dca0ca948f65f57c1079a121fd3f7973e7cf4c96c2037709eaa291803de6"
+   },
+   "examples/agent_arena.ipynb": {
+    "bytes": 4224,
+    "sha256": "a6c2430b77493ce4b727e69ee6ffc08391d6ebca705091474d3397113458d6b6"
+   },
+   "external/agent-arena-10k/data/outcomes/train-00000.parquet": {
+    "bytes": 925134,
+    "sha256": "4bd8f1dcc96485feb322c22b516a1ae50b42324ad887d418458089033eace95b"
+   },
+   "external/agent-arena-10k/data/sessions/sessions-three-columns.parquet": {
+    "bytes": 388220,
+    "sha256": "a09c14a6d47fe2f53fbc541050046e28213f5fce9753d819caa55b61ce9244c8"
+   },
+   "external/leaderboard-dataset/3d1ce1904b8452159035df739af7ec47b849c77b/agent_capability/full-00000-of-00001.parquet": {
+    "bytes": 184454,
+    "sha256": "d4912acd2dba8ecb04a28fc6dc5f8f41e8123a272d938e82ada034683f50fcf9"
+   }
+  }
+ },
+ "environment": {
+  "python": "3.12.13",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "jax": "0.12.2",
+  "scipy": "1.18.1",
+  "pyarrow": "27.0.0"
+ },
+ "code_path": [
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 71,
+   "text": "INDEX_SCALE = 1000.0",
+   "shows": "one index point is 1/1000 of sigma"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 72,
+   "text": "INDEX_MEAN = 1000.0",
+   "shows": "the level of a first computation"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 101,
+   "text": "AGENT_SIGNALS: tuple[SignalConfig, ...] = (",
+   "shows": "the nine signals and their weights, lines 101 to 111"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 114,
+   "text": "COMPONENT_INDEXES: dict[str, tuple[str, ...]] = {",
+   "shows": "the three sub-indexes, lines 114 to 118"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 529,
+   "text": "table.insert(5, \"rank_best\", 1 + (lower[None, :] > upper[:, None]).sum(axis=1))",
+   "shows": "rank ranges: the best rank counts the entries whose interval lies entirely above"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 530,
+   "text": "table.insert(6, \"rank_worst\", len(table) - (upper[None, :] < lower[:, None]).sum(axis=1))",
+   "shows": "the worst rank is counted over every entry of the table"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 565,
+   "text": "if previous is None:",
+   "shows": "index_scores: a first computation"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 566,
+   "text": "anchor = np.ones(len(labels), dtype=bool)",
+   "shows": "every entry is an anchor"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 567,
+   "text": "level = INDEX_MEAN",
+   "shows": "and the signal's level is 1000"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 570,
+   "text": "anchor = (",
+   "shows": "index_scores: a later computation, anchors are entries in both with at least the median number of sessions (lines 570 to 574)"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 577,
+   "text": "level = float(before.loc[anchor, \"score\"].mean())",
+   "shows": "the signal's level is the mean previous score of its anchors"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 579,
+   "text": "scale = INDEX_SCALE / fit.sigma",
+   "shows": "the scale of one signal"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 580,
+   "text": "contrasts = rows - rows[anchor].mean(axis=0)",
+   "shows": "effects are taken relative to the anchors' mean"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 592,
+   "text": "pd.Series(level + scale * contrasts @ fit.theta, index=labels),",
+   "shows": "a signal score is level + scale x contrast"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 606,
+   "text": "min_coverage: float = 0.99,",
+   "shows": "combine_scores: the coverage floor"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 622,
+   "text": "share = score.notna() * weight[present]",
+   "shows": "weights of the signals that score an entry"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 623,
+   "text": "coverage = share.sum(axis=1) / weight.sum()",
+   "shows": "coverage of an entry"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 624,
+   "text": "covered = coverage.index[coverage >= min_coverage]",
+   "shows": "entries below the floor are left out"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 625,
+   "text": "share = share.loc[covered].div(share.loc[covered].sum(axis=1), axis=0)",
+   "shows": "weights rescaled over the signals an entry has"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 634,
+   "text": "(score.loc[covered].fillna(0.0) * share).sum(axis=1),",
+   "shows": "the index: the weighted mean of the signal scores, nothing added"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 682,
+   "text": "sigma=before.sigma if before else None,",
+   "shows": "agent_leaderboard: each signal keeps its own sigma"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 687,
+   "text": "previous=previous.signals.get(config.name) if previous else None,",
+   "shows": "each signal is anchored to its own previous scores"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 691,
+   "text": "weights = {config.name: config.weight for config in signals if config.name in scores}",
+   "shows": "weights by signal name"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 692,
+   "text": "groups = {\"agent_arena\": tuple(weights), **COMPONENT_INDEXES}",
+   "shows": "the index and the sub-indexes are built the same way"
+  },
+  {
+   "file": "arena_rank/models/agent_index.py",
+   "line": 694,
+   "text": "name: combine_scores(",
+   "shows": "each of them by combine_scores (lines 693 to 702)"
+  },
+  {
+   "file": "examples/example_utils.py",
+   "line": 609,
+   "text": "sessions = pd.read_parquet(os.path.join(root, \"data\", \"sessions\"), columns=[\"session_id\", \"date\", \"model\"])",
+   "shows": "the notebook reads three columns of the sessions"
+  },
+  {
+   "file": "examples/example_utils.py",
+   "line": 632,
+   "text": "\"\"\"The production Agent Arena Index (`agent_capability`) from `lmarena-ai/leaderboard-dataset`.",
+   "shows": "the authors name the configuration that holds the production index"
+  },
+  {
+   "file": "examples/example_utils.py",
+   "line": 674,
+   "text": "A single computation puts the mean of its models at 1000; production carries its level over from",
+   "shows": "the helper's own description, lines 672 to 679"
+  },
+  {
+   "file": "examples/example_utils.py",
+   "line": 684,
+   "text": "offset = both[\"index_score\"].mean() - both[\"score\"].mean()",
+   "shows": "anchor_to_production: one offset, from index scores"
+  },
+  {
+   "file": "examples/example_utils.py",
+   "line": 686,
+   "text": "return both.assign(**{c: both[c] + offset for c in (\"score\", \"ci_lower\", \"ci_upper\")})",
+   "shows": "added to the release index and its interval; no signal is touched"
+  }
+ ],
+ "previous_attributes_read_by_agent_leaderboard": [
+  "fits",
+  "signals"
+ ],
+ "code_weights": {
+  "task_outcome_explicit": "1.0",
+  "praise_complaint": "1.0",
+  "steerability": "1.0",
+  "tool_reliability_write_manage": "0.17",
+  "tool_reliability_execute": "0.06",
+  "tool_reliability_build_test": "0.1",
+  "tool_reliability_process_control": "0.035",
+  "tool_reliability_web_retrieval": "0.075",
+  "read_efficiency": "0.06"
+ },
+ "component_indexes": {
+  "task_outcome": [
+   "task_outcome_explicit",
+   "praise_complaint"
+  ],
+  "steering": [
+   "steerability"
+  ],
+  "tool_use": [
+   "tool_reliability_write_manage",
+   "tool_reliability_execute",
+   "tool_reliability_build_test",
+   "tool_reliability_process_control",
+   "tool_reliability_web_retrieval",
+   "read_efficiency"
+  ]
+ },
+ "release": {
+  "rows": [
+   {
+    "model": "Claude Fable 5.2 (high)",
+    "index": 1299.2605086567385,
+    "weighted_mean_of_signals": 1299.2605086567385,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 4 Carbon (high)",
+    "index": 1295.0880664254641,
+    "weighted_mean_of_signals": 1295.0880664254641,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.1 Terra (Max)",
+    "index": 1203.3230337987907,
+    "weighted_mean_of_signals": 1203.3230337987904,
+    "difference": 2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 4 Neon (high)",
+    "index": 1188.9247534333767,
+    "weighted_mean_of_signals": 1188.9247534333767,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Opus 5.5 (High)",
+    "index": 1142.760548310119,
+    "weighted_mean_of_signals": 1142.7605483101192,
+    "difference": -2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.2 Astra (Max)",
+    "index": 1124.8992660869935,
+    "weighted_mean_of_signals": 1124.8992660869937,
+    "difference": -2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Grok 4.7 (xHigh)",
+    "index": 1124.2752820329958,
+    "weighted_mean_of_signals": 1124.2752820329958,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Kimi K3 (Max)",
+    "index": 1085.6101343372002,
+    "weighted_mean_of_signals": 1085.6101343372002,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.2 Sol (Max)",
+    "index": 1077.6960601236233,
+    "weighted_mean_of_signals": 1077.6960601236233,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 3.8 Flash (High)",
+    "index": 1037.8048539058782,
+    "weighted_mean_of_signals": 1037.804853905878,
+    "difference": 2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Muse Wonder (Max)",
+    "index": 1034.4877737109307,
+    "weighted_mean_of_signals": 1034.4877737109307,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GLM-5.3-Flash",
+    "index": 1027.0697587910715,
+    "weighted_mean_of_signals": 1027.0697587910715,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Sonnet 5.5 (High)",
+    "index": 1022.3148479177943,
+    "weighted_mean_of_signals": 1022.3148479177943,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiMo-V2.6-Pro",
+    "index": 1018.2551099261511,
+    "weighted_mean_of_signals": 1018.2551099261515,
+    "difference": -3.410605131648481e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GLM-5.3 (Max)",
+    "index": 1001.506033132713,
+    "weighted_mean_of_signals": 1001.5060331327131,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Inkling 2 Small",
+    "index": 997.029243114207,
+    "weighted_mean_of_signals": 997.029243114207,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Haiku 5.5 (High)",
+    "index": 996.7111754834608,
+    "weighted_mean_of_signals": 996.7111754834608,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6 Luna (Max)",
+    "index": 990.0787056024477,
+    "weighted_mean_of_signals": 990.0787056024476,
+    "difference": 1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+    "index": 988.1119758067381,
+    "weighted_mean_of_signals": 988.1119758067382,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiMo-V2.6-Flash",
+    "index": 982.4694879535273,
+    "weighted_mean_of_signals": 982.4694879535273,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Qwen3.8-Max",
+    "index": 978.3565789398626,
+    "weighted_mean_of_signals": 978.3565789398627,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Grok 4.6 (xHigh)",
+    "index": 972.1707502042392,
+    "weighted_mean_of_signals": 972.1707502042392,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Mistral Large 4",
+    "index": 935.7547714642047,
+    "weighted_mean_of_signals": 935.7547714642047,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Muse Ember (Max)",
+    "index": 897.4626049958862,
+    "weighted_mean_of_signals": 897.4626049958862,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiniMax-M3",
+    "index": 888.713568462245,
+    "weighted_mean_of_signals": 888.7135684622451,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "DeepSeek-V4-Pro (max)",
+    "index": 855.9791214575048,
+    "weighted_mean_of_signals": 855.9791214575049,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
+    "index": 826.0696303202611,
+    "weighted_mean_of_signals": 826.0696303202612,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiniMax-M2.7",
+    "index": 815.03567077271,
+    "weighted_mean_of_signals": 815.03567077271,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Ergo 1.0",
+    "index": 811.3610208375272,
+    "weighted_mean_of_signals": 811.3610208375273,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "LongCat 2.0",
+    "index": 801.8364139990357,
+    "weighted_mean_of_signals": 801.8364139990357,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Qwen3.7-Max",
+    "index": 795.9308949436665,
+    "weighted_mean_of_signals": 795.9308949436665,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemma 4 31B",
+    "index": 783.6523550526337,
+    "weighted_mean_of_signals": 783.6523550526338,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   }
+  ],
+  "entries_in_index": 32,
+  "entries_left_out": [],
+  "largest_difference": 3.410605131648481e-13,
+  "equal_within_1e-6": true,
+  "signal_scores": {
+   "task_outcome_explicit": {
+    "Gemini 4 Carbon (high)": 1278.4291966600401,
+    "Gemini 4 Neon (high)": 1216.8718751451413,
+    "GPT-6.1 Terra (Max)": 1204.9161740432367,
+    "GLM-5.3 (Max)": 1199.5801937883186,
+    "Inkling 2 Small": 1174.7997919698346,
+    "Claude Fable 5.2 (high)": 1169.8884655876848,
+    "Claude Sonnet 5.5 (High)": 1143.9316732433538,
+    "Grok 4.7 (xHigh)": 1143.3379330040348,
+    "MiMo-V2.6-Flash": 1119.932529046077,
+    "Qwen3.8-Max": 1110.1005237323443,
+    "MiMo-V2.6-Pro": 1087.0528060106258,
+    "GLM-5.3-Flash": 1083.4530714288708,
+    "Muse Wonder (Max)": 1082.233087947107,
+    "Gemini 3.8 Flash (High)": 1047.431467019709,
+    "Claude Opus 5.5 (High)": 1041.3826620296734,
+    "Grok 4.6 (xHigh)": 1021.5822007680746,
+    "Kimi K3 (Max)": 1014.6675901524164,
+    "Claude Haiku 5.5 (High)": 968.9091619872581,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 958.109954833184,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 957.3751095120027,
+    "Mistral Large 4": 933.9471876542839,
+    "GPT-6.2 Sol (Max)": 903.3736320691027,
+    "GPT-6 Luna (Max)": 887.227048020535,
+    "DeepSeek-V4-Pro (max)": 858.9573201534402,
+    "MiniMax-M3": 856.8117802281732,
+    "Muse Ember (Max)": 856.3340312853406,
+    "Qwen3.7-Max": 850.2989917602083,
+    "GPT-6.2 Astra (Max)": 832.6802454649727,
+    "Ergo 1.0": 821.9866398721723,
+    "MiniMax-M2.7": 807.5570262131098,
+    "LongCat 2.0": 761.2423704785526,
+    "Gemma 4 31B": 605.5982588911196
+   },
+   "praise_complaint": {
+    "Claude Fable 5.2 (high)": 1555.7702504312902,
+    "Gemini 4 Carbon (high)": 1547.6634278529705,
+    "GPT-6.2 Astra (Max)": 1406.1704946821665,
+    "Gemini 4 Neon (high)": 1300.2013569179094,
+    "Grok 4.7 (xHigh)": 1278.9032231337626,
+    "Claude Opus 5.5 (High)": 1244.8957204100575,
+    "Kimi K3 (Max)": 1207.9438713300578,
+    "GPT-6.2 Sol (Max)": 1187.0515298379676,
+    "GPT-6.1 Terra (Max)": 1163.545122224329,
+    "Gemini 3.8 Flash (High)": 1157.085194624633,
+    "GPT-6 Luna (Max)": 1092.682774272972,
+    "GLM-5.3-Flash": 1033.4386424116442,
+    "Muse Wonder (Max)": 1015.9951591754985,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1014.6478021688383,
+    "Claude Haiku 5.5 (High)": 1006.7976023681339,
+    "Grok 4.6 (xHigh)": 919.4310139381128,
+    "MiMo-V2.6-Flash": 905.3605545078868,
+    "MiMo-V2.6-Pro": 892.078018931178,
+    "GLM-5.3 (Max)": 876.0363922945514,
+    "Gemma 4 31B": 874.9690332661775,
+    "MiniMax-M2.7": 872.6772426058222,
+    "Muse Ember (Max)": 862.1360566723008,
+    "Mistral Large 4": 861.7178341407148,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 827.21560718465,
+    "MiniMax-M3": 805.4664802475845,
+    "Inkling 2 Small": 799.5433028821845,
+    "Qwen3.8-Max": 790.2569765983928,
+    "LongCat 2.0": 789.9131304898675,
+    "Claude Sonnet 5.5 (High)": 750.5638796044759,
+    "Ergo 1.0": 719.1518213329377,
+    "Qwen3.7-Max": 649.4759019018165,
+    "DeepSeek-V4-Pro (max)": 591.2145815591153
+   },
+   "steerability": {
+    "GPT-6.1 Terra (Max)": 1266.6827753883795,
+    "Claude Fable 5.2 (high)": 1196.8811887810834,
+    "Gemini 4 Carbon (high)": 1189.0973286659273,
+    "GPT-6.2 Astra (Max)": 1173.1251243254906,
+    "GPT-6.2 Sol (Max)": 1144.526074821345,
+    "Claude Opus 5.5 (High)": 1131.9785883177499,
+    "Claude Sonnet 5.5 (High)": 1118.4674576803893,
+    "Gemini 4 Neon (high)": 1100.375372413221,
+    "Kimi K3 (Max)": 1059.4501855909346,
+    "Grok 4.7 (xHigh)": 1046.2432156884154,
+    "MiMo-V2.6-Pro": 1031.792135925161,
+    "DeepSeek-V4-Pro (max)": 1028.7342726543861,
+    "Qwen3.8-Max": 1013.0652955061466,
+    "Inkling 2 Small": 999.0226845213554,
+    "MiniMax-M3": 991.9573287290782,
+    "Muse Wonder (Max)": 986.9730700592529,
+    "Mistral Large 4": 977.1895675983124,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 974.7878779840987,
+    "GLM-5.3 (Max)": 969.0378962275654,
+    "GLM-5.3-Flash": 960.1651286163926,
+    "GPT-6 Luna (Max)": 957.9363702070375,
+    "Ergo 1.0": 953.8456132349721,
+    "Grok 4.6 (xHigh)": 949.1964791188722,
+    "Gemini 3.8 Flash (High)": 946.2391707867047,
+    "Claude Haiku 5.5 (High)": 936.9479267196868,
+    "MiMo-V2.6-Flash": 919.9135361738996,
+    "Muse Ember (Max)": 888.7032582117829,
+    "Gemma 4 31B": 866.3580499841871,
+    "MiniMax-M2.7": 860.5811892147774,
+    "LongCat 2.0": 858.0551918367581,
+    "Qwen3.7-Max": 784.7814446559432,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 717.8892003606934
+   },
+   "tool_reliability_write_manage": {
+    "Claude Fable 5.2 (high)": 1126.0992855635357,
+    "GPT-6.2 Sol (Max)": 1119.6729664553925,
+    "GPT-6.2 Astra (Max)": 1111.6926848814944,
+    "Muse Ember (Max)": 1106.2235286339705,
+    "Claude Sonnet 5.5 (High)": 1097.0744329274933,
+    "Claude Opus 5.5 (High)": 1076.5667533579492,
+    "GPT-6.1 Terra (Max)": 1070.217143964218,
+    "Gemini 4 Neon (high)": 1063.4763043523783,
+    "Gemini 4 Carbon (high)": 1062.530151442378,
+    "Grok 4.6 (xHigh)": 1056.566929388311,
+    "Muse Wonder (Max)": 1056.27797736173,
+    "Qwen3.7-Max": 1024.003725172986,
+    "MiMo-V2.6-Pro": 1020.2093714642875,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1019.3544481348931,
+    "Kimi K3 (Max)": 1018.3585990373276,
+    "MiniMax-M2.7": 1016.3324438968681,
+    "Qwen3.8-Max": 1009.5883769061979,
+    "DeepSeek-V4-Pro (max)": 1004.2484385661785,
+    "Claude Haiku 5.5 (High)": 996.4872005314243,
+    "Grok 4.7 (xHigh)": 993.4392505022727,
+    "Inkling 2 Small": 976.2199826469973,
+    "GPT-6 Luna (Max)": 967.8446261191815,
+    "MiniMax-M3": 963.6052292407272,
+    "MiMo-V2.6-Flash": 958.237765131794,
+    "LongCat 2.0": 943.2766066337081,
+    "Mistral Large 4": 939.1842665353075,
+    "GLM-5.3-Flash": 934.7890608605015,
+    "Gemma 4 31B": 906.7412025255347,
+    "Gemini 3.8 Flash (High)": 901.9958992653989,
+    "GLM-5.3 (Max)": 842.972033573141,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 823.0808280332641,
+    "Ergo 1.0": 793.632486893157
+   },
+   "tool_reliability_execute": {
+    "LongCat 2.0": 1309.3644583374137,
+    "DeepSeek-V4-Pro (max)": 1295.1361435444264,
+    "GPT-6 Luna (Max)": 1278.713010750103,
+    "GPT-6.1 Terra (Max)": 1273.6455215511605,
+    "Claude Fable 5.2 (high)": 1215.0857917404442,
+    "MiMo-V2.6-Pro": 1196.5809072669322,
+    "Gemini 4 Neon (high)": 1171.1167935529215,
+    "Claude Haiku 5.5 (High)": 1159.914154614595,
+    "Gemini 4 Carbon (high)": 1139.3929425443312,
+    "GLM-5.3-Flash": 1136.82915444738,
+    "Grok 4.6 (xHigh)": 1135.8540779501227,
+    "Claude Opus 5.5 (High)": 1135.237333267208,
+    "Gemini 3.8 Flash (High)": 1107.6594120387047,
+    "Kimi K3 (Max)": 1101.2409213584638,
+    "GPT-6.2 Astra (Max)": 1086.0147402680593,
+    "Muse Wonder (Max)": 1079.681310762684,
+    "Muse Ember (Max)": 1055.7909673192794,
+    "Mistral Large 4": 1053.7016931615715,
+    "GLM-5.3 (Max)": 1003.34602752098,
+    "Claude Sonnet 5.5 (High)": 986.284156669351,
+    "Inkling 2 Small": 984.4228560224943,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 982.3552444421739,
+    "GPT-6.2 Sol (Max)": 976.3671752204017,
+    "MiMo-V2.6-Flash": 941.6443001729649,
+    "Qwen3.8-Max": 917.6396996988444,
+    "Qwen3.7-Max": 847.0545115673306,
+    "Grok 4.7 (xHigh)": 805.7445466590749,
+    "Ergo 1.0": 715.9727391812268,
+    "MiniMax-M2.7": 592.8873348525159,
+    "Gemma 4 31B": 570.6150508023904,
+    "MiniMax-M3": 539.1142890589281,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 205.59273365552235
+   },
+   "tool_reliability_build_test": {
+    "Claude Fable 5.2 (high)": 1198.4553706172355,
+    "GPT-6 Luna (Max)": 1179.8694993602935,
+    "GPT-6.2 Sol (Max)": 1177.023645656286,
+    "Claude Opus 5.5 (High)": 1175.234831923272,
+    "GPT-6.1 Terra (Max)": 1168.486600013715,
+    "Gemini 4 Neon (high)": 1163.0251892233932,
+    "Grok 4.6 (xHigh)": 1145.5828148011556,
+    "Muse Wonder (Max)": 1109.6830039827069,
+    "GPT-6.2 Astra (Max)": 1102.3640517718588,
+    "Muse Ember (Max)": 1099.3578406888648,
+    "MiMo-V2.6-Pro": 1077.3398673970853,
+    "Gemini 4 Carbon (high)": 1055.0379466174531,
+    "MiniMax-M2.7": 1049.6386938717485,
+    "Claude Haiku 5.5 (High)": 1043.7782753297554,
+    "Gemma 4 31B": 1040.300637094862,
+    "Inkling 2 Small": 1034.0108818688755,
+    "Claude Sonnet 5.5 (High)": 1028.043605761419,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1007.060916893489,
+    "Qwen3.8-Max": 989.5597945460219,
+    "MiMo-V2.6-Flash": 974.550366625601,
+    "Qwen3.7-Max": 966.2047670873463,
+    "Kimi K3 (Max)": 953.9626676033427,
+    "Grok 4.7 (xHigh)": 934.8367987049943,
+    "DeepSeek-V4-Pro (max)": 905.8547646374957,
+    "Mistral Large 4": 905.4603035191684,
+    "GLM-5.3-Flash": 898.5759369739823,
+    "Ergo 1.0": 836.1432526356562,
+    "Gemini 3.8 Flash (High)": 831.577166850351,
+    "MiniMax-M3": 792.8966077810476,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 746.1474833985765,
+    "LongCat 2.0": 715.6136141250549,
+    "GLM-5.3 (Max)": 694.3228026378926
+   },
+   "tool_reliability_process_control": {
+    "Ergo 1.0": 2065.9386968957833,
+    "Muse Ember (Max)": 1475.9848522263078,
+    "Muse Wonder (Max)": 1448.6800502389494,
+    "Qwen3.7-Max": 1420.3284082633509,
+    "Grok 4.6 (xHigh)": 1420.2971616576135,
+    "GPT-6 Luna (Max)": 1416.98485497993,
+    "MiniMax-M3": 1409.7632889910965,
+    "Gemini 3.8 Flash (High)": 1390.0865873385846,
+    "GPT-6.1 Terra (Max)": 1377.9545655715242,
+    "GLM-5.3 (Max)": 1374.96212341902,
+    "Gemini 4 Neon (high)": 1337.1420143750129,
+    "Mistral Large 4": 1333.8260390540047,
+    "Inkling 2 Small": 1309.1121076846375,
+    "DeepSeek-V4-Pro (max)": 1304.5563444652953,
+    "MiMo-V2.6-Flash": 1301.9223506404937,
+    "GPT-6.2 Astra (Max)": 1289.6609666600762,
+    "GPT-6.2 Sol (Max)": 1271.4791943191804,
+    "Claude Haiku 5.5 (High)": 1268.1424233601626,
+    "Claude Fable 5.2 (high)": 1264.451396751346,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1255.760750871644,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 1247.4515461665123,
+    "MiMo-V2.6-Pro": 1233.1269443355952,
+    "Gemini 4 Carbon (high)": 1199.9907142667964,
+    "GLM-5.3-Flash": 1150.8771540734656,
+    "Claude Opus 5.5 (High)": 1107.4458798918968,
+    "Grok 4.7 (xHigh)": 1028.1507067900038,
+    "Qwen3.8-Max": 1025.9364685764945,
+    "Claude Sonnet 5.5 (High)": 926.6242724995526,
+    "Kimi K3 (Max)": 863.1463991674226,
+    "LongCat 2.0": -391.7341336423676,
+    "Gemma 4 31B": -1727.4380430440688,
+    "MiniMax-M2.7": -3400.6120868453163
+   },
+   "tool_reliability_web_retrieval": {
+    "LongCat 2.0": 1180.3959446763545,
+    "DeepSeek-V4-Pro (max)": 1127.3218342449659,
+    "GLM-5.3-Flash": 1103.7419527760621,
+    "Qwen3.7-Max": 1096.4698482661722,
+    "GLM-5.3 (Max)": 1094.5888639532295,
+    "Gemini 4 Neon (high)": 1091.214395916519,
+    "MiniMax-M3": 1084.3945663086567,
+    "Claude Haiku 5.5 (High)": 1083.191213419593,
+    "GPT-6.1 Terra (Max)": 1082.0627972026518,
+    "Claude Fable 5.2 (high)": 1080.5440767264379,
+    "Claude Opus 5.5 (High)": 1069.5314116727557,
+    "Grok 4.7 (xHigh)": 1069.2811134273845,
+    "Kimi K3 (Max)": 1063.7806288061693,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 1063.2602574602975,
+    "Muse Wonder (Max)": 1054.1449381219475,
+    "Gemma 4 31B": 1053.9044632959383,
+    "Inkling 2 Small": 1049.240435116183,
+    "Grok 4.6 (xHigh)": 1045.831807940034,
+    "Muse Ember (Max)": 1040.5220640504124,
+    "GPT-6 Luna (Max)": 1035.4294855942585,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1032.6324068376532,
+    "Gemini 4 Carbon (high)": 1032.1766891286284,
+    "MiMo-V2.6-Pro": 1025.9315986412241,
+    "GPT-6.2 Sol (Max)": 1024.4007015630116,
+    "Claude Sonnet 5.5 (High)": 1018.9996290554593,
+    "GPT-6.2 Astra (Max)": 1016.0980342579691,
+    "Gemini 3.8 Flash (High)": 1009.2543432969647,
+    "MiMo-V2.6-Flash": 999.3826009679515,
+    "Qwen3.8-Max": 996.2125921276253,
+    "Mistral Large 4": 937.6054244786277,
+    "MiniMax-M2.7": 882.6766740842164,
+    "Ergo 1.0": -544.2227934153548
+   },
+   "read_efficiency": {
+    "Claude Fable 5.2 (high)": 1923.1284624299174,
+    "Claude Sonnet 5.5 (High)": 1796.6345315573371,
+    "Claude Haiku 5.5 (High)": 1780.576606546094,
+    "Claude Opus 5.5 (High)": 1562.9235899508708,
+    "Gemma 4 31B": 1414.3737685851736,
+    "MiMo-V2.6-Pro": 1331.6862766679017,
+    "GLM-5.3-Flash": 1294.0747191756766,
+    "Qwen3.8-Max": 1242.6187355383397,
+    "Kimi K3 (Max)": 1216.4744682880287,
+    "GPT-6.1 Terra (Max)": 1198.3186881043569,
+    "Mistral Large 4": 1197.5555879334102,
+    "Inkling 2 Small": 1055.0126420907873,
+    "GLM-5.3 (Max)": 957.6751152570071,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 954.0734387750227,
+    "MiMo-V2.6-Flash": 934.358266985423,
+    "Gemini 3.8 Flash (High)": 904.2910942154755,
+    "Ergo 1.0": 863.3023536631141,
+    "MiniMax-M2.7": 855.2739535542055,
+    "Muse Wonder (Max)": 840.4130582227363,
+    "MiniMax-M3": 835.6864288769997,
+    "GPT-6.2 Sol (Max)": 817.0724984933267,
+    "DeepSeek-V4-Pro (max)": 796.604357950032,
+    "Gemini 4 Neon (high)": 796.4414011377215,
+    "Qwen3.7-Max": 795.5113398917093,
+    "Gemini 4 Carbon (high)": 728.4642611098773,
+    "Muse Ember (Max)": 715.0984118109595,
+    "GPT-6 Luna (Max)": 682.237979047651,
+    "Grok 4.7 (xHigh)": 659.7455298189791,
+    "GPT-6.2 Astra (Max)": 657.3505734379022,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 629.1594532032094,
+    "Grok 4.6 (xHigh)": 365.23735805204717,
+    "LongCat 2.0": 198.62504962870696
+   }
+  },
+  "signal_means": {
+   "task_outcome_explicit": 999.9999999999999,
+   "praise_complaint": 1000.0000000000001,
+   "steerability": 1000.0,
+   "tool_reliability_write_manage": 999.9999999999998,
+   "tool_reliability_execute": 1000.0,
+   "tool_reliability_build_test": 1000.0,
+   "tool_reliability_process_control": 999.9999999999999,
+   "tool_reliability_web_retrieval": 1000.0,
+   "read_efficiency": 1000.0
+  },
+  "signal_entries": {
+   "task_outcome_explicit": 32,
+   "praise_complaint": 32,
+   "steerability": 32,
+   "tool_reliability_write_manage": 32,
+   "tool_reliability_execute": 32,
+   "tool_reliability_build_test": 32,
+   "tool_reliability_process_control": 32,
+   "tool_reliability_web_retrieval": 32,
+   "read_efficiency": 32
+  },
+  "index_mean": 1000.0,
+  "sub_indexes": {
+   "task_outcome": {
+    "entries": 32,
+    "largest_difference": 0.0
+   },
+   "steering": {
+    "entries": 32,
+    "largest_difference": 0.0
+   },
+   "tool_use": {
+    "entries": 32,
+    "largest_difference": 2.2737367544323206e-13
+   }
+  },
+  "entries_with_every_signal": 32,
+  "index_against_sub_indexes_largest_difference": 3.410605131648481e-13,
+  "min_coverage": 0.99,
+  "sessions": 10000,
+  "models": 32,
+  "observations": 160092,
+  "first_day": "2026-05-31",
+  "last_day": "2026-12-12",
+  "warnings": [],
+  "production_board": {
+   "date": "2026-12-12",
+   "models_on_that_board": 76,
+   "models_in_both": 26,
+   "release_models_not_on_it": [
+    "Claude Fable 5.2 (high)",
+    "DeepSeek-V4-Pro (max)",
+    "Gemini 4 Neon (high)",
+    "Gemma 4 31B",
+    "LongCat 2.0",
+    "MiniMax-M2.7"
+   ],
+   "offset": 99.56642578123672,
+   "pearson": 0.8602165059650042,
+   "spearman": 0.8837606837606837
+  }
+ },
+ "second_computation": {
+  "rows": [
+   {
+    "model": "Claude Fable 5.2 (high)",
+    "index": 1308.6836537223521,
+    "weighted_mean_of_signals": 1308.6836537223521,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 4 Carbon (high)",
+    "index": 1304.1591650879313,
+    "weighted_mean_of_signals": 1304.1591650879311,
+    "difference": 2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.1 Terra (Max)",
+    "index": 1210.7208911622952,
+    "weighted_mean_of_signals": 1210.720891162295,
+    "difference": 2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 4 Neon (high)",
+    "index": 1198.201336414691,
+    "weighted_mean_of_signals": 1198.2013364146915,
+    "difference": -4.547473508864641e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Opus 5.5 (High)",
+    "index": 1152.5513635406674,
+    "weighted_mean_of_signals": 1152.5513635406674,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.2 Astra (Max)",
+    "index": 1135.4629416846342,
+    "weighted_mean_of_signals": 1135.4629416846342,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Grok 4.7 (xHigh)",
+    "index": 1135.0738342942839,
+    "weighted_mean_of_signals": 1135.0738342942839,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Kimi K3 (Max)",
+    "index": 1096.60725767905,
+    "weighted_mean_of_signals": 1096.60725767905,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6.2 Sol (Max)",
+    "index": 1087.3085828995704,
+    "weighted_mean_of_signals": 1087.3085828995704,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemini 3.8 Flash (High)",
+    "index": 1048.886517295887,
+    "weighted_mean_of_signals": 1048.886517295887,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Muse Wonder (Max)",
+    "index": 1043.9581166549513,
+    "weighted_mean_of_signals": 1043.9581166549515,
+    "difference": -2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GLM-5.3-Flash",
+    "index": 1038.1084922395187,
+    "weighted_mean_of_signals": 1038.1084922395187,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Sonnet 5.5 (High)",
+    "index": 1029.7302125758297,
+    "weighted_mean_of_signals": 1029.73021257583,
+    "difference": -2.2737367544323206e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiMo-V2.6-Pro",
+    "index": 1027.0672242374035,
+    "weighted_mean_of_signals": 1027.0672242374035,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GLM-5.3 (Max)",
+    "index": 1011.5601814214574,
+    "weighted_mean_of_signals": 1011.5601814214575,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Claude Haiku 5.5 (High)",
+    "index": 1007.7517442414363,
+    "weighted_mean_of_signals": 1007.7517442414363,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Inkling 2 Small",
+    "index": 1005.666380706886,
+    "weighted_mean_of_signals": 1005.666380706886,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "GPT-6 Luna (Max)",
+    "index": 1001.243023503336,
+    "weighted_mean_of_signals": 1001.2430235033361,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+    "index": 998.6604983670193,
+    "weighted_mean_of_signals": 998.6604983670194,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiMo-V2.6-Flash",
+    "index": 992.1797991506527,
+    "weighted_mean_of_signals": 992.1797991506528,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Qwen3.8-Max",
+    "index": 987.0597901151091,
+    "weighted_mean_of_signals": 987.0597901151092,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Grok 4.6 (xHigh)",
+    "index": 981.8212967739956,
+    "weighted_mean_of_signals": 981.8212967739956,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Mistral Large 4",
+    "index": 945.46380282747,
+    "weighted_mean_of_signals": 945.46380282747,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Muse Ember (Max)",
+    "index": 907.9456004309928,
+    "weighted_mean_of_signals": 907.945600430993,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiniMax-M3",
+    "index": 899.6303733971735,
+    "weighted_mean_of_signals": 899.6303733971735,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "DeepSeek-V4-Pro (max)",
+    "index": 865.6643529911524,
+    "weighted_mean_of_signals": 865.6643529911523,
+    "difference": 1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)",
+    "index": 839.3843267330739,
+    "weighted_mean_of_signals": 839.384326733074,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "MiniMax-M2.7",
+    "index": 831.1536614479668,
+    "weighted_mean_of_signals": 831.1536614479668,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "LongCat 2.0",
+    "index": 816.7696172649065,
+    "weighted_mean_of_signals": 816.7696172649065,
+    "difference": 0.0,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Ergo 1.0",
+    "index": 811.0432890894715,
+    "weighted_mean_of_signals": 811.0432890894716,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Qwen3.7-Max",
+    "index": 807.3918398492239,
+    "weighted_mean_of_signals": 807.391839849224,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   },
+   {
+    "model": "Gemma 4 31B",
+    "index": 800.5212809052343,
+    "weighted_mean_of_signals": 800.5212809052344,
+    "difference": -1.1368683772161603e-13,
+    "signals": 9,
+    "coverage": 1.0000000000000002,
+    "coverage_recomputed": 1.0
+   }
+  ],
+  "entries_in_index": 32,
+  "entries_left_out": [],
+  "largest_difference": 4.547473508864641e-13,
+  "equal_within_1e-6": true,
+  "signal_scores": {
+   "task_outcome_explicit": {
+    "Gemini 4 Carbon (high)": 1223.7713627432215,
+    "Gemini 4 Neon (high)": 1163.34536780919,
+    "GPT-6.1 Terra (Max)": 1151.609393656357,
+    "GLM-5.3 (Max)": 1146.3714803112525,
+    "Inkling 2 Small": 1122.0465032346501,
+    "Claude Fable 5.2 (high)": 1117.225439293209,
+    "Claude Sonnet 5.5 (High)": 1091.7456918951252,
+    "Grok 4.7 (xHigh)": 1091.162863665919,
+    "MiMo-V2.6-Flash": 1068.1876141555872,
+    "Qwen3.8-Max": 1058.5363056083952,
+    "MiMo-V2.6-Pro": 1035.9121686248445,
+    "GLM-5.3-Flash": 1032.378591493027,
+    "Muse Wonder (Max)": 1031.1810293854746,
+    "Gemini 3.8 Flash (High)": 997.0190074179326,
+    "Claude Opus 5.5 (High)": 991.0813699332286,
+    "Grok 4.6 (xHigh)": 971.6448099523777,
+    "Kimi K3 (Max)": 964.8572789853029,
+    "Claude Haiku 5.5 (High)": 919.9398186336878,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 909.3390838920745,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 908.6177438700879,
+    "Mistral Large 4": 885.620390303514,
+    "GPT-6.2 Sol (Max)": 855.60872849886,
+    "GPT-6 Luna (Max)": 839.758893224846,
+    "DeepSeek-V4-Pro (max)": 812.0087184146886,
+    "MiniMax-M3": 809.9026101327751,
+    "Muse Ember (Max)": 809.4336414627793,
+    "Qwen3.7-Max": 803.5095164554223,
+    "GPT-6.2 Astra (Max)": 786.2145749573226,
+    "Ergo 1.0": 775.7175009866709,
+    "MiniMax-M2.7": 761.5530808916297,
+    "LongCat 2.0": 716.0896155569594,
+    "Gemma 4 31B": 563.3059975105223
+   },
+   "praise_complaint": {
+    "Claude Fable 5.2 (high)": 1627.910100513317,
+    "Gemini 4 Carbon (high)": 1619.6966678368171,
+    "GPT-6.2 Astra (Max)": 1476.3430086723924,
+    "Gemini 4 Neon (high)": 1368.98030640466,
+    "Grok 4.7 (xHigh)": 1347.4020880236385,
+    "Claude Opus 5.5 (High)": 1312.9473640650772,
+    "Kimi K3 (Max)": 1275.5095736411906,
+    "GPT-6.2 Sol (Max)": 1254.3424839902295,
+    "GPT-6.1 Terra (Max)": 1230.5269515130153,
+    "Gemini 3.8 Flash (High)": 1223.9820715773103,
+    "GPT-6 Luna (Max)": 1158.7327166479645,
+    "GLM-5.3-Flash": 1098.7094851266504,
+    "Muse Wonder (Max)": 1081.0366085070375,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1079.6715328613695,
+    "Claude Haiku 5.5 (High)": 1071.7180977223557,
+    "Grok 4.6 (xHigh)": 983.2025806608996,
+    "MiMo-V2.6-Flash": 968.9470853492534,
+    "MiMo-V2.6-Pro": 955.4898756128187,
+    "GLM-5.3 (Max)": 939.2372909375549,
+    "Gemma 4 31B": 938.1558954294495,
+    "MiniMax-M2.7": 935.8339662006293,
+    "Muse Ember (Max)": 925.1541566748864,
+    "Mistral Large 4": 924.7304342393958,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 889.7744800964231,
+    "MiniMax-M3": 867.7393377031547,
+    "Inkling 2 Small": 861.738266623619,
+    "Qwen3.8-Max": 852.3298189849704,
+    "LongCat 2.0": 851.9814510718744,
+    "Claude Sonnet 5.5 (High)": 812.1147314174699,
+    "Ergo 1.0": 780.2895837284664,
+    "Qwen3.7-Max": 709.6973797062387,
+    "DeepSeek-V4-Pro (max)": 650.6698843274074
+   },
+   "steerability": {
+    "GPT-6.1 Terra (Max)": 1275.1684655195534,
+    "Claude Fable 5.2 (high)": 1207.1686000182817,
+    "Gemini 4 Carbon (high)": 1199.5856571850593,
+    "GPT-6.2 Astra (Max)": 1184.0257279671323,
+    "GPT-6.2 Sol (Max)": 1156.1648781746028,
+    "Claude Opus 5.5 (High)": 1143.941267851477,
+    "Claude Sonnet 5.5 (High)": 1130.7788870122054,
+    "Gemini 4 Neon (high)": 1113.1537953115478,
+    "Kimi K3 (Max)": 1073.2849709080776,
+    "Grok 4.7 (xHigh)": 1060.4188997956371,
+    "MiMo-V2.6-Pro": 1046.3408318316813,
+    "DeepSeek-V4-Pro (max)": 1043.3618982394723,
+    "Qwen3.8-Max": 1028.097369302369,
+    "Inkling 2 Small": 1014.4172267058299,
+    "MiniMax-M3": 1007.5342421356302,
+    "Muse Wonder (Max)": 1002.6786373328557,
+    "Mistral Large 4": 993.1476669952017,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 990.8079698811356,
+    "GLM-5.3 (Max)": 985.2064068639683,
+    "GLM-5.3-Flash": 976.5626634548361,
+    "GPT-6 Luna (Max)": 974.3914338390447,
+    "Ergo 1.0": 970.4062676355338,
+    "Grok 4.6 (xHigh)": 965.877137139249,
+    "Gemini 3.8 Flash (High)": 962.9961629578947,
+    "Claude Haiku 5.5 (High)": 953.9447448224986,
+    "MiMo-V2.6-Flash": 937.3500465883959,
+    "Muse Ember (Max)": 906.9453694623402,
+    "Gemma 4 31B": 885.1769365666387,
+    "MiniMax-M2.7": 879.5491883386582,
+    "LongCat 2.0": 877.0883920973315,
+    "Qwen3.7-Max": 805.705989558235,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 740.5403703188615
+   },
+   "tool_reliability_write_manage": {
+    "Claude Fable 5.2 (high)": 1119.5275762444837,
+    "GPT-6.2 Sol (Max)": 1113.6745688015399,
+    "GPT-6.2 Astra (Max)": 1106.4062326571946,
+    "Muse Ember (Max)": 1101.424996636279,
+    "Claude Sonnet 5.5 (High)": 1093.092119857975,
+    "Claude Opus 5.5 (High)": 1074.4139933693677,
+    "GPT-6.1 Terra (Max)": 1068.6308521316096,
+    "Gemini 4 Neon (high)": 1062.4913835251107,
+    "Gemini 4 Carbon (high)": 1061.629639822191,
+    "Grok 4.6 (xHigh)": 1056.1984151227896,
+    "Muse Wonder (Max)": 1055.9352413939769,
+    "Qwen3.7-Max": 1026.5402743689497,
+    "MiMo-V2.6-Pro": 1023.0844266084434,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1022.3057736150447,
+    "Kimi K3 (Max)": 1021.3987672740876,
+    "MiniMax-M2.7": 1019.5533716567672,
+    "Qwen3.8-Max": 1013.4109635958158,
+    "DeepSeek-V4-Pro (max)": 1008.547417556001,
+    "Claude Haiku 5.5 (High)": 1001.4785834039102,
+    "Grok 4.7 (xHigh)": 998.7025503582216,
+    "Inkling 2 Small": 983.0194662749457,
+    "GPT-6 Luna (Max)": 975.3913010267404,
+    "MiniMax-M3": 971.5301137645416,
+    "MiMo-V2.6-Flash": 966.6414976141997,
+    "LongCat 2.0": 953.0150700168836,
+    "Mistral Large 4": 949.2878201477251,
+    "GLM-5.3-Flash": 945.2847242704428,
+    "Gemma 4 31B": 919.7391015227058,
+    "Gemini 3.8 Flash (High)": 915.4171413409578,
+    "GLM-5.3 (Max)": 861.6589759908511,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 843.5423259903087,
+    "Ergo 1.0": 816.7211618098697
+   },
+   "tool_reliability_execute": {
+    "LongCat 2.0": 1328.1880806063095,
+    "DeepSeek-V4-Pro (max)": 1314.3018141063953,
+    "GPT-6 Luna (Max)": 1298.2734929690346,
+    "GPT-6.1 Terra (Max)": 1293.3278260699135,
+    "Claude Fable 5.2 (high)": 1236.1758705399884,
+    "MiMo-V2.6-Pro": 1218.11584297608,
+    "Gemini 4 Neon (high)": 1193.2638858496355,
+    "Claude Haiku 5.5 (High)": 1182.3305580407377,
+    "Gemini 4 Carbon (high)": 1162.302675339591,
+    "GLM-5.3-Flash": 1159.8005206373966,
+    "Grok 4.6 (xHigh)": 1158.8488849520945,
+    "Claude Opus 5.5 (High)": 1158.2469667942546,
+    "Gemini 3.8 Flash (High)": 1131.3320180273504,
+    "Kimi K3 (Max)": 1125.0678276850779,
+    "GPT-6.2 Astra (Max)": 1110.2076835658654,
+    "Muse Wonder (Max)": 1104.0265095301738,
+    "Muse Ember (Max)": 1080.7104892806706,
+    "Mistral Large 4": 1078.6714412157783,
+    "GLM-5.3 (Max)": 1029.5263243808265,
+    "Claude Sonnet 5.5 (High)": 1012.8746204313459,
+    "Inkling 2 Small": 1011.0580654004258,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1009.0401591451615,
+    "GPT-6.2 Sol (Max)": 1003.1960429414319,
+    "MiMo-V2.6-Flash": 969.3079048472719,
+    "Qwen3.8-Max": 945.8803743029029,
+    "Qwen3.7-Max": 876.9920521367467,
+    "Grok 4.7 (xHigh)": 836.6751776393621,
+    "Ergo 1.0": 749.0614819239136,
+    "MiniMax-M2.7": 628.9350473021125,
+    "Gemma 4 31B": 607.1981883429426,
+    "MiniMax-M3": 576.4547040382786,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 250.95099757823414
+   },
+   "tool_reliability_build_test": {
+    "Claude Fable 5.2 (high)": 1164.7962864334409,
+    "GPT-6 Luna (Max)": 1146.6462102205717,
+    "GPT-6.2 Sol (Max)": 1143.8670851042757,
+    "Claude Opus 5.5 (High)": 1142.1202148534283,
+    "GPT-6.1 Terra (Max)": 1135.5302131382907,
+    "Gemini 4 Neon (high)": 1130.1968596084096,
+    "Grok 4.6 (xHigh)": 1113.1634679142342,
+    "Muse Wonder (Max)": 1078.1054233719824,
+    "GPT-6.2 Astra (Max)": 1070.9580834066514,
+    "Muse Ember (Max)": 1068.0223609154104,
+    "MiMo-V2.6-Pro": 1046.5206574023482,
+    "Gemini 4 Carbon (high)": 1024.7416643033562,
+    "MiniMax-M2.7": 1019.4690113578838,
+    "Claude Haiku 5.5 (High)": 1013.7460058712965,
+    "Gemma 4 31B": 1010.3499100880261,
+    "Inkling 2 Small": 1004.2076348546656,
+    "Claude Sonnet 5.5 (High)": 998.380277361639,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 977.8895832833829,
+    "Qwen3.8-Max": 960.798821164893,
+    "MiMo-V2.6-Flash": 946.1413290892684,
+    "Qwen3.7-Max": 937.991414265941,
+    "Kimi K3 (Max)": 926.0363632721813,
+    "Grok 4.7 (xHigh)": 907.3589510947614,
+    "DeepSeek-V4-Pro (max)": 879.0564776805762,
+    "Mistral Large 4": 878.6712657493368,
+    "GLM-5.3-Flash": 871.9483214361514,
+    "Ergo 1.0": 810.9795369627641,
+    "Gemini 3.8 Flash (High)": 806.520515168624,
+    "MiniMax-M3": 768.7469243932106,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 723.0939572174143,
+    "LongCat 2.0": 693.2760354893059,
+    "GLM-5.3 (Max)": 672.4844435438117
+   },
+   "tool_reliability_process_control": {
+    "Ergo 1.0": 2250.5712826973077,
+    "Muse Ember (Max)": 1728.5396084697372,
+    "Muse Wonder (Max)": 1704.3784446351344,
+    "Qwen3.7-Max": 1679.290964891843,
+    "Grok 4.6 (xHigh)": 1679.2633157493644,
+    "GPT-6 Luna (Max)": 1676.3323593429782,
+    "MiniMax-M3": 1669.9422218470395,
+    "Gemini 3.8 Flash (High)": 1652.530925014671,
+    "GPT-6.1 Terra (Max)": 1641.7956790423827,
+    "GLM-5.3 (Max)": 1639.147760733153,
+    "Gemini 4 Neon (high)": 1605.6819311227475,
+    "Mistral Large 4": 1602.7477284488195,
+    "Inkling 2 Small": 1580.8791448535653,
+    "DeepSeek-V4-Pro (max)": 1576.8478927102558,
+    "MiMo-V2.6-Flash": 1574.5171540962262,
+    "GPT-6.2 Astra (Max)": 1563.6674395541836,
+    "GPT-6.2 Sol (Max)": 1547.5789588343741,
+    "Claude Haiku 5.5 (High)": 1544.626354751887,
+    "Claude Fable 5.2 (high)": 1541.3602809435224,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 1533.6702006775965,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 1526.317645756712,
+    "MiMo-V2.6-Pro": 1513.6422543782107,
+    "Gemini 4 Carbon (high)": 1484.3210425296866,
+    "GLM-5.3-Flash": 1440.8619918146846,
+    "Claude Opus 5.5 (High)": 1402.4310179686827,
+    "Grok 4.7 (xHigh)": 1332.2652035637648,
+    "Qwen3.8-Max": 1330.305893539462,
+    "Claude Sonnet 5.5 (High)": 1242.4276426259373,
+    "Kimi K3 (Max)": 1186.2580612402226,
+    "LongCat 2.0": 75.85359245454038,
+    "Gemma 4 31B": -1106.0689501266265,
+    "MiniMax-M2.7": -2586.6082418894134
+   },
+   "tool_reliability_web_retrieval": {
+    "LongCat 2.0": 1185.3291164662412,
+    "DeepSeek-V4-Pro (max)": 1115.1426491497814,
+    "GLM-5.3-Flash": 1083.9600524639138,
+    "Qwen3.7-Max": 1074.3432483129502,
+    "GLM-5.3 (Max)": 1071.855789871724,
+    "Gemini 4 Neon (high)": 1067.3933129946938,
+    "MiniMax-M3": 1058.37460794273,
+    "Claude Haiku 5.5 (High)": 1056.7832654306849,
+    "GPT-6.1 Terra (Max)": 1055.2910209580793,
+    "Claude Fable 5.2 (high)": 1053.2826288399592,
+    "Claude Opus 5.5 (High)": 1038.719218364025,
+    "Grok 4.7 (xHigh)": 1038.3882180048042,
+    "Kimi K3 (Max)": 1031.1142461764741,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 1030.4260947187747,
+    "Muse Wonder (Max)": 1018.3717793921473,
+    "Gemma 4 31B": 1018.0537697565843,
+    "Inkling 2 Small": 1011.8859478422705,
+    "Grok 4.6 (xHigh)": 1007.3782981059254,
+    "Muse Ember (Max)": 1000.3565663625462,
+    "GPT-6 Luna (Max)": 993.6220193590423,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 989.923095813525,
+    "Gemini 4 Carbon (high)": 989.3204438645799,
+    "MiMo-V2.6-Pro": 981.0617875099119,
+    "GPT-6.2 Sol (Max)": 979.0372927633872,
+    "Claude Sonnet 5.5 (High)": 971.8947858811435,
+    "GPT-6.2 Astra (Max)": 968.0576478346579,
+    "Gemini 3.8 Flash (High)": 959.007387961166,
+    "MiMo-V2.6-Flash": 945.9527608614335,
+    "Qwen3.8-Max": 941.7606656938268,
+    "Mistral Large 4": 864.25715177202,
+    "MiniMax-M2.7": 791.6180644099211,
+    "Ergo 1.0": -1095.3477655496742
+   },
+   "read_efficiency": {
+    "Claude Fable 5.2 (high)": 1902.9162061683141,
+    "Claude Sonnet 5.5 (High)": 1776.7198653285,
+    "Claude Haiku 5.5 (High)": 1760.6997182438122,
+    "Claude Opus 5.5 (High)": 1543.5587528426122,
+    "Gemma 4 31B": 1395.3584102693171,
+    "MiMo-V2.6-Pro": 1312.8654492141918,
+    "GLM-5.3-Flash": 1275.3423767943277,
+    "Qwen3.8-Max": 1224.0074486712826,
+    "Kimi K3 (Max)": 1197.9246885090508,
+    "GPT-6.1 Terra (Max)": 1179.8116216728295,
+    "Mistral Large 4": 1179.0503167738243,
+    "Inkling 2 Small": 1036.8427179287305,
+    "GLM-5.3 (Max)": 939.7341876768413,
+    "DeepSeek-V4.1-Flash-20261017 (Max)": 936.1409845106507,
+    "MiMo-V2.6-Flash": 916.4721946982604,
+    "Gemini 3.8 Flash (High)": 886.4757580566634,
+    "Ergo 1.0": 845.583447748503,
+    "MiniMax-M2.7": 837.5739352797758,
+    "Muse Wonder (Max)": 822.7480017389483,
+    "MiniMax-M3": 818.0324922767679,
+    "GPT-6.2 Sol (Max)": 799.4623530861946,
+    "DeepSeek-V4-Pro (max)": 779.0423659568454,
+    "Gemini 4 Neon (high)": 778.8797925172612,
+    "Qwen3.7-Max": 777.9519193363583,
+    "Gemini 4 Carbon (high)": 711.0625757299126,
+    "Muse Ember (Max)": 697.7281709714829,
+    "GPT-6 Luna (Max)": 664.9450457690609,
+    "Grok 4.7 (xHigh)": 642.5055123495251,
+    "GPT-6.2 Astra (Max)": 640.116190350612,
+    "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)": 611.9913926369798,
+    "Grok 4.6 (xHigh)": 348.6902014643858,
+    "LongCat 2.0": 182.46986569918647
+   }
+  },
+  "signal_means": {
+   "task_outcome_explicit": 950.4592560299042,
+   "praise_complaint": 1064.8311023708604,
+   "steerability": 1015.3693156816012,
+   "tool_reliability_write_manage": 1004.6779952428103,
+   "tool_reliability_execute": 1026.2607352686657,
+   "tool_reliability_build_test": 970.994228313048,
+   "tool_reliability_process_control": 1307.3555250710206,
+   "tool_reliability_web_retrieval": 946.7692240415391,
+   "read_efficiency": 981.959498758469
+  },
+  "signal_entries": {
+   "task_outcome_explicit": 32,
+   "praise_complaint": 32,
+   "steerability": 32,
+   "tool_reliability_write_manage": 32,
+   "tool_reliability_execute": 32,
+   "tool_reliability_build_test": 32,
+   "tool_reliability_process_control": 32,
+   "tool_reliability_web_retrieval": 32,
+   "read_efficiency": 32
+  },
+  "index_mean": 1010.2322015220508,
+  "sub_indexes": {
+   "task_outcome": {
+    "entries": 32,
+    "largest_difference": 0.0
+   },
+   "steering": {
+    "entries": 32,
+    "largest_difference": 0.0
+   },
+   "tool_use": {
+    "entries": 32,
+    "largest_difference": 2.2737367544323206e-13
+   }
+  },
+  "entries_with_every_signal": 32,
+  "index_against_sub_indexes_largest_difference": 4.547473508864641e-13,
+  "min_coverage": 0.99,
+  "cut": "2026-10-31",
+  "entries_in_first_index": 23,
+  "anchors": {
+   "task_outcome_explicit": {
+    "anchors": 9,
+    "entries": 32,
+    "mean_before": 893.8449706295044,
+    "mean_now": 893.8449706295042
+   },
+   "praise_complaint": {
+    "anchors": 11,
+    "entries": 32,
+    "mean_before": 990.5242845252099,
+    "mean_now": 990.5242845252099
+   },
+   "steerability": {
+    "anchors": 9,
+    "entries": 32,
+    "mean_before": 948.163409795872,
+    "mean_now": 948.163409795872
+   },
+   "tool_reliability_write_manage": {
+    "anchors": 6,
+    "entries": 32,
+    "mean_before": 969.3960957191853,
+    "mean_now": 969.3960957191852
+   },
+   "tool_reliability_execute": {
+    "anchors": 5,
+    "entries": 32,
+    "mean_before": 1067.6222089765063,
+    "mean_now": 1067.6222089765063
+   },
+   "tool_reliability_build_test": {
+    "anchors": 7,
+    "entries": 32,
+    "mean_before": 898.0921325619302,
+    "mean_now": 898.0921325619303
+   },
+   "tool_reliability_process_control": {
+    "anchors": 9,
+    "entries": 32,
+    "mean_before": 1584.3949456300984,
+    "mean_now": 1584.3949456300984
+   },
+   "tool_reliability_web_retrieval": {
+    "anchors": 6,
+    "entries": 32,
+    "mean_before": 1025.385521310389,
+    "mean_now": 1025.385521310389
+   },
+   "read_efficiency": {
+    "anchors": 6,
+    "entries": 32,
+    "mean_before": 618.412437570592,
+    "mean_now": 618.412437570592
+   }
+  },
+  "signal_levels_differ": 965.9825080595064
+ },
+ "missing_signal": {
+  "combine_scores": {
+   "models": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+   ],
+   "model_without_the_signal": "C",
+   "signal": "tool_reliability_process_control",
+   "weight_of_the_signal": 0.035,
+   "coverage_in_exact_arithmetic": "0.99",
+   "coverage_as_computed_by_the_code": "0.9900000000000001",
+   "coverage_recomputed_here": "0.99",
+   "kept_at_the_default_floor": true,
+   "index_with_every_signal": {
+    "A": 959.7014285714284,
+    "B": 985.3157142857143,
+    "C": 1010.9299999999998,
+    "D": 1036.5442857142857,
+    "E": 1062.1585714285713
+   },
+   "index_at_the_default_floor": {
+    "A": 959.7014285714284,
+    "B": 985.3157142857143,
+    "C": 1010.6161616161615,
+    "D": 1036.5442857142857,
+    "E": 1062.1585714285713
+   },
+   "index_at_floor_0.98": {
+    "A": 959.7014285714284,
+    "B": 985.3157142857143,
+    "C": 1010.6161616161615,
+    "D": 1036.5442857142857,
+    "E": 1062.1585714285713
+   },
+   "by_hand_for_the_model": 1010.6161616161617,
+   "others_unchanged": true,
+   "model_changed": true
+  },
+  "agent_leaderboard": {
+   "observations": 11250,
+   "min_coverage": 0.98,
+   "index_with_every_signal": {
+    "A": 801.4911483701528,
+    "B": 906.9020152724961,
+    "C": 1042.7476956447367,
+    "D": 1062.5980707963517,
+    "E": 1186.2610699162626
+   },
+   "index_without": {
+    "A": 801.4677006642293,
+    "B": 906.879260248761,
+    "C": 1043.2698054600266,
+    "D": 1062.5765036906212,
+    "E": 1186.2394279909618
+   },
+   "index_moved_by": {
+    "A": -0.023447705923558715,
+    "B": -0.022755023735044233,
+    "C": 0.5221098152899231,
+    "D": -0.021567105730582625,
+    "E": -0.02164192530085529
+   },
+   "signal_score_of_the_others_moved_by": {
+    "A": -2.3447705923593958,
+    "B": -2.2755023735034,
+    "D": -2.156710573050759,
+    "E": -2.164192530073251
+   },
+   "others_signal_moved_by_one_amount": false,
+   "others_index_moved_by_signal_share": true,
+   "signal_mean_with": 1000.0,
+   "signal_mean_without": 1000.0,
+   "still_weighted_mean": true
+  }
+ }
+}

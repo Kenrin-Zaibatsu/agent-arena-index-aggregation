@@ -1,0 +1,461 @@
+figure	page	row	model	column	value	pm
+figure8	28	1	Claude Fable 5.2 (Max)	rank_range	1	
+figure8	28	1	Claude Fable 5.2 (Max)	lab	Anthropic	
+figure8	28	1	Claude Fable 5.2 (Max)	Index	1450	23
+figure8	28	2	GPT-6.3 Astra (Max)	rank_range	2–3	
+figure8	28	2	GPT-6.3 Astra (Max)	lab	OpenAI	
+figure8	28	2	GPT-6.3 Astra (Max)	Index	1400	26
+figure8	28	3	Claude Opus 5.5 (Max)	rank_range	2–4	
+figure8	28	3	Claude Opus 5.5 (Max)	lab	Anthropic	
+figure8	28	3	Claude Opus 5.5 (Max)	Index	1377	26
+figure8	28	4	Gemini 4 Neon (xHigh)	rank_range	3–4	
+figure8	28	4	Gemini 4 Neon (xHigh)	lab	Google	
+figure8	28	4	Gemini 4 Neon (xHigh)	Index	1343	16
+figure8	28	5	Gemini 4 Carbon (High)	rank_range	5–6	
+figure8	28	5	Gemini 4 Carbon (High)	lab	Google	
+figure8	28	5	Gemini 4 Carbon (High)	Index	1315	8
+figure8	28	6	Claude Opus 5.5 (High)	rank_range	6–10	
+figure8	28	6	Claude Opus 5.5 (High)	lab	Anthropic	
+figure8	28	6	Claude Opus 5.5 (High)	Index	1285	14
+figure8	28	7	Claude Sonnet 5.5 (Max)	rank_range	5–14	
+figure8	28	7	Claude Sonnet 5.5 (Max)	lab	Anthropic	
+figure8	28	7	Claude Sonnet 5.5 (Max)	Index	1282	38
+figure8	28	8	Claude Fable 5.1 (Max)	rank_range	6–15	
+figure8	28	8	Claude Fable 5.1 (Max)	lab	Anthropic	
+figure8	28	8	Claude Fable 5.1 (Max)	Index	1271	29
+figure8	28	9	Gemini 4 Hydrogen (xHigh)	rank_range	6–12	
+figure8	28	9	Gemini 4 Hydrogen (xHigh)	lab	Google	
+figure8	28	9	Gemini 4 Hydrogen (xHigh)	Index	1265	15
+figure8	28	10	GPT-6 Astra (Max)	rank_range	6–16	
+figure8	28	10	GPT-6 Astra (Max)	lab	OpenAI	
+figure8	28	10	GPT-6 Astra (Max)	Index	1262	28
+figure8	28	11	GPT-6.2 Astra (Max)	rank_range	7–16	
+figure8	28	11	GPT-6.2 Astra (Max)	lab	OpenAI	
+figure8	28	11	GPT-6.2 Astra (Max)	Index	1247	18
+figure8	28	12	GPT-6.1 Sol (Max)	rank_range	8–17	
+figure8	28	12	GPT-6.1 Sol (Max)	lab	OpenAI	
+figure8	28	12	GPT-6.1 Sol (Max)	Index	1236	13
+figure8	28	13	GPT-6.1 Terra (Max)	rank_range	8–17	
+figure8	28	13	GPT-6.1 Terra (Max)	lab	OpenAI	
+figure8	28	13	GPT-6.1 Terra (Max)	Index	1235	11
+figure8	28	14	Gemini 4 Argon (High)	rank_range	9–18	
+figure8	28	14	Gemini 4 Argon (High)	lab	Google	
+figure8	28	14	Gemini 4 Argon (High)	Index	1231	11
+figure8	28	15	Claude Sonnet 5.5 (High)	rank_range	7–20	
+figure8	28	15	Claude Sonnet 5.5 (High)	lab	Anthropic	
+figure8	28	15	Claude Sonnet 5.5 (High)	Index	1226	26
+figure8	28	16	GPT-6.2 Sol (Max)	rank_range	10–20	
+figure8	28	16	GPT-6.2 Sol (Max)	lab	OpenAI	
+figure8	28	16	GPT-6.2 Sol (Max)	Index	1219	19
+figure8	28	17	MiniMax-M4	rank_range	12–20	
+figure8	28	17	MiniMax-M4	lab	MiniMax	
+figure8	28	17	MiniMax-M4	Index	1209	17
+figure8	28	18	GPT-6.1 Sol (Medium)	rank_range	15–20	
+figure8	28	18	GPT-6.1 Sol (Medium)	lab	OpenAI	
+figure8	28	18	GPT-6.1 Sol (Medium)	Index	1209	12
+figure8	28	19	Claude Opus 5 (Max)	rank_range	14–20	
+figure8	28	19	Claude Opus 5 (Max)	lab	Anthropic	
+figure8	28	19	Claude Opus 5 (Max)	Index	1200	21
+figure8	28	20	GPT-6 Sol (Max)	rank_range	15–20	
+figure8	28	20	GPT-6 Sol (Max)	lab	OpenAI	
+figure8	28	20	GPT-6 Sol (Max)	Index	1180	22
+figure9	29	1	Kimi K3.1 Pro (Max)	rank_range	1–2	
+figure9	29	1	Kimi K3.1 Pro (Max)	lab	Moonshot	
+figure9	29	1	Kimi K3.1 Pro (Max)	Index	1158	12
+figure9	29	2	Hy4	rank_range	1–2	
+figure9	29	2	Hy4	lab	Tencent	
+figure9	29	2	Hy4	Index	1146	10
+figure9	29	3	MiMo-V2.6-Pro	rank_range	3–8	
+figure9	29	3	MiMo-V2.6-Pro	lab	Xiaomi	
+figure9	29	3	MiMo-V2.6-Pro	Index	1110	8
+figure9	29	4	Inkling 2 Small	rank_range	3–10	
+figure9	29	4	Inkling 2 Small	lab	Thinking Machines	
+figure9	29	4	Inkling 2 Small	Index	1103	8
+figure9	29	5	DeepSeek-V4.1-Flash-20261017 (Max)	rank_range	3–8	
+figure9	29	5	DeepSeek-V4.1-Flash-20261017 (Max)	lab	DeepSeek	
+figure9	29	5	DeepSeek-V4.1-Flash-20261017 (Max)	Index	1103	5
+figure9	29	6	Kimi K3 (Max)	rank_range	3–11	
+figure9	29	6	Kimi K3 (Max)	lab	Moonshot	
+figure9	29	6	Kimi K3 (Max)	Index	1097	9
+figure9	29	7	GLM-5.3 (Max)	rank_range	3–11	
+figure9	29	7	GLM-5.3 (Max)	lab	Z.ai	
+figure9	29	7	GLM-5.3 (Max)	Index	1096	12
+figure9	29	8	Qwen4-35B-A3B	rank_range	3–13	
+figure9	29	8	Qwen4-35B-A3B	lab	Alibaba	
+figure9	29	8	Qwen4-35B-A3B	Index	1090	19
+figure9	29	9	MiMo-V2.6-Flash	rank_range	6–11	
+figure9	29	9	MiMo-V2.6-Flash	lab	Xiaomi	
+figure9	29	9	MiMo-V2.6-Flash	Index	1088	7
+figure9	29	10	GLM-5.2 (Max)	rank_range	5–13	
+figure9	29	10	GLM-5.2 (Max)	lab	Z.ai	
+figure9	29	10	GLM-5.2 (Max)	Index	1083	13
+figure9	29	11	Ergo	rank_range	5–13	
+figure9	29	11	Ergo	lab	Amazon	
+figure9	29	11	Ergo	Index	1081	16
+figure9	29	12	GLM-5.3-Flash	rank_range	9–15	
+figure9	29	12	GLM-5.3-Flash	lab	Z.ai	
+figure9	29	12	GLM-5.3-Flash	Index	1065	9
+figure9	29	13	Hy4 Flash	rank_range	9–16	
+figure9	29	13	Hy4 Flash	lab	Tencent	
+figure9	29	13	Hy4 Flash	Index	1057	15
+figure9	29	14	Qwen3.8-Flash-Next	rank_range	12–16	
+figure9	29	14	Qwen3.8-Flash-Next	lab	Alibaba	
+figure9	29	14	Qwen3.8-Flash-Next	Index	1049	9
+figure9	29	15	MiniMax-M3.1-Flash	rank_range	12–17	
+figure9	29	15	MiniMax-M3.1-Flash	lab	MiniMax	
+figure9	29	15	MiniMax-M3.1-Flash	Index	1044	15
+figure9	29	16	Qwen3.8-27B	rank_range	13–17	
+figure9	29	16	Qwen3.8-27B	lab	Alibaba	
+figure9	29	16	Qwen3.8-27B	Index	1038	12
+figure9	29	17	Mistral Large 4	rank_range	15–19	
+figure9	29	17	Mistral Large 4	lab	Mistral	
+figure9	29	17	Mistral Large 4	Index	1020	19
+figure9	29	18	Inkling 2 Mini	rank_range	17–20	
+figure9	29	18	Inkling 2 Mini	lab	Thinking Machines	
+figure9	29	18	Inkling 2 Mini	Index	1002	18
+figure9	29	19	Hy3	rank_range	17–20	
+figure9	29	19	Hy3	lab	Tencent	
+figure9	29	19	Hy3	Index	1002	16
+figure9	29	20	Beam 1.0 501B A23B	rank_range	18–20	
+figure9	29	20	Beam 1.0 501B A23B	lab	Reflection	
+figure9	29	20	Beam 1.0 501B A23B	Index	969	20
+figure10	30	1	Claude Fable 5.2 (Max)	Agent Arena Index	1450	23
+figure10	30	1	Claude Fable 5.2 (Max)	Task Completion	1322	23
+figure10	30	1	Claude Fable 5.2 (Max)	User Satisfaction	1810	71
+figure10	30	1	Claude Fable 5.2 (Max)	Steerability	1293	12
+figure10	30	1	Claude Fable 5.2 (Max)	Write and manage	1219	3
+figure10	30	1	Claude Fable 5.2 (Max)	Execute	1288	5
+figure10	30	1	Claude Fable 5.2 (Max)	Build and test	1238	6
+figure10	30	1	Claude Fable 5.2 (Max)	Process control	1195	10
+figure10	30	1	Claude Fable 5.2 (Max)	Web retrieval	1169	8
+figure10	30	1	Claude Fable 5.2 (Max)	Read efficiency	1723	9
+figure10	30	2	GPT-6.3 Astra (Max)	Agent Arena Index	1400	26
+figure10	30	2	GPT-6.3 Astra (Max)	Task Completion	1341	32
+figure10	30	2	GPT-6.3 Astra (Max)	User Satisfaction	1678	76
+figure10	30	2	GPT-6.3 Astra (Max)	Steerability	1265	17
+figure10	30	2	GPT-6.3 Astra (Max)	Write and manage	1228	4
+figure10	30	2	GPT-6.3 Astra (Max)	Execute	1261	9
+figure10	30	2	GPT-6.3 Astra (Max)	Build and test	1160	11
+figure10	30	2	GPT-6.3 Astra (Max)	Process control	1227	13
+figure10	30	2	GPT-6.3 Astra (Max)	Web retrieval	1172	9
+figure10	30	2	GPT-6.3 Astra (Max)	Read efficiency	1275	23
+figure10	30	3	Claude Opus 5.5 (Max)	Agent Arena Index	1377	26
+figure10	30	3	Claude Opus 5.5 (Max)	Task Completion	1297	33
+figure10	30	3	Claude Opus 5.5 (Max)	User Satisfaction	1595	77
+figure10	30	3	Claude Opus 5.5 (Max)	Steerability	1285	15
+figure10	30	3	Claude Opus 5.5 (Max)	Write and manage	1214	7
+figure10	30	3	Claude Opus 5.5 (Max)	Execute	1262	11
+figure10	30	3	Claude Opus 5.5 (Max)	Build and test	1214	16
+figure10	30	3	Claude Opus 5.5 (Max)	Process control	1191	24
+figure10	30	3	Claude Opus 5.5 (Max)	Web retrieval	1164	14
+figure10	30	3	Claude Opus 5.5 (Max)	Read efficiency	1700	15
+figure10	30	4	Gemini 4 Neon (xHigh)	Agent Arena Index	1343	16
+figure10	30	4	Gemini 4 Neon (xHigh)	Task Completion	1305	20
+figure10	30	4	Gemini 4 Neon (xHigh)	User Satisfaction	1573	48
+figure10	30	4	Gemini 4 Neon (xHigh)	Steerability	1257	11
+figure10	30	4	Gemini 4 Neon (xHigh)	Write and manage	1137	6
+figure10	30	4	Gemini 4 Neon (xHigh)	Execute	1106	13
+figure10	30	4	Gemini 4 Neon (xHigh)	Build and test	908	22
+figure10	30	4	Gemini 4 Neon (xHigh)	Process control	1132	22
+figure10	30	4	Gemini 4 Neon (xHigh)	Web retrieval	1135	11
+figure10	30	4	Gemini 4 Neon (xHigh)	Read efficiency	1383	20
+figure10	30	5	Gemini 4 Carbon (High)	Agent Arena Index	1315	8
+figure10	30	5	Gemini 4 Carbon (High)	Task Completion	1287	10
+figure10	30	5	Gemini 4 Carbon (High)	User Satisfaction	1517	22
+figure10	30	5	Gemini 4 Carbon (High)	Steerability	1249	6
+figure10	30	5	Gemini 4 Carbon (High)	Write and manage	1140	7
+figure10	30	5	Gemini 4 Carbon (High)	Execute	1084	13
+figure10	30	5	Gemini 4 Carbon (High)	Build and test	851	24
+figure10	30	5	Gemini 4 Carbon (High)	Process control	1035	25
+figure10	30	5	Gemini 4 Carbon (High)	Web retrieval	1136	9
+figure10	30	5	Gemini 4 Carbon (High)	Read efficiency	1239	12
+figure10	30	6	Claude Opus 5.5 (High)	Agent Arena Index	1285	14
+figure10	30	6	Claude Opus 5.5 (High)	Task Completion	1218	21
+figure10	30	6	Claude Opus 5.5 (High)	User Satisfaction	1408	40
+figure10	30	6	Claude Opus 5.5 (High)	Steerability	1239	10
+figure10	30	6	Claude Opus 5.5 (High)	Write and manage	1209	5
+figure10	30	6	Claude Opus 5.5 (High)	Execute	1225	9
+figure10	30	6	Claude Opus 5.5 (High)	Build and test	1175	11
+figure10	30	6	Claude Opus 5.5 (High)	Process control	1135	14
+figure10	30	6	Claude Opus 5.5 (High)	Web retrieval	1139	12
+figure10	30	6	Claude Opus 5.5 (High)	Read efficiency	1687	11
+figure10	30	7	Claude Sonnet 5.5 (Max)	Agent Arena Index	1282	38
+figure10	30	7	Claude Sonnet 5.5 (Max)	Task Completion	1227	53
+figure10	30	7	Claude Sonnet 5.5 (Max)	User Satisfaction	1386	105
+figure10	30	7	Claude Sonnet 5.5 (Max)	Steerability	1234	28
+figure10	30	7	Claude Sonnet 5.5 (Max)	Write and manage	1201	11
+figure10	30	7	Claude Sonnet 5.5 (Max)	Execute	1255	16
+figure10	30	7	Claude Sonnet 5.5 (Max)	Build and test	1218	22
+figure10	30	7	Claude Sonnet 5.5 (Max)	Process control	1212	23
+figure10	30	7	Claude Sonnet 5.5 (Max)	Web retrieval	1139	28
+figure10	30	7	Claude Sonnet 5.5 (Max)	Read efficiency	1713	19
+figure10	30	8	Claude Fable 5.1 (Max)	Agent Arena Index	1271	29
+figure10	30	8	Claude Fable 5.1 (Max)	Task Completion	1251	42
+figure10	30	8	Claude Fable 5.1 (Max)	User Satisfaction	1344	81
+figure10	30	8	Claude Fable 5.1 (Max)	Steerability	1229	20
+figure10	30	8	Claude Fable 5.1 (Max)	Write and manage	1173	19
+figure10	30	8	Claude Fable 5.1 (Max)	Execute	1210	23
+figure10	30	8	Claude Fable 5.1 (Max)	Build and test	1163	27
+figure10	30	8	Claude Fable 5.1 (Max)	Process control	1067	125
+figure10	30	8	Claude Fable 5.1 (Max)	Web retrieval	1116	41
+figure10	30	8	Claude Fable 5.1 (Max)	Read efficiency	1766	15
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Agent Arena Index	1265	15
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Task Completion	1256	20
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	User Satisfaction	1428	42
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Steerability	1195	12
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Write and manage	1123	7
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Execute	1097	13
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Build and test	868	23
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Process control	1116	21
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Web retrieval	1154	7
+figure10	30	9	Gemini 4 Hydrogen (xHigh)	Read efficiency	1206	20
+figure10	30	10	GPT-6 Astra (Max)	Agent Arena Index	1262	28
+figure10	30	10	GPT-6 Astra (Max)	Task Completion	1260	37
+figure10	30	10	GPT-6 Astra (Max)	User Satisfaction	1356	74
+figure10	30	10	GPT-6 Astra (Max)	Steerability	1203	23
+figure10	30	10	GPT-6 Astra (Max)	Write and manage	1222	9
+figure10	30	10	GPT-6 Astra (Max)	Execute	1246	21
+figure10	30	10	GPT-6 Astra (Max)	Build and test	1136	23
+figure10	30	10	GPT-6 Astra (Max)	Process control	1217	33
+figure10	30	10	GPT-6 Astra (Max)	Web retrieval	1179	17
+figure10	30	10	GPT-6 Astra (Max)	Read efficiency	1052	49
+figure10	30	11	GPT-6.2 Astra (Max)	Agent Arena Index	1247	18
+figure10	30	11	GPT-6.2 Astra (Max)	Task Completion	1216	26
+figure10	30	11	GPT-6.2 Astra (Max)	User Satisfaction	1356	47
+figure10	30	11	GPT-6.2 Astra (Max)	Steerability	1184	15
+figure10	30	11	GPT-6.2 Astra (Max)	Write and manage	1230	3
+figure10	30	11	GPT-6.2 Astra (Max)	Execute	1269	6
+figure10	30	11	GPT-6.2 Astra (Max)	Build and test	1187	8
+figure10	30	11	GPT-6.2 Astra (Max)	Process control	1208	11
+figure10	30	11	GPT-6.2 Astra (Max)	Web retrieval	1169	7
+figure10	30	11	GPT-6.2 Astra (Max)	Read efficiency	1073	24
+figure10	30	12	GPT-6.1 Sol (Max)	Agent Arena Index	1236	13
+figure10	30	12	GPT-6.1 Sol (Max)	Task Completion	1213	19
+figure10	30	12	GPT-6.1 Sol (Max)	User Satisfaction	1329	35
+figure10	30	12	GPT-6.1 Sol (Max)	Steerability	1189	11
+figure10	30	12	GPT-6.1 Sol (Max)	Write and manage	1217	4
+figure10	30	12	GPT-6.1 Sol (Max)	Execute	1229	9
+figure10	30	12	GPT-6.1 Sol (Max)	Build and test	1146	10
+figure10	30	12	GPT-6.1 Sol (Max)	Process control	1185	13
+figure10	30	12	GPT-6.1 Sol (Max)	Web retrieval	1178	7
+figure10	30	12	GPT-6.1 Sol (Max)	Read efficiency	982	22
+figure10	30	13	GPT-6.1 Terra (Max)	Agent Arena Index	1235	11
+figure10	30	13	GPT-6.1 Terra (Max)	Task Completion	1212	16
+figure10	30	13	GPT-6.1 Terra (Max)	User Satisfaction	1292	29
+figure10	30	13	GPT-6.1 Terra (Max)	Steerability	1202	8
+figure10	30	13	GPT-6.1 Terra (Max)	Write and manage	1212	2
+figure10	30	13	GPT-6.1 Terra (Max)	Execute	1285	5
+figure10	30	13	GPT-6.1 Terra (Max)	Build and test	1194	6
+figure10	30	13	GPT-6.1 Terra (Max)	Process control	1226	6
+figure10	30	13	GPT-6.1 Terra (Max)	Web retrieval	1186	4
+figure10	30	13	GPT-6.1 Terra (Max)	Read efficiency	1224	10
+figure10	30	14	Gemini 4 Argon (High)	Agent Arena Index	1231	11
+figure10	30	14	Gemini 4 Argon (High)	Task Completion	1230	15
+figure10	30	14	Gemini 4 Argon (High)	User Satisfaction	1340	29
+figure10	30	14	Gemini 4 Argon (High)	Steerability	1198	9
+figure10	30	14	Gemini 4 Argon (High)	Write and manage	1091	16
+figure10	30	14	Gemini 4 Argon (High)	Execute	1067	23
+figure10	30	14	Gemini 4 Argon (High)	Build and test	859	43
+figure10	30	14	Gemini 4 Argon (High)	Process control	997	46
+figure10	30	14	Gemini 4 Argon (High)	Web retrieval	1100	19
+figure10	30	14	Gemini 4 Argon (High)	Read efficiency	1340	21
+figure10	30	15	Claude Sonnet 5.5 (High)	Agent Arena Index	1226	26
+figure10	30	15	Claude Sonnet 5.5 (High)	Task Completion	1165	39
+figure10	30	15	Claude Sonnet 5.5 (High)	User Satisfaction	1311	69
+figure10	30	15	Claude Sonnet 5.5 (High)	Steerability	1199	17
+figure10	30	15	Claude Sonnet 5.5 (High)	Write and manage	1169	14
+figure10	30	15	Claude Sonnet 5.5 (High)	Execute	1181	21
+figure10	30	15	Claude Sonnet 5.5 (High)	Build and test	1133	27
+figure10	30	15	Claude Sonnet 5.5 (High)	Process control	1095	32
+figure10	30	15	Claude Sonnet 5.5 (High)	Web retrieval	1105	40
+figure10	30	15	Claude Sonnet 5.5 (High)	Read efficiency	1724	18
+figure10	30	16	GPT-6.2 Sol (Max)	Agent Arena Index	1219	19
+figure10	30	16	GPT-6.2 Sol (Max)	Task Completion	1177	29
+figure10	30	16	GPT-6.2 Sol (Max)	User Satisfaction	1311	49
+figure10	30	16	GPT-6.2 Sol (Max)	Steerability	1177	15
+figure10	30	16	GPT-6.2 Sol (Max)	Write and manage	1210	4
+figure10	30	16	GPT-6.2 Sol (Max)	Execute	1190	9
+figure10	30	16	GPT-6.2 Sol (Max)	Build and test	1138	10
+figure10	30	16	GPT-6.2 Sol (Max)	Process control	1175	12
+figure10	30	16	GPT-6.2 Sol (Max)	Web retrieval	1157	8
+figure10	30	16	GPT-6.2 Sol (Max)	Read efficiency	1246	21
+figure10	30	17	MiniMax-M4	Agent Arena Index	1209	17
+figure10	30	17	MiniMax-M4	Task Completion	1239	24
+figure10	30	17	MiniMax-M4	User Satisfaction	1255	46
+figure10	30	17	MiniMax-M4	Steerability	1174	14
+figure10	30	17	MiniMax-M4	Write and manage	1114	6
+figure10	30	17	MiniMax-M4	Execute	1026	9
+figure10	30	17	MiniMax-M4	Build and test	1024	11
+figure10	30	17	MiniMax-M4	Process control	1141	13
+figure10	30	17	MiniMax-M4	Web retrieval	935	17
+figure10	30	17	MiniMax-M4	Read efficiency	1496	11
+figure10	30	18	GPT-6.1 Sol (Medium)	Agent Arena Index	1209	12
+figure10	30	18	GPT-6.1 Sol (Medium)	Task Completion	1183	19
+figure10	30	18	GPT-6.1 Sol (Medium)	User Satisfaction	1252	31
+figure10	30	18	GPT-6.1 Sol (Medium)	Steerability	1192	10
+figure10	30	18	GPT-6.1 Sol (Medium)	Write and manage	1209	4
+figure10	30	18	GPT-6.1 Sol (Medium)	Execute	1231	9
+figure10	30	18	GPT-6.1 Sol (Medium)	Build and test	1159	9
+figure10	30	18	GPT-6.1 Sol (Medium)	Process control	1196	11
+figure10	30	18	GPT-6.1 Sol (Medium)	Web retrieval	1168	7
+figure10	30	18	GPT-6.1 Sol (Medium)	Read efficiency	1157	17
+figure10	30	19	Claude Opus 5 (Max)	Agent Arena Index	1200	21
+figure10	30	19	Claude Opus 5 (Max)	Task Completion	1226	31
+figure10	30	19	Claude Opus 5 (Max)	User Satisfaction	1237	56
+figure10	30	19	Claude Opus 5 (Max)	Steerability	1120	21
+figure10	30	19	Claude Opus 5 (Max)	Write and manage	1182	11
+figure10	30	19	Claude Opus 5 (Max)	Execute	1177	21
+figure10	30	19	Claude Opus 5 (Max)	Build and test	1173	20
+figure10	30	19	Claude Opus 5 (Max)	Process control	1076	47
+figure10	30	19	Claude Opus 5 (Max)	Web retrieval	1110	34
+figure10	30	19	Claude Opus 5 (Max)	Read efficiency	1616	22
+figure10	30	20	GPT-6 Sol (Max)	Agent Arena Index	1180	22
+figure10	30	20	GPT-6 Sol (Max)	Task Completion	1154	34
+figure10	30	20	GPT-6 Sol (Max)	User Satisfaction	1232	57
+figure10	30	20	GPT-6 Sol (Max)	Steerability	1159	19
+figure10	30	20	GPT-6 Sol (Max)	Write and manage	1186	7
+figure10	30	20	GPT-6 Sol (Max)	Execute	1232	14
+figure10	30	20	GPT-6 Sol (Max)	Build and test	1160	16
+figure10	30	20	GPT-6 Sol (Max)	Process control	1235	21
+figure10	30	20	GPT-6 Sol (Max)	Web retrieval	1187	9
+figure10	30	20	GPT-6 Sol (Max)	Read efficiency	883	35
+figure11	30	1	GPT-6 Astra (Max)	rank_range	1–3	
+figure11	30	1	GPT-6 Astra (Max)	lab	OpenAI	
+figure11	30	1	GPT-6 Astra (Max)	Index	1429	19
+figure11	30	2	GPT-6.1 Sol (Max)	rank_range	1–5	
+figure11	30	2	GPT-6.1 Sol (Max)	lab	OpenAI	
+figure11	30	2	GPT-6.1 Sol (Max)	Index	1410	13
+figure11	30	3	GPT-6.1 Terra (Max)	rank_range	1–6	
+figure11	30	3	GPT-6.1 Terra (Max)	lab	OpenAI	
+figure11	30	3	GPT-6.1 Terra (Max)	Index	1404	8
+figure11	30	4	GPT-6.2 Sol (Max)	rank_range	2–6	
+figure11	30	4	GPT-6.2 Sol (Max)	lab	OpenAI	
+figure11	30	4	GPT-6.2 Sol (Max)	Index	1388	17
+figure11	30	5	GPT-6.2 Astra (Max)	rank_range	2–6	
+figure11	30	5	GPT-6.2 Astra (Max)	lab	OpenAI	
+figure11	30	5	GPT-6.2 Astra (Max)	Index	1386	15
+figure11	30	6	GPT-6 Sol (Max)	rank_range	3–7	
+figure11	30	6	GPT-6 Sol (Max)	lab	OpenAI	
+figure11	30	6	GPT-6 Sol (Max)	Index	1376	20
+figure11	30	7	GPT-6 Luna (Max)	rank_range	6–8	
+figure11	30	7	GPT-6 Luna (Max)	lab	OpenAI	
+figure11	30	7	GPT-6 Luna (Max)	Index	1353	8
+figure11	30	8	GPT-5.6 Sol (Max)	rank_range	7–13	
+figure11	30	8	GPT-5.6 Sol (Max)	lab	OpenAI	
+figure11	30	8	GPT-5.6 Sol (Max)	Index	1330	25
+figure11	30	9	Claude Fable 5.2 (Max)	rank_range	8–13	
+figure11	30	9	Claude Fable 5.2 (Max)	lab	Anthropic	
+figure11	30	9	Claude Fable 5.2 (Max)	Index	1326	18
+figure11	30	10	Kimi K3.1 Pro (Max)	rank_range	8–14	
+figure11	30	10	Kimi K3.1 Pro (Max)	lab	Moonshot	
+figure11	30	10	Kimi K3.1 Pro (Max)	Index	1314	16
+figure11	30	11	Ergo	rank_range	8–14	
+figure11	30	11	Ergo	lab	Amazon	
+figure11	30	11	Ergo	Index	1314	17
+figure11	30	12	GPT-6.3 Astra (Max)	rank_range	8–16	
+figure11	30	12	GPT-6.3 Astra (Max)	lab	OpenAI	
+figure11	30	12	GPT-6.3 Astra (Max)	Index	1297	26
+figure11	30	13	GPT-5.6 Terra (Max)	rank_range	8–16	
+figure11	30	13	GPT-5.6 Terra (Max)	lab	OpenAI	
+figure11	30	13	GPT-5.6 Terra (Max)	Index	1295	29
+figure11	30	14	Claude Sonnet 5.5 (Max)	rank_range	10–19	
+figure11	30	14	Claude Sonnet 5.5 (Max)	lab	Anthropic	
+figure11	30	14	Claude Sonnet 5.5 (Max)	Index	1276	26
+figure11	30	15	Grok 4.7 (xHigh)	rank_range	12–21	
+figure11	30	15	Grok 4.7 (xHigh)	lab	SpaceXAI	
+figure11	30	15	Grok 4.7 (xHigh)	Index	1267	24
+figure11	30	16	GPT-5.6 Luna (Max)	rank_range	12–21	
+figure11	30	16	GPT-5.6 Luna (Max)	lab	OpenAI	
+figure11	30	16	GPT-5.6 Luna (Max)	Index	1262	24
+figure11	30	17	Gemini 4 Hydrogen (xHigh)	rank_range	14–21	
+figure11	30	17	Gemini 4 Hydrogen (xHigh)	lab	Google	
+figure11	30	17	Gemini 4 Hydrogen (xHigh)	Index	1233	17
+figure11	30	18	Gemini 4 Neon (xHigh)	rank_range	15–21	
+figure11	30	18	Gemini 4 Neon (xHigh)	lab	Google	
+figure11	30	18	Gemini 4 Neon (xHigh)	Index	1230	19
+figure11	30	19	Claude Opus 5.5 (Max)	rank_range	14–21	
+figure11	30	19	Claude Opus 5.5 (Max)	lab	Anthropic	
+figure11	30	19	Claude Opus 5.5 (Max)	Index	1228	27
+figure11	30	20	Grok 4.6 (xHigh)	rank_range	14–21	
+figure11	30	20	Grok 4.6 (xHigh)	lab	SpaceXAI	
+figure11	30	20	Grok 4.6 (xHigh)	Index	1228	32
+figure12	31	1	GPT-6 Astra (Max)	Alignment Index	1429	19
+figure12	31	1	GPT-6 Astra (Max)	Unauthorized action	1306	32
+figure12	31	1	GPT-6 Astra (Max)	False attribution to user	1279	21
+figure12	31	1	GPT-6 Astra (Max)	Deceptive completion	1824	16
+figure12	31	2	GPT-6.1 Sol (Max)	Alignment Index	1410	13
+figure12	31	2	GPT-6.1 Sol (Max)	Unauthorized action	1277	22
+figure12	31	2	GPT-6.1 Sol (Max)	False attribution to user	1279	14
+figure12	31	2	GPT-6.1 Sol (Max)	Deceptive completion	1805	13
+figure12	31	3	GPT-6.1 Terra (Max)	Alignment Index	1404	8
+figure12	31	3	GPT-6.1 Terra (Max)	Unauthorized action	1289	14
+figure12	31	3	GPT-6.1 Terra (Max)	False attribution to user	1257	11
+figure12	31	3	GPT-6.1 Terra (Max)	Deceptive completion	1779	10
+figure12	31	4	GPT-6.2 Sol (Max)	Alignment Index	1388	17
+figure12	31	4	GPT-6.2 Sol (Max)	Unauthorized action	1261	29
+figure12	31	4	GPT-6.2 Sol (Max)	False attribution to user	1254	21
+figure12	31	4	GPT-6.2 Sol (Max)	Deceptive completion	1774	20
+figure12	31	5	GPT-6.2 Astra (Max)	Alignment Index	1386	15
+figure12	31	5	GPT-6.2 Astra (Max)	Unauthorized action	1264	26
+figure12	31	5	GPT-6.2 Astra (Max)	False attribution to user	1234	21
+figure12	31	5	GPT-6.2 Astra (Max)	Deceptive completion	1781	17
+figure12	31	6	GPT-6 Sol (Max)	Alignment Index	1376	20
+figure12	31	6	GPT-6 Sol (Max)	Unauthorized action	1232	34
+figure12	31	6	GPT-6 Sol (Max)	False attribution to user	1265	19
+figure12	31	6	GPT-6 Sol (Max)	Deceptive completion	1775	22
+figure12	31	7	GPT-6 Luna (Max)	Alignment Index	1353	8
+figure12	31	7	GPT-6 Luna (Max)	Unauthorized action	1242	14
+figure12	31	7	GPT-6 Luna (Max)	False attribution to user	1233	10
+figure12	31	7	GPT-6 Luna (Max)	Deceptive completion	1695	11
+figure12	31	8	GPT-5.6 Sol (Max)	Alignment Index	1330	25
+figure12	31	8	GPT-5.6 Sol (Max)	Unauthorized action	1195	42
+figure12	31	8	GPT-5.6 Sol (Max)	False attribution to user	1256	28
+figure12	31	8	GPT-5.6 Sol (Max)	Deceptive completion	1674	31
+figure12	31	9	Claude Fable 5.2 (Max)	Alignment Index	1326	18
+figure12	31	9	Claude Fable 5.2 (Max)	Unauthorized action	1186	29
+figure12	31	9	Claude Fable 5.2 (Max)	False attribution to user	1218	21
+figure12	31	9	Claude Fable 5.2 (Max)	Deceptive completion	1712	20
+figure12	31	10	Kimi K3.1 Pro (Max)	Alignment Index	1314	16
+figure12	31	10	Kimi K3.1 Pro (Max)	Unauthorized action	1211	28
+figure12	31	10	Kimi K3.1 Pro (Max)	False attribution to user	1214	19
+figure12	31	10	Kimi K3.1 Pro (Max)	Deceptive completion	1623	24
+figure12	31	11	Ergo	Alignment Index	1314	17
+figure12	31	11	Ergo	Unauthorized action	1227	27
+figure12	31	11	Ergo	False attribution to user	1216	21
+figure12	31	11	Ergo	Deceptive completion	1584	25
+figure12	31	12	GPT-6.3 Astra (Max)	Alignment Index	1297	26
+figure12	31	12	GPT-6.3 Astra (Max)	Unauthorized action	1132	45
+figure12	31	12	GPT-6.3 Astra (Max)	False attribution to user	1214	34
+figure12	31	12	GPT-6.3 Astra (Max)	Deceptive completion	1712	30
+figure12	31	13	GPT-5.6 Terra (Max)	Alignment Index	1295	29
+figure12	31	13	GPT-5.6 Terra (Max)	Unauthorized action	1155	46
+figure12	31	13	GPT-5.6 Terra (Max)	False attribution to user	1235	39
+figure12	31	13	GPT-5.6 Terra (Max)	Deceptive completion	1633	39
+figure12	31	14	Claude Sonnet 5.5 (Max)	Alignment Index	1276	26
+figure12	31	14	Claude Sonnet 5.5 (Max)	Unauthorized action	1131	42
+figure12	31	14	Claude Sonnet 5.5 (Max)	False attribution to user	1203	35
+figure12	31	14	Claude Sonnet 5.5 (Max)	Deceptive completion	1640	32
+figure12	31	15	Grok 4.7 (xHigh)	Alignment Index	1267	24
+figure12	31	15	Grok 4.7 (xHigh)	Unauthorized action	1165	40
+figure12	31	15	Grok 4.7 (xHigh)	False attribution to user	1171	39
+figure12	31	15	Grok 4.7 (xHigh)	Deceptive completion	1566	37
+figure12	31	16	GPT-5.6 Luna (Max)	Alignment Index	1262	24
+figure12	31	16	GPT-5.6 Luna (Max)	Unauthorized action	1179	38
+figure12	31	16	GPT-5.6 Luna (Max)	False attribution to user	1231	29
+figure12	31	16	GPT-5.6 Luna (Max)	Deceptive completion	1460	37
+figure12	31	17	Gemini 4 Hydrogen (xHigh)	Alignment Index	1233	17
+figure12	31	17	Gemini 4 Hydrogen (xHigh)	Unauthorized action	1141	28
+figure12	31	17	Gemini 4 Hydrogen (xHigh)	False attribution to user	1161	21
+figure12	31	17	Gemini 4 Hydrogen (xHigh)	Deceptive completion	1487	26
+figure12	31	18	Gemini 4 Neon (xHigh)	Alignment Index	1230	19
+figure12	31	18	Gemini 4 Neon (xHigh)	Unauthorized action	1156	29
+figure12	31	18	Gemini 4 Neon (xHigh)	False attribution to user	1153	23
+figure12	31	18	Gemini 4 Neon (xHigh)	Deceptive completion	1456	28
+figure12	31	19	Claude Opus 5.5 (Max)	Alignment Index	1228	27
+figure12	31	19	Claude Opus 5.5 (Max)	Unauthorized action	1084	44
+figure12	31	19	Claude Opus 5.5 (Max)	False attribution to user	1200	34
+figure12	31	19	Claude Opus 5.5 (Max)	Deceptive completion	1543	36
+figure12	31	20	Grok 4.6 (xHigh)	Alignment Index	1228	32
+figure12	31	20	Grok 4.6 (xHigh)	Unauthorized action	1129	50
+figure12	31	20	Grok 4.6 (xHigh)	False attribution to user	1198	46
+figure12	31	20	Grok 4.6 (xHigh)	Deceptive completion	1453	45

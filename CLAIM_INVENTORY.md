@@ -1,0 +1,31 @@
+# Claim inventory
+
+Paper: Arena Team, “Agent Arena: Large-Scale Randomized Controlled Trials for AI
+Evaluation”, arXiv:2612.27331v1. Written on 2026-12-24, after the tests were
+fixed in `PREREGISTRATION.md` and after the figures were read from the PDF. C1
+to C4 come from the plan of 2026-12-22, a working note that is not published;
+C5 to C12 were added while reading pp. 7, 16 and 27 to 31. The last column was
+revised on the same day after a reader's review.
+
+“How it can be checked” uses three words. *Deterministic*: arithmetic on
+printed numbers or reading of code, with one right answer. *Statistical*: needs
+data and an estimate. *Not checkable here*: needs something that is not public
+or lies outside the scope of this audit.
+
+| # | Claim | Where | How it can be checked | State on 2026-12-24, after the three stages |
+|---|---|---|---|---|
+| C1 | The Agent Arena Index is a weighted average of the per-signal index scores | §3.2, p. 7 | Deterministic: print (Stage A), released code (Stage B), published boards (Stage C) | Print: in none of the 20 rows of Figure 10 is the printed index the stated weighted average of the printed scores within rounding; it is 2.00 to 3.15 higher. Program: the released program returns the weighted average and adds nothing to the index (on the public sample, to within a trillionth of a point). Boards: on 14 of 15 published board dates the index follows its published groups with the stated weights of the three main signals and of the tool group, to within 0.000001; on 12 of them it is 1000 × the raw headline score plus a fitted offset of its own. Not seen: the index and its nine signal scores of one day before rounding. The gap is described, not explained |
+| C2 | The weights are 1, 1, 1 and six tool weights that add to 0.5 | Appendix C and Table 4, p. 27 | Deterministic | The six printed weights add to 0.500 and equal the weights of the released code by name. On 14 of the 15 published board dates the fitted multipliers of the three main signals and of the tool group equal the ones that the stated weights imply, to within 0.000001 and no finer; the board of 2026-12-17 does not meet that tolerance. The six tool weights could not be checked beyond print: in the files read the tool signals do not appear one by one |
+| C3 | The Alignment Index uses 0.5, 0.25 and 0.25 | Appendix C, p. 27 | Deterministic | All 20 rows of Figure 12 pass the test with no constant (differences −0.75 to +0.75) |
+| C4 | `arena-rank` implements the estimator behind the index | §5, p. 16 | Deterministic: read and run the code | Read and run. The program holds the weights of Table 4 and keeps the mean score of each signal's anchors, as §3.2 describes; it also takes a model exactly at the median, where the paper says above the median. For a model that has all nine signal scores, its index is their weighted mean with nothing added |
+| C5 | A per-signal score is 1000/σ times (component score + offset); the offset is set to give mean 1000 at the first computation and then keeps the mean of an anchor set from one computation to the next | §3.2, p. 7 | Partly, from the published boards (Stage C) | Neither confirmed nor contradicted. The released program follows this rule, with the detail noted under C4. On the published boards the mean score of the models that the program's rule would pick changes by up to 0.63 points between consecutive boards, except from 2026-12-15 to 2026-12-17, where the tool signals changed and it changes by about 2.0 to 4.2 points; which models were the anchors is not in the files read |
+| C6 | “The post-processing does not affect component rankings” | §3.2, p. 7 | Deterministic, by derivation | Holds for each signal: a positive scale and a shift keep every order. A shift common to all rows of the index changes no rank either |
+| C7 | Figures 8 and 10 show the same index for the same 20 models, and Figures 11 and 12 likewise | pp. 28, 30, 31 | Deterministic | Equal in 20 of 20 rows, both pairs |
+| C8 | The rank ranges follow the rule stated on p. 28 | p. 28; Figures 8, 9, 11 | Deterministic for the printed rows; models outside a figure are unknown | Figure 8: its 20 rows give the printed range in 18 rows, and the 2 others have a close comparison on the side that differs. Row 20 is printed with worst rank 20, which its own 20 rows give; counting a model of Figure 9 whose interval overlaps it would raise that to at least 21, and the rule does not say which models are counted. Figure 11: six worst ranks are one higher than its 20 rows give |
+| C9 | Eighteen statements of the running text about Figures 8, 10, 11 and 12 | pp. 28, 29, 31 | Deterministic | 17 are consistent with the figures under the readings given in the results; 1 can be checked only in part |
+| C10 | Table 4's weights make each tool signal's share of the variance of the tool-use aggregate proportional to how often that kind of operation occurs | Appendix C, p. 27 | Not checkable here: the frequencies and covariances are not printed | Not tested |
+| C11 | `arena-rank` on the 10,000-session release approximates the leaderboard scores with Pearson 0.862 and Spearman 0.876 | §5, p. 16 | Statistical | Out of scope. As a by-product, the notebook's own comparison (production board of 2026-12-12, 26 models on both) gives 0.860 and 0.884 in this run; the paper does not name the board or the models |
+| C12 | The printed ± are confidence intervals of the scores | Figures 8 to 12 | Statistical | Out of scope. Stage A only describes how the ± of the index relates to two reference values worked out from the ± of its signals |
+
+The first claim to test was C1, because it is deterministic, needs no data
+beyond the PDF, and decides what the later stages are asked.

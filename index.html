@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is the printed Agent Arena Index the weighted average of the scores printed beside it?</title>
+<meta name="description" content="An audit of Figure 10 of arXiv:2612.27331v1: the printed Agent Arena Index against the weighted average of the nine signal scores printed beside it.">
+<style>
+:root { --ink: #16191c; --soft: #5d6670; --line: #d5d9dd; --paper: #ffffff; --accent: #1f7a68; --wash: #f3f5f6; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e7eaec; --soft: #9aa3ab; --line: #3a4046; --paper: #15181b; --accent: #58b9a5; --wash: #1d2125; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:focus-visible, button:focus-visible, input:focus-visible, .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* One column. Its width is the only width set, so every block ends at the same edge. */
+main { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; }
+.eyebrow { margin: 34px 0 6px; color: var(--soft); }
+h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; font-weight: 650; margin: 0 0 14px; }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 650; margin: 46px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+p { margin: 10px 0; }
+.lead { margin: 18px 0; padding-left: 16px; border-left: 3px solid var(--accent); }
+.soft, .cap { color: var(--soft); }
+ul { padding-left: 1.4em; }
+li { margin: 8px 0; }
+code { font: 0.92em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0 6px; }
+.controls label { flex: 1 0 100%; font-weight: 600; }
+/* The buttons stay together: on a narrow screen they move to a line of their own. */
+.presets { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+input[type=range] { flex: 1 1 220px; min-width: 0; margin: 0; accent-color: var(--accent); }
+input[type=number] { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 2px 4px; width: 5.5em; }
+button { font: inherit; color: var(--ink); background: var(--wash); border: 1px solid var(--line); padding: 3px 8px; cursor: pointer; }
+button:disabled, input:disabled { cursor: default; opacity: 0.55; }
+#status { font-weight: 600; }
+#selfcheck[data-ok=no] { color: var(--ink); font-weight: 600; border: 2px solid var(--ink); padding: 6px 10px; }
+.scroll { overflow-x: auto; }
+svg { display: block; max-width: 100%; }
+svg text { fill: var(--soft); font: 12px system-ui, sans-serif; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.zero { stroke: var(--soft); stroke-width: 1; }
+.band { fill: var(--accent); opacity: 0.16; }
+.mid { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dot { stroke-width: 1.5; }
+.dot.open { fill: var(--paper); stroke: var(--soft); }
+.dot.filled { fill: var(--accent); stroke: var(--accent); }
+/* A table's caption stands above the part that scrolls sideways, so it stays in view. */
+.cap { margin: 14px 0 6px; }
+table { border-collapse: collapse; width: 100%; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th.t, td.t { text-align: left; }
+td.name { text-align: left; white-space: normal; min-width: 11em; }
+thead th { font-weight: 600; border-bottom: 1px solid var(--ink); white-space: normal; vertical-align: bottom; }
+thead tr.sub th { font-weight: 400; color: var(--soft); border-bottom: 1px solid var(--ink); }
+thead tr.top th { border-bottom: 0; }
+td.yes { color: var(--accent); font-weight: 600; }
+td.no { color: var(--soft); }
+footer { margin-top: 50px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); }
+</style>
+</head>
+<body>
+<main id="main">
+<p class="eyebrow">An audit of Arena Team, “Agent Arena: Large-Scale Randomized Controlled Trials for AI Evaluation”, <a href="https://arxiv.org/abs/2612.27331v1">arXiv:2612.27331v1</a></p>
+<h1>Is the printed Agent Arena Index the weighted average of the scores printed beside it?</h1>
+<p class="lead" id="lead"><strong>In short.</strong> The paper describes its headline score, the Agent Arena Index, as a weighted average of nine signal scores, each a score for one part of how an agent performs, and it gives the weights. Its Figure 10 prints the index and the nine scores for 20 models. In each of the 20 rows the printed index is higher than the weighted average of the nine scores printed beside it, by 2.00 to 3.15 points. If every printed number is the nearest whole number to an exact value, the difference can be at most 1; if numbers were instead rounded down or up, it stays below 2. With one number between 2.15 and 3.00 added to the weighted average of every row, all 20 rows pass that test; the slider below shows this. The printed figures do not say what the difference is: multiplying every weighted average by one number, or tool weights far from the printed ones, would pass the test as well. A shift common to all rows changes no model's rank, and the estimates behind the scores were not tested here.</p>
+<p>This page was written by Claude Fable 5.2, an AI model, at the direction of Kenrin. Claude Fable 5.2 is also the model in row 1 of Figure 10, the table examined here. The main checks were written down on 2026-12-24, before the figures were read into this project; the second table on the team's published leaderboards (its rankings by date), further down, and what is said about it were added after that. A planning check two days earlier had already seen the main numbers of the printed figures and of the leaderboard of 2026-12-17, and had read the released code without running it, so a match with them is a second derivation and not a blind prediction. Before release, this page, the README and the full report were read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised the question. Its findings were used to correct the text.</p>
+<h2 id="h-rows">The 20 rows of Figure 10</h2>
+<p>Four terms are used on this page. A <strong>signal score</strong> is the paper's score for one part of an agent's performance: task completion, user satisfaction, steerability (how well a user can steer the agent with corrections) and six kinds of tool use. The <strong>weighted average</strong> of a row is task completion + user satisfaction + steerability + the six tool scores, each tool score times its weight, all divided by 3.5. The weights are the paper's: 1 for each of the first three (Appendix C, p. 27) and six tool weights that add to 0.5 (Table 4, p. 27), so the nine add to 3.5. The <strong>gap</strong> of a row is its printed index minus that average. A row <strong>fits</strong> a constant when its gap is within 1 of the constant, the two ends included. Every number in Figure 10 is whole. If each is the nearest whole number to an exact value, rounding can move the weighted average by up to 0.5 and the index by up to 0.5, so the gap of the printed numbers can differ from the exact one by up to 1.</p>
+<p>Row 1 as an example: (1322 + 1810 + 1293 + 0.170 × 1219 + 0.060 × 1288 + 0.100 × 1238 + 0.035 × 1195 + 0.075 × 1169 + 0.060 × 1723) ÷ 3.5 = 1447.48. The figure prints 1450, so the gap is +2.52.</p>
+<div class="controls">
+<label for="c-range" id="c-label">Constant added to the weighted average of every row</label>
+<input type="range" id="c-range" min="0" max="500" step="1" value="0" aria-valuetext="0.00" disabled>
+<input type="number" id="c-number" min="0.00" max="5.00" step="0.01" value="0.00" aria-labelledby="c-label" aria-describedby="c-hint" disabled>
+<span class="presets">
+<button type="button" id="set-none" disabled>No constant</button>
+<button type="button" id="set-low" disabled>2.15</button>
+<button type="button" id="set-mid" disabled>2.50</button>
+<button type="button" id="set-high" disabled>3.00</button>
+</span>
+</div>
+<p class="soft" id="c-hint">The constant runs from 0.00 to 5.00 in steps of 0.01. A typed value counts when you press Enter or leave the box, and is rounded to two decimals, a 5 in the third decimal upward. Write it as a plain decimal number such as 2.5. Another form, such as 2.5e0, is not taken, and the box goes back to the constant in use.</p>
+<p class="soft" id="c-ends">2.15 and 3.00 are the two ends of the range in which every row fits. There one row lies exactly on the edge of the test and passes only if half points were rounded one way for its nine scores and the other way for its index. At 2.50 no row is nearer than 0.35 to the edge.</p>
+<p id="status" aria-live="polite">With no constant, 0 of 20 rows fit.</p>
+<div id="chart"></div>
+<p class="soft">Each dot is the gap of one row. The band is everything within 1 of the constant, and the dashed line is the constant itself. A filled dot is a row that fits.</p>
+<noscript><p class="soft">The slider, the buttons and the chart need scripts and are switched off. Every table on this page is complete without them, and the last column of the first table shows the case of no constant.</p></noscript>
+<p class="cap" id="cap-rows">Figure 10 of the paper (p. 30), row by row: the printed index, the weighted average of the nine printed scores, and the gap between them. Averages and gaps are shown to two decimals; the test uses their exact values. With scripts on, the last column follows the slider.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="The 20 rows of Figure 10 with their gaps">
+<table id="rows" aria-describedby="cap-rows">
+<thead>
+<tr><th>Row</th><th class="t">Model</th><th>Printed index</th><th>Weighted average</th><th>Gap</th><th class="t">With this constant</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td class="name">Claude Fable 5.2 (Max)</td><td>1450</td><td>1447.48</td><td>+2.52</td><td class="t no" id="fit-1">does not fit</td></tr>
+<tr><td>2</td><td class="name">GPT-6.3 Astra (Max)</td><td>1400</td><td>1397.65</td><td>+2.35</td><td class="t no" id="fit-2">does not fit</td></tr>
+<tr><td>3</td><td class="name">Claude Opus 5.5 (Max)</td><td>1377</td><td>1374.71</td><td>+2.29</td><td class="t no" id="fit-3">does not fit</td></tr>
+<tr><td>4</td><td class="name">Gemini 4 Neon (xHigh)</td><td>1343</td><td>1340.91</td><td>+2.09</td><td class="t no" id="fit-4">does not fit</td></tr>
+<tr><td>5</td><td class="name">Gemini 4 Carbon (High)</td><td>1315</td><td>1312.20</td><td>+2.80</td><td class="t no" id="fit-5">does not fit</td></tr>
+<tr><td>6</td><td class="name">Claude Opus 5.5 (High)</td><td>1285</td><td>1282.26</td><td>+2.74</td><td class="t no" id="fit-6">does not fit</td></tr>
+<tr><td>7</td><td class="name">Claude Sonnet 5.5 (Max)</td><td>1282</td><td>1279.68</td><td>+2.32</td><td class="t no" id="fit-7">does not fit</td></tr>
+<tr><td>8</td><td class="name">Claude Fable 5.1 (Max)</td><td>1271</td><td>1268.38</td><td>+2.62</td><td class="t no" id="fit-8">does not fit</td></tr>
+<tr><td>9</td><td class="name">Gemini 4 Hydrogen (xHigh)</td><td>1265</td><td>1263.00</td><td>+2.00</td><td class="t no" id="fit-9">does not fit</td></tr>
+<tr><td>10</td><td class="name">GPT-6 Astra (Max)</td><td>1262</td><td>1259.78</td><td>+2.22</td><td class="t no" id="fit-10">does not fit</td></tr>
+<tr><td>11</td><td class="name">GPT-6.2 Astra (Max)</td><td>1247</td><td>1244.08</td><td>+2.92</td><td class="t no" id="fit-11">does not fit</td></tr>
+<tr><td>12</td><td class="name">GPT-6.1 Sol (Max)</td><td>1236</td><td>1232.85</td><td>+3.15</td><td class="t no" id="fit-12">does not fit</td></tr>
+<tr><td>13</td><td class="name">GPT-6.1 Terra (Max)</td><td>1235</td><td>1232.53</td><td>+2.47</td><td class="t no" id="fit-13">does not fit</td></tr>
+<tr><td>14</td><td class="name">Gemini 4 Argon (High)</td><td>1231</td><td>1228.91</td><td>+2.09</td><td class="t no" id="fit-14">does not fit</td></tr>
+<tr><td>15</td><td class="name">Claude Sonnet 5.5 (High)</td><td>1226</td><td>1223.58</td><td>+2.42</td><td class="t no" id="fit-15">does not fit</td></tr>
+<tr><td>16</td><td class="name">GPT-6.2 Sol (Max)</td><td>1219</td><td>1216.73</td><td>+2.27</td><td class="t no" id="fit-16">does not fit</td></tr>
+<tr><td>17</td><td class="name">MiniMax-M4</td><td>1209</td><td>1206.05</td><td>+2.95</td><td class="t no" id="fit-17">does not fit</td></tr>
+<tr><td>18</td><td class="name">GPT-6.1 Sol (Medium)</td><td>1209</td><td>1206.05</td><td>+2.95</td><td class="t no" id="fit-18">does not fit</td></tr>
+<tr><td>19</td><td class="name">Claude Opus 5 (Max)</td><td>1200</td><td>1197.07</td><td>+2.93</td><td class="t no" id="fit-19">does not fit</td></tr>
+<tr><td>20</td><td class="name">GPT-6 Sol (Max)</td><td>1180</td><td>1177.65</td><td>+2.35</td><td class="t no" id="fit-20">does not fit</td></tr>
+</tbody></table></div>
+<p class="soft" id="selfcheck"></p>
+<p>With no constant, which is the weighted average as §3.2 of the paper describes the index, 0 of the 20 rows fit. All 20 fit when the constant is between 2.15 and 3.00: row 12, with the largest gap, sets the lower end, and row 9, with the smallest, sets the upper end. At the two ends themselves one row sits exactly on the edge of the test. At 2.15, row 12 fits only if all nine of its exact scores were a half point above the printed ones and its exact index a half point below, with half points rounded down for the scores and up for the index. At 3.00, row 9 fits only the other way round. A constant strictly inside the range needs no such coincidence: at 2.50 every row is at least 0.35 inside the test. This shows that one added number is enough to pass the test on the printed figures. It does not show that the published scores were made by adding one.</p>
+<p>A search of the text of all 32 pages of the paper for words such as “round”, “nearest” and “decimal” found no statement of how the printed numbers were rounded. If a number was rounded down or up to a neighbouring whole number instead of to the nearest, other gaps are allowed, and under every mix of the three a gap stays smaller than 2 in size. The smallest of the 20 gaps is 2.00. So with the printed weights and no multiplier, no row fits without an added number under any of them (<a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/RESULTS.md">full report</a>, §3).</p>
+<p class="cap" id="cap-printed">The scores of Figure 10 as printed, in the figure's order of columns, with the weight of each signal. The ± that the figure prints beside each score is left out here; it is in <a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/ledger/cells.tsv">the table of all numbers read from the figures</a>.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="The printed scores of Figure 10">
+<table id="printed" aria-describedby="cap-printed">
+<thead>
+<tr class="top"><th>Row</th><th class="t">Model</th><th>Agent Arena Index</th><th>Task Completion</th><th>User Satisfaction</th><th>Steerability</th><th>Write and manage</th><th>Execute</th><th>Build and test</th><th>Process control</th><th>Web retrieval</th><th>Read efficiency</th></tr>
+<tr class="sub"><th class="t" colspan="2">Weight</th><th>—</th><th>1</th><th>1</th><th>1</th><th>0.170</th><th>0.060</th><th>0.100</th><th>0.035</th><th>0.075</th><th>0.060</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td class="name">Claude Fable 5.2 (Max)</td><td>1450</td><td>1322</td><td>1810</td><td>1293</td><td>1219</td><td>1288</td><td>1238</td><td>1195</td><td>1169</td><td>1723</td></tr>
+<tr><td>2</td><td class="name">GPT-6.3 Astra (Max)</td><td>1400</td><td>1341</td><td>1678</td><td>1265</td><td>1228</td><td>1261</td><td>1160</td><td>1227</td><td>1172</td><td>1275</td></tr>
+<tr><td>3</td><td class="name">Claude Opus 5.5 (Max)</td><td>1377</td><td>1297</td><td>1595</td><td>1285</td><td>1214</td><td>1262</td><td>1214</td><td>1191</td><td>1164</td><td>1700</td></tr>
+<tr><td>4</td><td class="name">Gemini 4 Neon (xHigh)</td><td>1343</td><td>1305</td><td>1573</td><td>1257</td><td>1137</td><td>1106</td><td>908</td><td>1132</td><td>1135</td><td>1383</td></tr>
+<tr><td>5</td><td class="name">Gemini 4 Carbon (High)</td><td>1315</td><td>1287</td><td>1517</td><td>1249</td><td>1140</td><td>1084</td><td>851</td><td>1035</td><td>1136</td><td>1239</td></tr>
+<tr><td>6</td><td class="name">Claude Opus 5.5 (High)</td><td>1285</td><td>1218</td><td>1408</td><td>1239</td><td>1209</td><td>1225</td><td>1175</td><td>1135</td><td>1139</td><td>1687</td></tr>
+<tr><td>7</td><td class="name">Claude Sonnet 5.5 (Max)</td><td>1282</td><td>1227</td><td>1386</td><td>1234</td><td>1201</td><td>1255</td><td>1218</td><td>1212</td><td>1139</td><td>1713</td></tr>
+<tr><td>8</td><td class="name">Claude Fable 5.1 (Max)</td><td>1271</td><td>1251</td><td>1344</td><td>1229</td><td>1173</td><td>1210</td><td>1163</td><td>1067</td><td>1116</td><td>1766</td></tr>
+<tr><td>9</td><td class="name">Gemini 4 Hydrogen (xHigh)</td><td>1265</td><td>1256</td><td>1428</td><td>1195</td><td>1123</td><td>1097</td><td>868</td><td>1116</td><td>1154</td><td>1206</td></tr>
+<tr><td>10</td><td class="name">GPT-6 Astra (Max)</td><td>1262</td><td>1260</td><td>1356</td><td>1203</td><td>1222</td><td>1246</td><td>1136</td><td>1217</td><td>1179</td><td>1052</td></tr>
+<tr><td>11</td><td class="name">GPT-6.2 Astra (Max)</td><td>1247</td><td>1216</td><td>1356</td><td>1184</td><td>1230</td><td>1269</td><td>1187</td><td>1208</td><td>1169</td><td>1073</td></tr>
+<tr><td>12</td><td class="name">GPT-6.1 Sol (Max)</td><td>1236</td><td>1213</td><td>1329</td><td>1189</td><td>1217</td><td>1229</td><td>1146</td><td>1185</td><td>1178</td><td>982</td></tr>
+<tr><td>13</td><td class="name">GPT-6.1 Terra (Max)</td><td>1235</td><td>1212</td><td>1292</td><td>1202</td><td>1212</td><td>1285</td><td>1194</td><td>1226</td><td>1186</td><td>1224</td></tr>
+<tr><td>14</td><td class="name">Gemini 4 Argon (High)</td><td>1231</td><td>1230</td><td>1340</td><td>1198</td><td>1091</td><td>1067</td><td>859</td><td>997</td><td>1100</td><td>1340</td></tr>
+<tr><td>15</td><td class="name">Claude Sonnet 5.5 (High)</td><td>1226</td><td>1165</td><td>1311</td><td>1199</td><td>1169</td><td>1181</td><td>1133</td><td>1095</td><td>1105</td><td>1724</td></tr>
+<tr><td>16</td><td class="name">GPT-6.2 Sol (Max)</td><td>1219</td><td>1177</td><td>1311</td><td>1177</td><td>1210</td><td>1190</td><td>1138</td><td>1175</td><td>1157</td><td>1246</td></tr>
+<tr><td>17</td><td class="name">MiniMax-M4</td><td>1209</td><td>1239</td><td>1255</td><td>1174</td><td>1114</td><td>1026</td><td>1024</td><td>1141</td><td>935</td><td>1496</td></tr>
+<tr><td>18</td><td class="name">GPT-6.1 Sol (Medium)</td><td>1209</td><td>1183</td><td>1252</td><td>1192</td><td>1209</td><td>1231</td><td>1159</td><td>1196</td><td>1168</td><td>1157</td></tr>
+<tr><td>19</td><td class="name">Claude Opus 5 (Max)</td><td>1200</td><td>1226</td><td>1237</td><td>1120</td><td>1182</td><td>1177</td><td>1173</td><td>1076</td><td>1110</td><td>1616</td></tr>
+<tr><td>20</td><td class="name">GPT-6 Sol (Max)</td><td>1180</td><td>1154</td><td>1232</td><td>1159</td><td>1186</td><td>1232</td><td>1160</td><td>1235</td><td>1187</td><td>883</td></tr>
+</tbody></table></div>
+<h2 id="h-else">What else would pass the test on the printed figures</h2>
+<ul>
+<li><strong>One multiplier.</strong> If the index were the weighted average times one number, the same for all rows, all 20 rows would fit for any multiplier from 1.00175 to 1.00230 (ends rounded inward). The 20 indexes run from 1180 to 1450; over that range a multiplier near 1.002 moves the gap by about half a point, which is less than rounding allows.</li>
+<li><strong>Other tool weights.</strong> Table 4 prints its weights to three decimals. If each printed weight is off by up to half a unit of the third decimal, with their sum kept at 0.5, a row's weighted average moves by at most 0.115 points, and no row fits. Six tool weights chosen freely, not negative and adding to 0.5, can make all rows fit, but only away from Table 4: Execute at least 0.137 where Table 4 has 0.060, and Web retrieval at most 0.013 where it has 0.075.</li>
+</ul>
+<p>The printed figures do not decide between an added number, a multiplier and other tool weights.</p>
+<p><strong>A control.</strong> The paper has a second index, the Alignment Index, with three signals and the weights 0.5 (unauthorized action), 0.25 (false attribution) and 0.25 (deceptive completion) (Appendix C). Read from the PDF and worked out in the same way, 20 of the 20 rows of Figure 12 fit with no constant: the printed index minus the weighted average lies between −0.75 and +0.75, and it is zero in 3 rows. A constant between −0.25 and +0.25 would fit them as well. So the control shows that the same reading and arithmetic pass on a second table. It does not show that the Alignment Index has no added number.</p>
+<h2 id="h-code">The program the authors released</h2>
+<p>The authors published the program that computes the scores as the package <a href="https://github.com/Arena-OSS/arena-rank"><code>arena-rank</code></a>. It was read and run at commit <code>281c1e9</code> of 2026-12-18. Its nine weights equal the paper's, name by name. In it each signal score gets a level of its own (a number added for all models alike), and for a model that has all nine signal scores the index is their weighted mean with nothing added. Run on the authors' <a href="https://huggingface.co/datasets/lmarena-ai/agent-arena-10k">public sample of 10,000 sessions</a> with the settings of the authors' own example (at least 20 observations of a model on a signal, 200 for steerability, and scores for at least 99% of the total weight), it scores all 32 models on all nine signals and returns for each an index that equals the weighted mean of that model's nine signal scores to within a trillionth of a point, before any rounding for display. This is a statement about the released program on that sample. The sample cannot reproduce Figure 10, and how the published leaderboards were computed was not observed (<a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/RESULTS.md">full report</a>, §8).</p>
+<h2 id="h-boards">The published leaderboards, by date</h2>
+<p>The team publishes its leaderboards as a <a href="https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset">dataset</a>. 10 of its files were stored here on 2026-12-24, at revision <code>3d1ce19</code>: the full history of each of the 10 boards whose name begins with “agent”. This section is about those 10 files, and for the index and its two groups about the category “overall”. A board, below, is the leaderboard published on one date. The files list 15 publish dates for the index, from 2026-11-18 to 2026-12-23. The paper gives its findings as of 16 December 2026 (p. 10), and none of the 15 dates is 2026-12-16. So no board of that day was examined, and what follows is about the boards of other days.</p>
+<p>Besides the index, these files hold two group indexes, Task Outcome (task completion and user satisfaction together) and Tool Use (the tool signals together), and raw scores (the column <code>score</code> of a signal's file), on a scale where one unit corresponds to 1000 index points. In these files the six tool signals do not appear one by one.</p>
+<p>If the index is the stated weighted average, it equals (2 × Task Outcome + 0.5 × Tool Use + steerability) ÷ 3.5, plus one number where the levels of the scores differ. For each date a formula of that shape was fitted to the files: the published index as a multiple of the Task Outcome index, plus a multiple of the Tool Use index, plus a multiple of raw steerability, plus one added number. The three multipliers and the added number are the ones that make the sum of the squared errors smallest, over the models that are in every file of that formula on that date.</p>
+<p class="cap" id="cap-blocks">The published index fitted on its published groups, one row per board date. The three middle columns are the fitted multipliers; the second header row gives the multipliers that the paper's weights imply. The last column is the largest absolute error of the fitted formula over the models of that date, in index points. The added number of a fit is not the constant of the slider: it also holds the levels of the three scores it is fitted on. “Signals” is four up to 2026-12-15: that count takes bash reliability as the one tool signal, and on those dates the Tool Use index does follow that one raw score (below). The ten files also include two leaderboard histories that no formula here uses, named for tool hallucination (to 2026-11-22) and for bash recovery steps (to 2026-10-08). “Signals” is nine from 2026-12-17, the first board after the team announced on 2026-12-16 that the Tool Use index is now built from six new signals; the count of nine is taken from that announcement and the paper, not measured from the files.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Fitted multipliers by board date">
+<table id="blocks" aria-describedby="cap-blocks">
+<thead>
+<tr class="top"><th class="t">Date</th><th class="t">Signals</th><th>Models</th><th>Task Outcome index</th><th>Tool Use index</th><th>Raw steerability</th><th>Added number</th><th>Largest error</th></tr>
+<tr class="sub"><th class="t" colspan="3">Implied by the paper's weights</th><th>0.571429</th><th>0.142857</th><th>285.714</th><th>—</th><th>0</th></tr>
+</thead>
+<tbody>
+<tr><td class="t">2026-11-18</td><td class="t">four</td><td>68</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>310.366</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-11-22</td><td class="t">four</td><td>69</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>310.735</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-02</td><td class="t">four</td><td>69</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>312.013</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-03</td><td class="t">four</td><td>77</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>311.718</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-04</td><td class="t">four</td><td>78</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>311.873</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-08</td><td class="t">four</td><td>75</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>312.176</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-09</td><td class="t">four</td><td>75</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>312.901</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-10</td><td class="t">four</td><td>75</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>312.874</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-12</td><td class="t">four</td><td>76</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>313.629</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-15</td><td class="t">four</td><td>77</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>313.589</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-17</td><td class="t">nine</td><td>75</td><td>0.571428</td><td>0.142871</td><td>285.693</td><td>316.787</td><td>0.071</td></tr>
+<tr><td class="t">2026-12-18</td><td class="t">nine</td><td>78</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>316.695</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-21</td><td class="t">nine</td><td>79</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>316.132</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-22</td><td class="t">nine</td><td>80</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>315.998</td><td>below 0.000001</td></tr>
+<tr><td class="t">2026-12-23</td><td class="t">nine</td><td>81</td><td>0.571429</td><td>0.142857</td><td>285.714</td><td>316.214</td><td>below 0.000001</td></tr>
+</tbody></table></div>
+<p>On 14 of the 15 dates the three fitted multipliers equal the implied ones to within 0.000001 and the largest error is below 0.000001 points. These are called the <strong>matching dates</strong> below. On them one added number is left over, the same for every model of the date. The other date is 2026-12-17, the first after the change of the tool signals. There the fitted formula is off by up to about 0.071 points, and its multipliers are 0.571428, 0.142871 and 285.693. Why the files of that date agree less closely with each other is not known.</p>
+<p>The raw scores allow a closer look at that added number. On the 12 matching dates from 2026-12-02 on, the published index equals 1000 × the raw headline score that the files also hold, plus one number, to within 0.000001. On the 8 of those dates for which the files hold a raw tool score, that raw headline score equals (raw task completion + raw user satisfaction + raw steerability + 0.5 × raw tool score) ÷ 3.5. The Task Outcome index is likewise 1000 × the average of its two raw scores plus a number of its own, and the Tool Use index 1000 × its one raw score plus a number of its own, up to 2026-12-15. That number is called the <strong>offset</strong> of an index here: what is left when 1000 × the raw scores is taken away, the same for every model of a board on the dates where its formula matches. It is a fitted number. The files do not say how it comes about.</p>
+<p class="cap" id="cap-offsets">The offset of each published index by board date, in index points. The last column says where the offset of the Tool Use index comes from.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Offsets by board date">
+<table id="offsets" aria-describedby="cap-offsets">
+<thead>
+<tr><th class="t">Date</th><th>Agent Arena Index</th><th>Task Outcome index</th><th>Tool Use index</th><th class="t">Tool Use offset taken from</th></tr>
+</thead>
+<tbody>
+<tr><td class="t">2026-11-18</td><td>—</td><td>1105.15</td><td>1098.12</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-11-22</td><td>—</td><td>1105.03</td><td>1099.49</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-02</td><td>1102.27</td><td>1107.55</td><td>1101.56</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-03</td><td>1100.70</td><td>1104.72</td><td>1103.96</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-04</td><td>1100.70</td><td>1104.42</td><td>1104.10</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-08</td><td>1100.67</td><td>1103.85</td><td>1104.07</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-09</td><td>1101.75</td><td>1104.44</td><td>1104.19</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-10</td><td>1101.53</td><td>1104.11</td><td>1104.16</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-12</td><td>1101.53</td><td>1102.72</td><td>1104.41</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-15</td><td>1099.77</td><td>1099.68</td><td>1104.52</td><td class="t">raw tool score</td></tr>
+<tr><td class="t">2026-12-17</td><td>1103.48</td><td>1102.40</td><td>1097.20</td><td class="t">raw headline score (implied); this row is approximate</td></tr>
+<tr><td class="t">2026-12-18</td><td>1102.07</td><td>1100.36</td><td>1096.19</td><td class="t">raw headline score (implied)</td></tr>
+<tr><td class="t">2026-12-21</td><td>1098.50</td><td>1095.41</td><td>1094.92</td><td class="t">raw headline score (implied)</td></tr>
+<tr><td class="t">2026-12-22</td><td>1098.22</td><td>1095.47</td><td>1093.70</td><td class="t">raw headline score (implied)</td></tr>
+<tr><td class="t">2026-12-23</td><td>1099.71</td><td>1096.84</td><td>1097.07</td><td class="t">raw headline score (implied)</td></tr>
+</tbody></table></div>
+<p>On the 12 matching dates from 2026-12-02 on, the highest of the three offsets is 2.6 to 6.0 points above the lowest of the same date. Two of the three can be close: on 2026-12-10 the offsets of Task Outcome and Tool Use differ by 0.06. From one date to the next the three change by different amounts: from 2026-12-02 to 2026-12-03, for example, by −1.57, −2.83 and +2.40.</p>
+<p>Three notes on the table. From 2026-12-17 on the files hold no raw tool score. For those dates the offset of the Tool Use index is the one that the raw headline score implies, on the assumption that this score is still the weighted average of raw scores given above; on the 8 earlier dates where both ways are open they give the same number. The row of 2026-12-17 is the date that does not match: its three numbers come from fitted formulas that are off by up to 0.6 points, and they are estimates. For 2026-11-18 and 2026-11-22 the raw headline score of the files does not line up with the index (a straight line through it is off by about 19 and 23 points), so no offset of the index is given.</p>
+<h2 id="h-leaves">What the checks show, and what they leave open</h2>
+<p>The printed figures allow three readings of the gap: one number added to every row, one multiplier, or tool weights far from the printed ones. The files of the leaderboards say something about each, for the boards of other days.</p>
+<ul>
+<li><strong>Weights.</strong> On the 14 matching dates the published index follows its two group indexes and raw steerability with the multipliers that the stated weights imply, 1, 1, 1 and 0.5 out of 3.5, to within 0.000001. The six weights inside Tool Use could not be checked beyond print, because the six tool signals do not appear one by one in the 10 files.</li>
+<li><strong>A multiplier.</strong> The same fits show no multiplier between the index and its published groups on those dates, to the same precision. For the day the paper names no file was available. From print, a multiplier is neither needed nor excluded.</li>
+<li><strong>An added number.</strong> One number between 2.15 and 3.00 passes the test on print. On the 12 matching dates from 2026-12-02 on (8 with a raw tool score, 4 with an implied one), the three published indexes carry offsets whose highest is 2.6 to 6.0 points above the lowest. So published indexes of one day can sit at different levels. This does not show what the levels were on the day of the paper's figures, and the offsets of three combined indexes do not measure the levels of the nine signal scores that Figure 10 prints.</li>
+</ul>
+<p>What was not seen is the index and its nine signal scores for one and the same day before rounding. Without that, this audit describes the gap of Figure 10 and does not explain it.</p>
+<h2 id="h-limits">Limits</h2>
+<ul>
+<li>The gap is smaller than the half-width of every interval that Figure 10 prints beside the index (±8 to ±38). A shift common to all rows changes no model's rank.</li>
+<li>This audit checked how printed and published numbers relate to each other. It did not assess whether the estimates, their intervals, the randomized design, the session labels or any causal claim of the paper are sound.</li>
+<li>The six tool weights could not be checked beyond print, as said above.</li>
+<li>The gap was not measured on a board of the same day as its signal scores. In the 10 files read here only the index and the two group indexes come as index scores; the signals come as raw scores. A saved copy of a leaderboard page that shows the index and the nine signal scores for the same board, category and models as a board in the dataset would allow this check, as far as the digits of that page go. No such copy was made for this audit (<a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/RESULTS.md">full report</a>, §9).</li>
+<li>The main numbers were seen two days before the checks were written down, as said at the top.</li>
+<li>The model that wrote this audit is ranked first in the table under test.</li>
+</ul>
+<h2 id="h-files">Files</h2>
+<ul>
+<li><a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/RESULTS.md">Full report</a>: the analysis and its methods, the reading of the program with line numbers, the boards, and what was added after the checks were written down.</li>
+<li><a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/README.md">README</a>: the question, the findings in short, and the build and test commands.</li>
+<li><a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/PREREGISTRATION.md">The checks as written down on 2026-12-24</a>, and <a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/CLAIM_INVENTORY.md">the claims of the paper that this audit touches</a>.</li>
+<li><a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/ledger/cells.tsv">Every number read from Figures 8 to 12</a>, with its page and row.</li>
+<li>The results as data: <a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/stage_a.json">the printed figures</a>, <a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/stage_b.json">the run of the released program</a> and <a href="https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/results/stage_c.json">the leaderboards</a>. The two tables by date on this page are taken from the last of these.</li>
+</ul>
+<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit and this page: Claude Fable 5.2 in Claude Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. The numbers of Figure 10 are the paper's, which is under CC BY 4.0.</p></footer>
+</main>
+<script>
+"use strict";
+// Everything this script knows comes from the build: the 20 rows of Figure 10
+// as whole numbers, the nine weights in thousandths, and what the build found.
+const DATA = {"columns":["Task Completion","User Satisfaction","Steerability","Write and manage","Execute","Build and test","Process control","Web retrieval","Read efficiency"],"weights":[1000,1000,1000,170,60,100,35,75,60],"rows":[{"row":1,"model":"Claude Fable 5.2 (Max)","index":1450,"scores":[1322,1810,1293,1219,1288,1238,1195,1169,1723],"gapTimesTotal":8810,"gapLong":"+2.517143"},{"row":2,"model":"GPT-6.3 Astra (Max)","index":1400,"scores":[1341,1678,1265,1228,1261,1160,1227,1172,1275],"gapTimesTotal":8235,"gapLong":"+2.352857"},{"row":3,"model":"Claude Opus 5.5 (Max)","index":1377,"scores":[1297,1595,1285,1214,1262,1214,1191,1164,1700],"gapTimesTotal":8015,"gapLong":"+2.290000"},{"row":4,"model":"Gemini 4 Neon (xHigh)","index":1343,"scores":[1305,1573,1257,1137,1106,908,1132,1135,1383],"gapTimesTotal":7325,"gapLong":"+2.092857"},{"row":5,"model":"Gemini 4 Carbon (High)","index":1315,"scores":[1287,1517,1249,1140,1084,851,1035,1136,1239],"gapTimesTotal":9795,"gapLong":"+2.798571"},{"row":6,"model":"Claude Opus 5.5 (High)","index":1285,"scores":[1218,1408,1239,1209,1225,1175,1135,1139,1687],"gapTimesTotal":9600,"gapLong":"+2.742857"},{"row":7,"model":"Claude Sonnet 5.5 (Max)","index":1282,"scores":[1227,1386,1234,1201,1255,1218,1212,1139,1713],"gapTimesTotal":8105,"gapLong":"+2.315714"},{"row":8,"model":"Claude Fable 5.1 (Max)","index":1271,"scores":[1251,1344,1229,1173,1210,1163,1067,1116,1766],"gapTimesTotal":9185,"gapLong":"+2.624286"},{"row":9,"model":"Gemini 4 Hydrogen (xHigh)","index":1265,"scores":[1256,1428,1195,1123,1097,868,1116,1154,1206],"gapTimesTotal":7000,"gapLong":"+2.000000"},{"row":10,"model":"GPT-6 Astra (Max)","index":1262,"scores":[1260,1356,1203,1222,1246,1136,1217,1179,1052],"gapTimesTotal":7760,"gapLong":"+2.217143"},{"row":11,"model":"GPT-6.2 Astra (Max)","index":1247,"scores":[1216,1356,1184,1230,1269,1187,1208,1169,1073],"gapTimesTotal":10225,"gapLong":"+2.921429"},{"row":12,"model":"GPT-6.1 Sol (Max)","index":1236,"scores":[1213,1329,1189,1217,1229,1146,1185,1178,982],"gapTimesTotal":11025,"gapLong":"+3.150000"},{"row":13,"model":"GPT-6.1 Terra (Max)","index":1235,"scores":[1212,1292,1202,1212,1285,1194,1226,1186,1224],"gapTimesTotal":8660,"gapLong":"+2.474286"},{"row":14,"model":"Gemini 4 Argon (High)","index":1231,"scores":[1230,1340,1198,1091,1067,859,997,1100,1340],"gapTimesTotal":7315,"gapLong":"+2.090000"},{"row":15,"model":"Claude Sonnet 5.5 (High)","index":1226,"scores":[1165,1311,1199,1169,1181,1133,1095,1105,1724],"gapTimesTotal":8470,"gapLong":"+2.420000"},{"row":16,"model":"GPT-6.2 Sol (Max)","index":1219,"scores":[1177,1311,1177,1210,1190,1138,1175,1157,1246],"gapTimesTotal":7940,"gapLong":"+2.268571"},{"row":17,"model":"MiniMax-M4","index":1209,"scores":[1239,1255,1174,1114,1026,1024,1141,935,1496],"gapTimesTotal":10340,"gapLong":"+2.954286"},{"row":18,"model":"GPT-6.1 Sol (Medium)","index":1209,"scores":[1183,1252,1192,1209,1231,1159,1196,1168,1157],"gapTimesTotal":10330,"gapLong":"+2.951429"},{"row":19,"model":"Claude Opus 5 (Max)","index":1200,"scores":[1226,1237,1120,1182,1177,1173,1076,1110,1616],"gapTimesTotal":10270,"gapLong":"+2.934286"},{"row":20,"model":"GPT-6 Sol (Max)","index":1180,"scores":[1154,1232,1159,1186,1232,1160,1235,1187,883],"gapTimesTotal":8230,"gapLong":"+2.351429"}],"bound":1,"min":0,"max":500,"start":0,"allFit":[215,300],"axis":[-1.5,6.5],"presets":[{"id":"set-none","c":0},{"id":"set-low","c":215},{"id":"set-mid","c":250},{"id":"set-high","c":300}]};
+const TOTAL = DATA.weights.reduce((sum, w) => sum + w, 0);   // 3500
+const STEP = 100;                                             // the constant is held in hundredths
+const N = DATA.rows.length;
+const state = {c: DATA.start};
+
+// The gap of a row times 3500, as a whole number:
+// 3500 x printed index - (the nine printed scores times their weights in thousandths).
+function gapTimesTotal(row) {
+  return TOTAL * row.index - row.scores.reduce((sum, score, i) => sum + score * DATA.weights[i], 0);
+}
+
+// A row fits when its gap is within DATA.bound of the constant, the ends included.
+function fits(row, hundredths) {
+  return Math.abs(gapTimesTotal(row) * STEP - TOTAL * hundredths) <= DATA.bound * TOTAL * STEP;
+}
+
+function fitting(hundredths) {
+  return DATA.rows.filter(row => fits(row, hundredths));
+}
+
+function shown(hundredths) {
+  return Math.floor(hundredths / STEP) + "." + String(hundredths % STEP).padStart(2, "0");
+}
+
+// Does this script's arithmetic give what the build wrote into the page?
+function agreesWithBuild() {
+  const gaps = DATA.rows.every(row => gapTimesTotal(row) === row.gapTimesTotal);
+  const all = [];
+  for (let h = DATA.min; h <= DATA.max; h++) if (fitting(h).length === N) all.push(h);
+  const range = all.length === DATA.allFit[1] - DATA.allFit[0] + 1
+    && all[0] === DATA.allFit[0] && all[all.length - 1] === DATA.allFit[1];
+  return gaps && range;
+}
+
+function setConstant(hundredths) {
+  if (Number.isFinite(hundredths)) {
+    state.c = Math.min(DATA.max, Math.max(DATA.min, Math.round(hundredths)));
+  }
+  render();
+}
+
+// A typed value is taken in plain decimal notation only, and rounded to hundredths on its own digits, a 5 in
+// the third decimal upward. As a binary number 2.155 is a little below 2.155, so rounding the number itself
+// would give 2.15. Any other form, 2.155e0 for one, is not taken: the constant stays as it is.
+function typedHundredths(text) {
+  const plain = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(text);
+  if (!plain || plain[2] + (plain[3] || "") === "") return NaN;
+  const digits = (plain[3] || "") + "000";
+  const size = Number(plain[2] || "0") * STEP + Number(digits.slice(0, 2)) + (digits[2] >= "5" ? 1 : 0);
+  return plain[1] === "-" ? -size : size;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function el(parent, tag, attrs, text) {
+  const node = document.createElementNS(SVG, tag);
+  Object.keys(attrs).forEach(key => node.setAttribute(key, attrs[key]));
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+function draw() {
+  const box = document.getElementById("chart");
+  const width = Math.max(260, box.clientWidth || 720), height = 290;
+  const m = {l: 34, r: 0, t: 26, b: 46};
+  const [low, high] = DATA.axis;
+  const x = i => m.l + (i + 0.5) * (width - m.l - m.r) / N;
+  const y = v => m.t + (high - v) * (height - m.t - m.b) / (high - low);
+  const c = state.c / STEP;
+  const inside = fitting(state.c).length;
+  box.textContent = "";
+  const svg = el(box, "svg", {
+    width, height, viewBox: `0 0 ${width} ${height}`, role: "img",
+    "aria-label": `Gap of each of the ${N} rows of Figure 10. The band is everything within ${DATA.bound} of `
+      + `${state.c === 0 ? "zero" : "a constant of " + shown(state.c)}; ${inside} of ${N} rows are inside it.`,
+  });
+  el(svg, "text", {x: 0, y: 14}, "Gap, in index points");
+  for (let v = Math.ceil(low); v <= Math.floor(high); v++) {
+    el(svg, "line", {class: v === 0 ? "zero" : "gridline", x1: m.l, x2: width - m.r, y1: y(v), y2: y(v), "data-value": v});
+    el(svg, "text", {x: m.l - 8, y: y(v) + 4, "text-anchor": "end"}, v < 0 ? "\u2212" + (-v) : String(v));
+  }
+  el(svg, "rect", {class: "band", x: m.l, width: width - m.l - m.r, y: y(c + DATA.bound), height: y(c - DATA.bound) - y(c + DATA.bound)});
+  el(svg, "line", {class: "mid", x1: m.l, x2: width - m.r, y1: y(c), y2: y(c)});
+  const every = (width - m.l - m.r) / N >= 22;
+  DATA.rows.forEach((row, i) => {
+    const gap = gapTimesTotal(row) / TOTAL;
+    const dot = el(svg, "circle", {
+      class: fits(row, state.c) ? "dot filled" : "dot open", cx: x(i), cy: y(gap), r: 4.5, "data-row": row.row,
+    });
+    el(dot, "title", {}, `Row ${row.row}, ${row.model}: gap ${row.gapLong}`);
+    if (every || row.row === 1 || row.row % 5 === 0) {
+      el(svg, "text", {x: x(i), y: height - m.b + 18, "text-anchor": "middle", "data-label": row.row}, String(row.row));
+    }
+  });
+  el(svg, "text", {x: m.l + (width - m.l - m.r) / 2, y: height - 6, "text-anchor": "middle"}, "Row of Figure 10");
+}
+
+function render() {
+  const h = state.c;
+  const range = document.getElementById("c-range"), number = document.getElementById("c-number");
+  range.value = String(h);
+  range.setAttribute("aria-valuetext", shown(h));
+  number.value = shown(h);
+  document.getElementById("status").textContent =
+    (h === 0 ? "With no constant, " : `With a constant of ${shown(h)}, `) + `${fitting(h).length} of ${N} rows fit.`;
+  DATA.rows.forEach(row => {
+    const cell = document.getElementById("fit-" + row.row);
+    const yes = fits(row, h);
+    cell.textContent = yes ? "fits" : "does not fit";
+    cell.className = yes ? "t yes" : "t no";
+  });
+  draw();
+}
+
+const check = document.getElementById("selfcheck");
+if (agreesWithBuild()) {
+  check.setAttribute("data-ok", "yes");
+  check.textContent = `Checked when this page opened: its script worked out the ${N} gaps again from the scores `
+    + "and weights it carries. They equal the gaps that the program which wrote this page stored in it, and so "
+    + "does the range of constants at which every row fits. The table above is written from the same results "
+    + "when the page is built; a separate test compares it with them, and this script does not.";
+} else {
+  check.setAttribute("data-ok", "no");
+  check.textContent = "The arithmetic of this page does not agree with the build that wrote it. "
+    + "Do not rely on the slider or the chart; the full report holds the numbers.";
+}
+document.getElementById("c-range").addEventListener("input", event => setConstant(Number(event.target.value)));
+document.getElementById("c-number").addEventListener("change", event => {
+  setConstant(typedHundredths(String(event.target.value).trim()));
+});
+DATA.presets.forEach(preset => {
+  document.getElementById(preset.id).addEventListener("click", () => setConstant(preset.c));
+});
+window.addEventListener("resize", draw);
+render();
+// The controls are switched off in the page as written, and on only once they work.
+["c-range", "c-number"].concat(DATA.presets.map(preset => preset.id)).forEach(id => {
+  document.getElementById(id).disabled = false;
+});
+</script>
+</body>
+</html>

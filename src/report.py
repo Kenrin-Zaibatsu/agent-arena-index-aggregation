@@ -1,0 +1,543 @@
+"""Writes `results/RESULTS.md` and `results/stage_a.json` from the test results.
+
+Edit this file, never the two outputs. Every number in the text is filled in
+from the results, and `_require` stops the build when a sentence would no
+longer be true of them.
+"""
+from __future__ import annotations
+
+import json
+from fractions import Fraction
+
+import keyed
+import report_bc
+import source
+
+
+from wording import ReportError, _d, _down, _require, _signed, _up  # noqa: F401  (ReportError is used by build.py)
+
+
+def _rows(numbers: list[int]) -> str:
+    return "none" if not numbers else ", ".join(str(n) for n in numbers)
+
+
+def _interval(pair: dict) -> str:
+    left = "[" if pair["low_closed"] else "("
+    right = "]" if pair["high_closed"] else ")"
+    return f"{left}{_num(pair['low'])}, {_num(pair['high'])}{right}"
+
+
+def _num(x: Fraction) -> str:
+    text = f"{float(x):g}"
+    return text.replace("-", "−")
+
+
+def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> str:
+    g = a["gaps"]
+    a1, a2, a3, a4, a7, a8 = a["a1"], a["a2"], a["a3"], a["a4"], a["a7"], a["a8"]
+    n = len(g)
+    out: list[str] = []
+    w = out.append
+
+    w("# Results")
+    w("")
+    w(f"**In short.** In all {n} rows of Figure 10 of the paper the printed Agent Arena Index "
+      f"is higher than the weighted average of the nine signal scores printed beside it, by "
+      f"{_d(a1['min'])} to {_d(a1['max'])} points. Rounding to the nearest whole number allows "
+      f"a difference of at most 1. One number between {_d(a3['low'])} and {_d(a3['high'])} "
+      f"added to every row passes the test on print, and so would multiplying every row's "
+      f"weighted average by one number near 1.002, or tool weights far from Table 4 (§4). The "
+      f"program the authors released adds nothing to the index (§8). On {len(c['exact_dates'])} "
+      f"of the {len(c['dates'])} published board dates read, none of them the day the paper "
+      f"names, the index follows the stated weights of the three main signals and of the tool "
+      f"group to within {report_bc.TINY}; the board of {c['inexact_dates'][0]} does not meet "
+      f"that (§9). The index and its nine signal scores of one and the same day were not seen "
+      f"before rounding, so the gap is described here and not explained (§10).")
+    w("")
+    w("Two things to know before reading on:")
+    w("")
+    w("- The model that planned and ran this audit, Claude Fable 5.2, is the model in "
+      "row 1 of Figure 10. The tests of §2 to §7 are arithmetic on printed numbers; §8 "
+      "runs the authors' released program, and §9 fits formulas to the published files.")
+    w("- The main numbers of §3 to §5 below, what the released code specifies (it was "
+      "read then, not run) and the "
+      "structure of the board of 2026-12-17 were first seen in a planning check on "
+      "2026-12-22, before the tests were fixed in `PREREGISTRATION.md` on 2026-12-24. "
+      "They are a repeat by the same auditor after having seen them, not a blind "
+      "prediction. §11 lists what was added after the tests were fixed.")
+    w("")
+    w("The audit has three stages: Stage A on the printed figures (§2 to §7), Stage B on "
+      "the authors' released program (§8) and Stage C on the published leaderboards (§9). "
+      "§10 sets the three readings of the gap side by side. The reader page `index.html` "
+      "shows the 20 rows of Figure 10 with a slider for the constant of §4, and two "
+      "tables of §9 by board date. Before release the three texts were "
+      "read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of "
+      "another family and the one that first raised the question; its findings were used "
+      "to correct them.")
+    w("")
+    w("## 1. What was tested")
+    w("")
+    w("Arena Team, “Agent Arena: Large-Scale Randomized Controlled Trials for AI "
+      "Evaluation”, arXiv:2612.27331v1, 16 December 2026. The copy of the PDF that was "
+      "read is pinned by size and hash (§13).")
+    w("")
+    w("§3.2 of the paper says the Agent Arena Index “is obtained as a weighted average "
+      "of the per-signal index scores”. Appendix C (p. 27) gives weight 1 each to task "
+      "completion, user satisfaction and steerability, and Table 4 splits 0.5 over six "
+      "tool signals. Figure 10 (p. 30) prints the index and the nine signal scores for "
+      "20 models. Stage A asks whether the printed index of each row can be the stated "
+      "weighted average of the nine scores printed in the same row.")
+    w("")
+    w("Words used below:")
+    w("")
+    w("- *Signal score*: the paper's score for one part of an agent's performance. The "
+      "scores of the figures and the published indexes are in index points. The raw scores "
+      "of §9 are on another scale, on which one unit corresponds to 1000 index points.")
+    w("- *Half-width*: the number a figure prints after ±. The printed interval runs from "
+      "the score minus it to the score plus it.")
+    w("- *Share*: a weight divided by the sum of all weights.")
+    w("- *Level*, *offset*: a number added to the score of every model alike.")
+    w("- *Scale factor*: one number that every row's weighted mean is multiplied by.")
+    w("- *Fit*, *coefficient*, *residual*: a formula with multipliers (coefficients) and an "
+      "added constant, chosen so that the sum of squared errors over the models is "
+      "smallest. A residual is what the formula leaves over for one model; the largest "
+      "residual is the largest in size.")
+    w("- *Anchor set*: the models whose mean score is kept the same from one computation "
+      "to the next (§3.2 of the paper). *Sigma*: the standard deviation of a signal, fixed "
+      "at its first computation. *Coverage*: the part of the total weight for which a "
+      "model has a score.")
+    w("- *Pearson*, *Spearman*: the correlation of two lists of scores, and of their ranks.")
+    w("- *Keyed*: read from the PDF into a table.")
+    w("")
+
+    w("## 2. The figures as read from the PDF")
+    w("")
+    cells = sum(len(row["cells"]) for fig in keyed.FIGURES for row in data[fig])
+    w(f"Figures 8, 9, 10, 11 and 12 are text in the PDF, not images. They were read by "
+      f"two programs written separately: one places every “value ± half-width” by its "
+      f"position on the page (PyMuPDF), the other follows the reading order of the file "
+      f"(pypdf). Both read the same text layer of the same PDF, and both were written by "
+      f"the same agent. The two agree in all {cells} cells, in every model name, lab and "
+      f"rank range, and in Table 4. Every row of the five figures and Table 4 were also "
+      f"compared by eye with a rendering of the page, by the same agent; no difference "
+      f"was found. `ledger/cells.tsv` holds every cell with its page and row.")
+    w("")
+    w("- Each of Figures 8 to 12 has 20 rows. Every score and every ± is a whole number.")
+    w("- The index column of Figure 10 equals Figure 8 in all 20 rows, model by model, "
+      "and the index column of Figure 12 equals Figure 11.")
+    w("- Columns are matched by name. Read efficiency is the first column of Table 4 "
+      "and the last column of Figure 10.")
+    w("")
+    w("| Tool signal (Table 4) | Column of Figure 10 | Weight |")
+    w("|---|---|---:|")
+    for name, value in keyed.TABLE4:
+        w(f"| {name} | {keyed.TABLE4_TO_FIGURE10[name]} | {value} |")
+    w("")
+    w("The six weights add to 0.500. With the three weights of 1, all nine add to 3.5.")
+    w("")
+
+    w("## 3. Printed index against the weighted mean of the printed signals")
+    w("")
+    w("“Weighted mean” is (task completion + user satisfaction + steerability + the six "
+      "tool scores times their weights) divided by 3.5, computed from the whole numbers "
+      "printed in the row. “Gap” is the printed index minus that mean.")
+    w("")
+    w("| Row | Model | Printed index | Weighted mean | Gap |")
+    w("|---:|---|---:|---:|---:|")
+    for r in g:
+        w(f"| {r['row']} | {r['model']} | {r['P']} | {_d(r['M'])} | {_signed(r['g'])} |")
+    w("")
+    _require(not a1["fits"] and a1["min"] > 1, "no row fits within rounding")
+    w(f"**No row fits.** If every printed number is the nearest whole number, the gap "
+      f"can be at most 1 in size (0.5 from the nine signals together, 0.5 from the "
+      f"index). All {n} gaps are positive, from {_signed(a1['min'])} to "
+      f"{_signed(a1['max'])}, with mean {_signed(a1['mean'])}. The count of rows within "
+      f"1 is {len(a1['fits'])} of {n}.")
+    w("")
+    w("A search of the text of all 32 pages of the paper for “round”, “nearest”, "
+      "“integer”, “truncat”, “decimal” and “whole number” found no statement of how the "
+      "printed numbers were rounded. So the same test was made for rounding down and "
+      "rounding up to a neighbouring whole number:")
+    w("")
+    w("| Signals written | Index written | Gap must lie in | Rows that fit |")
+    w("|---|---|---|---:|")
+    for pair in a2["pairs"]:
+        w(f"| {pair['signals']} | {pair['index']} | {_interval(pair)} | {len(pair['fits'])} |")
+    w("")
+    _require(all(not pair["fits"] for pair in a2["pairs"]), "no row fits under any pair")
+    exact_two = [r["row"] for r in g if r["g"] == 2]
+    sentence = (f"No row fits under any of the nine pairs. With the printed weights and no "
+                f"scale factor, whichever of the three ways each number was rounded, and even "
+                f"if each number followed its own, the gap would be smaller than 2 in size; "
+                f"{len(a2['below_two'])} of {n} gaps are.")
+    if exact_two:
+        sentence += (f" Row {_rows(exact_two)} has a gap of exactly 2, the value that "
+                     f"“signals down, index up” approaches and does not reach.")
+    w(sentence)
+    w("")
+
+    w("## 4. What would make the rows fit")
+    w("")
+    _require(not a3["empty"], "one constant fits all rows")
+    middle = Fraction(5, 2)
+    margin = 1 - max(abs(r["g"] - middle) for r in g)
+    _require(a3["low"] < middle < a3["high"] and margin > 0, "a constant of 2.50 needs no ties")
+    w(f"**One added constant.** If the index is the weighted mean plus one constant, the "
+      f"same for all rows, all {n} rows pass the test of §3 (gap within 1 of the constant, "
+      f"the ends included) when the constant lies between {_d(a3['low'])} and "
+      f"{_d(a3['high'])}. Row {a3['low_set_by']} sets the lower end and row "
+      f"{a3['high_set_by']} the upper end. At the two ends themselves one row sits exactly "
+      f"on the edge of the test. At {_d(a3['low'])}, row {a3['low_set_by']} passes only if "
+      f"all nine of its exact scores were a half point above the printed ones and its exact "
+      f"index a half point below, with half points rounded down for the scores and up for "
+      f"the index. At {_d(a3['high'])}, row {a3['high_set_by']} passes only the other way "
+      f"round. A constant strictly inside the range needs no such ties: at {_d(middle)} "
+      f"every row is at least {_down(margin)} inside the test. This shows that one constant "
+      f"is enough to pass the test on print. It does not show that the published scores "
+      f"were made by adding one.")
+    w("")
+    _require(not a4["empty"], "one ratio fits all rows")
+    w(f"**One scale factor.** If the index is the weighted mean times one ratio, all "
+      f"{n} rows fit for any ratio from {_up(a4['low'], 5)} to {_down(a4['high'], 5)}. "
+      f"These ends are rounded inward; the exact ends are "
+      f"{a4['low'].numerator}/{a4['low'].denominator} and "
+      f"{a4['high'].numerator}/{a4['high'].denominator}. The 20 indexes run from "
+      f"{min(r['P'] for r in g)} to {max(r['P'] for r in g)}. Over that range a ratio near "
+      f"1.002 moves the gap by about half a point, which is less than rounding allows.")
+    w("")
+    a10 = a["a10"]
+    _require(a10["feasible"] and a10["r"][0] <= 1 <= a10["r"][1]
+             and a10["c"][0] <= 0 <= a10["c"][1], "ratio 1 and constant 0 are both possible")
+    w(f"**Both at once.** With a ratio and a constant together, the ratio can lie anywhere "
+      f"from about {_d(a10['r'][0], 4)} to about {_d(a10['r'][1], 4)}, each value with a "
+      f"constant that suits it, and the constant anywhere from about {_signed(a10['c'][0])} "
+      f"to about {_signed(a10['c'][1])}, each value with a ratio that suits it. The two "
+      f"ranges are not free of each other. A ratio of exactly 1 (a pure shift) needs a "
+      f"constant of {_d(a3['low'])} to {_d(a3['high'])}, and a constant of exactly 0 (a "
+      f"pure stretch) needs a ratio near 1.002; a ratio of 1 together with a constant of 0 "
+      f"fits no row. Print does not separate a shift from a stretch.")
+    w("")
+    w("**Rounded tool weights.** Table 4 gives three decimals. If each tool weight may "
+      "differ from its printed value by up to half a unit of the third decimal, with "
+      "the sum kept at 0.5 and no constant:")
+    w("")
+    w("| Each weight within | Largest change of a row's weighted mean | Rows that could fit | Solution |")
+    w("|---:|---:|---:|---|")
+    for item in a["a5"]:
+        could = n - len(item["rows_that_cannot_fit"])
+        w(f"| ±{float(item['delta']):g} | {_d(item['largest_reach'], 3)} | {could} | "
+          f"{'none' if item['no_solution'] else 'not excluded by this test'} |")
+    w("")
+    _require(all(item["no_solution"] for item in a["a5"]), "rounded weights cannot close the gap")
+    w("A gap of 2 or more needs the weighted mean to move by at least 1. Rounding of the "
+      "printed weights moves it by about a tenth of that, and ten times that allowance "
+      "still closes no row.")
+    w("")
+    a6 = a["a6"]
+    _require(a6["feasible"], "free tool weights can fit")
+    w("**Tool weights left free.** If the six tool weights may take any values that are "
+      "not negative and add to 0.5, with the three main weights at 1 and no constant, "
+      "the rows can all be made to fit. The table gives, for each weight, the smallest "
+      "and the largest value it takes among all sets of weights that fit all 20 rows.")
+    w("")
+    w("The ends in this table and the next are rounded to four decimals, so a printed end "
+      "can lie just outside the exact range. The ends of different weights need not occur "
+      "together.")
+    w("")
+    w("| Tool signal | Table 4 | Smallest | Largest | Table 4 inside? |")
+    w("|---|---:|---:|---:|---|")
+    table4 = keyed.tool_weights()
+    outside6 = []
+    for name in keyed.TOOL_SIGNALS:
+        low, high = a6["ranges"][name]
+        inside = low <= table4[name] <= high
+        if not inside:
+            outside6.append(name)
+        w(f"| {name} | {_d(table4[name], 3)} | {_d(low, 4)} | {_d(high, 4)} | "
+          f"{'yes' if inside else 'no'} |")
+    w("")
+    _require(len(outside6) >= 1, "Table 4 lies outside the feasible tool weights")
+    w(f"Table 4's value lies outside the range for {len(outside6)} of the six weights "
+      f"({', '.join(outside6)}). So print alone does not exclude other tool weights, but "
+      f"they would have to be far from Table 4: Execute at least "
+      f"{_down(a6['ranges']['Execute'][0], 3)} where Table 4 has 0.060, and Web retrieval at "
+      f"most {_up(a6['ranges']['Web retrieval'][1], 3)} where Table 4 has 0.075.")
+    w("")
+    a9 = a["a9"]
+    _require(a9["feasible"], "nine free weights can fit")
+    w("**All nine weights left free.** The same question when the share of each of "
+      "the nine signals in the index may take any value that is not negative, the nine "
+      "shares adding to 1:")
+    w("")
+    w("| Signal | Stated share | Smallest | Largest | Stated share inside? |")
+    w("|---|---:|---:|---:|---|")
+    stated = {name: weight / Fraction(7, 2) for name, weight in keyed.capability_weights().items()}
+    outside9 = []
+    for name in [*keyed.MAIN_SIGNALS, *keyed.TOOL_SIGNALS]:
+        low, high = a9["ranges"][name]
+        inside = low <= stated[name] <= high
+        if not inside:
+            outside9.append(name)
+        w(f"| {name} | {_d(stated[name], 4)} | {_d(low, 4)} | {_d(high, 4)} | "
+          f"{'yes' if inside else 'no'} |")
+    w("")
+    w(f"The three main signals stay near their stated share of 2/7 ≈ 0.2857. The stated "
+      f"share lies outside the range for {len(outside9)} of the nine "
+      f"({', '.join(outside9) if outside9 else 'none'}).")
+    w("")
+
+    w("## 5. Two controls")
+    w("")
+    _require(len(a7["fits"]) == len(a7["rows"]), "the Alignment Index fits in every row")
+    equal = sum(1 for r in a7["rows"] if r["g"] == 0)
+    w(f"**The Alignment Index fits.** Appendix C gives it the weights 0.5 (unauthorized "
+      f"action), 0.25 (false attribution) and 0.25 (deceptive completion). In Figure 12 "
+      f"the printed index minus the weighted mean of the three printed signals lies "
+      f"between {_signed(a7['min'])} and {_signed(a7['max'])}, and "
+      f"{len(a7['fits'])} of {len(a7['rows'])} rows are within 1; in {equal} rows the "
+      f"difference is zero. The same reading of the PDF and the same arithmetic pass the "
+      f"test on the second index of the paper with no constant.")
+    w("")
+    w("| Row | Model | Printed index | Weighted mean | Difference |")
+    w("|---:|---|---:|---:|---:|")
+    for r in a7["rows"]:
+        w(f"| {r['row']} | {r['model']} | {r['P']} | {_d(r['M'])} | {_signed(r['g'])} |")
+    w("")
+    w(f"This control does not show that the Alignment Index has no level of its own: a "
+      f"constant between {_signed(a7['max'] - 1)} and {_signed(a7['min'] + 1)} would pass "
+      f"the same test.")
+    w("")
+    _require(len(a8["inside_slack"]) == n, "the printed ± of the index lies between the two values")
+    w(f"**The printed ± of the capability index against two reference values.** From the "
+      f"printed ± of the nine signals and the stated weights, two values were worked out "
+      f"for the ± of a weighted mean: the one that holds if the signals' errors are "
+      f"independent of each other, and the one that holds if they move fully together. "
+      f"The first is not a lower bound: errors that move against each other give less. "
+      f"The second is an upper bound if every printed ± is the same multiple of a standard "
+      f"error. The printed ± of the index lies between the "
+      f"two in {len(a8['inside'])} of {n} rows as printed, and in "
+      f"{len(a8['inside_slack'])} of {n} when each printed ± may be off by half a point. "
+      f"It is {_d(a8['ratio_min'])} to {_d(a8['ratio_max'])} times the independent "
+      f"value. For the Alignment Index the same comparison gives "
+      f"{len(a['a8_alignment']['inside'])} of {len(a7['rows'])} as printed and "
+      f"{len(a['a8_alignment']['inside_slack'])} of {len(a7['rows'])} with the "
+      f"half-point allowance. This is a description. It does not test the intervals, and "
+      f"it does not show how the printed ± of the index was computed.")
+    w("")
+
+    w("## 6. Order of the rows and the rank ranges")
+    w("")
+    order = a["a11"]
+    _require(order["figure10"]["descending"] and order["figure12"]["descending"],
+             "the rows are in descending order")
+    w("The rows of Figures 8 and 10 are in descending order of the printed index, and "
+      "those of Figures 11 and 12 in descending order of the Alignment Index.")
+    w("")
+    w("Page 28 gives a rule for the “Rank range” column: a model's best rank counts "
+      "only the models whose interval lies entirely above its own, and its worst rank "
+      "counts every other model whose interval does not lie entirely below. The rule "
+      "was applied to the 20 printed intervals of each figure. If the rows of a figure "
+      "are the 20 highest models of its ranking, a model that is not in the figure cannot "
+      "change a best rank and can only raise a worst rank.")
+    w("")
+    for fig, label in (("figure8", "Figure 8"), ("figure11", "Figure 11")):
+        r12 = a["a12"][fig]
+        w(f"**{label}.** Best rank: {len(r12['best_equal'])} of {n} rows equal the print. "
+          f"Worst rank: {len(r12['worst_equal'])} of {n} equal the print, "
+          f"{len(r12['worst_printed_higher'])} are printed higher and "
+          f"{len(r12['worst_printed_lower'])} lower than the 20 rows alone give.")
+        w("")
+        w("| Row | Model | Printed | From the 20 printed intervals | Close comparisons (best / worst) |")
+        w("|---:|---|---|---|---|")
+        for r in r12["rows"]:
+            mark = "" if (r["best"], r["worst"]) == (r["printed_best"], r["printed_worst"]) else " *"
+            w(f"| {r['row']} | {r['model']} | {r['printed']} | {r['best']}–{r['worst']}{mark} | "
+              f"{r['best_open']} / {r['worst_open']} |")
+        w("")
+    w("An asterisk marks a row that differs from the print. The last column counts the "
+      "comparisons of two interval ends that differ by 2 points or less. Each printed end "
+      "can be off by up to 1, so only a comparison in this count can have been decided by "
+      "rounding. The column counts close ends; some of them cannot change the comparison, "
+      "and which can was not worked out pair by pair.")
+    w("")
+    f8 = a["a12"]["figure8"]
+    differing8 = [r for r in f8["rows"]
+                  if (r["best"], r["worst"]) != (r["printed_best"], r["printed_worst"])]
+    _require(all((r["best"] != r["printed_best"] and r["best_open"] > 0)
+                 or (r["worst"] != r["printed_worst"] and r["worst_open"] > 0)
+                 for r in differing8), "the differing rows of Figure 8 have open comparisons")
+    w(f"In Figure 8 the {len(differing8)} differing rows "
+      f"({_rows([r['row'] for r in differing8])}) each differ by one place and each have "
+      f"a close comparison on the side that differs, so rounding of the print may account "
+      f"for them.")
+    w("")
+    last = f8["rows"][-1]
+    if last["outside_reaching"]:
+        other = next(r for r in data["figure9"] if r["model"] == last["outside_reaching"][0])
+        o_value, o_pm = other["cells"]["Index"]
+        l_value, l_pm = data["figure8"][-1]["cells"]["Index"]
+        _require(last["printed_worst"] == 20
+                 and other["model"] not in last["outside_open"],
+                 "row 20 of Figure 8 is printed with worst rank 20 and the overlap is not open")
+        w(f"Whether the last row of Figure 8 follows the rule depends on which models "
+          f"are counted. Row 20, {last['model']}, is printed as "
+          f"{l_value} ± {l_pm}, an interval from {l_value - l_pm} to {l_value + l_pm}, "
+          f"with rank range {last['printed']}. Figure 9 (p. 29, open-weights models on "
+          f"the same index) prints {other['model']} as {o_value} ± {o_pm}, an interval "
+          f"from {o_value - o_pm} to {o_value + o_pm}. That model is not among the 20 of "
+          f"Figure 8, and its interval does not lie entirely below that of row 20: the "
+          f"two overlap by {o_value + o_pm - (l_value - l_pm)} points. Counted among the "
+          f"20 rows of Figure 8 alone, the worst rank of row 20 is 20, as printed. "
+          f"Counting {other['model']} as well would raise it to at least 21. The rule on "
+          f"p. 28 does not say whether the rank ranges of Figure 8 are counted among the "
+          f"20 models shown or among all models.")
+        near = [name for name in last["outside_open"] if name != other["model"]]
+        if near:
+            w("")
+            w(f"A further model of Figure 9 ({', '.join(near)}) has an interval that ends "
+              f"within 2 points of the lower end of row 20. That comparison is a close "
+              f"one, and it is not counted above.")
+        w("")
+    f9 = a["a12"]["figure9"]
+    w(f"Figure 9 gives ranks among open-weights models only. Applied to its own 20 "
+      f"intervals, the rule gives the printed best rank in {len(f9['best_equal'])} of "
+      f"{n} rows and the printed worst rank in {len(f9['worst_equal'])} of {n}; "
+      f"{len(f9['worst_printed_higher'])} worst ranks are printed higher and "
+      f"{len(f9['worst_printed_lower'])} lower.")
+    w("")
+    f11 = a["a12"]["figure11"]
+    if f11["worst_printed_higher"]:
+        w(f"In Figure 11 the printed worst rank is one higher than the 20 rows give in "
+          f"rows {_rows(f11['worst_printed_higher'])}. That is what one model outside "
+          f"the figure would cause. This says something about Figure 11 only; it does not "
+          f"settle which models are counted in Figure 8.")
+        w("")
+
+    w("## 7. Statements in the running text about the four figures")
+    w("")
+    w("Listed after the tests were fixed. Ranks on a signal are ranks among the 20 rows "
+      "of the figure.")
+    w("")
+    w("| Page | Figure | The text says | The figures as read give | Outcome |")
+    w("|---:|---:|---|---|---|")
+    for s in statements:
+        w(f"| {s['page']} | {s['figure']} | {s['statement']} | {s['found']} | {s['outcome']} |")
+    w("")
+    counts = {key: sum(1 for s in statements if s["outcome"] == key)
+              for key in ("agrees", "partly", "differs")}
+    w(f"Of {len(statements)} statements chosen for this check, {counts['agrees']} are "
+      f"consistent with the figures under the readings given in the table, "
+      f"{counts['partly']} can be checked only in part and {counts['differs']} differ. "
+      f"“Agrees” is a reading and not a statistical test: “overlapping” is taken row by "
+      f"neighbouring row, and “on par” is a difference of 3 points. Not checked: the "
+      f"gains of nine models between Low and Max effort (p. 29), because the figures do not "
+      f"hold the rows; and two general statements on p. 29 about Google and OpenAI models, "
+      f"which need a reading of their own and were not among the statements chosen.")
+    w("")
+
+    out.extend(report_bc.stage_b(b))
+    out.extend(report_bc.stage_c_section(c, a))
+    out.extend(report_bc.verdict(a, b, c, n))
+
+    w("## 11. Departures from the pre-registration")
+    w("")
+    w("- **Figure 9 was keyed as well.** The pre-registration names Figures 8, 10, 11 "
+      "and 12. Figure 9 was added for the rank ranges of §6, by the same two routes "
+      "and the same reading by eye.")
+    w("- **The rank-range comparison of §6 was added after the tests were fixed.** It "
+      "applies a rule stated in the running text of p. 28. The pre-registration said "
+      "that such statements would be listed once it was fixed, and marked as added.")
+    w("- **The control on the printed ± was also run on the Alignment Index.** The "
+      "pre-registration speaks of “the index”. It was read as the capability index, "
+      "and the same comparison was added for the Alignment Index.")
+    w("- **How the linear programs are solved.** The pre-registration asks for each "
+      "reported end to be solved again exactly from its active constraints (the limits "
+      "that are reached exactly at that end). A simplex in rational arithmetic was "
+      "written, so the first solution is already exact. The ends of the weight ranges and "
+      "of the ratio in “Both at once” (§4) are checked again against all constraints, "
+      "exactly; the two ends of the constant in “Both at once” come from the same simplex "
+      "without that second check. This is a choice of implementation.")
+    for line in report_bc.departures():
+        w(line)
+    w("")
+
+    w("## 12. What the three stages show and what they do not")
+    w("")
+    w(f"- The {n} printed values of the Agent Arena Index in Figure 10 are not the "
+      f"weighted average of the nine signal scores printed beside them with the weights "
+      f"of Appendix C and Table 4. They are higher by {_d(a1['min'])} to "
+      f"{_d(a1['max'])} points. If every printed number is the nearest whole number to an "
+      f"exact value, the difference can be at most 1; if numbers were rounded down or up "
+      f"instead, it stays below 2.")
+    w(f"- One constant between {_d(a3['low'])} and {_d(a3['high'])} added to every row "
+      f"passes the test on print; at the two ends themselves only with half points rounded "
+      f"in opposite ways (§4). So would a ratio near 1.002, or tool weights far from "
+      f"Table 4. Print does not decide between them.")
+    w(f"- By the same procedure all {len(a7['rows'])} rows of the Alignment Index pass the "
+      f"test with no constant.")
+    w("- A shift common to all rows changes no model's rank. The gap is smaller than the "
+      "half-width of every printed interval of the index "
+      f"(±{min(row['cells'][keyed.INDEX_10][1] for row in data['figure10'])} to "
+      f"±{max(row['cells'][keyed.INDEX_10][1] for row in data['figure10'])}).")
+    w("- This audit checked how printed and published numbers relate to each other. It "
+      "did not assess whether the estimates, their intervals, the randomized design, the "
+      "session labels or any causal claim of the paper are sound.")
+    for line in report_bc.closing(a, b, c):
+        w(line)
+    w("")
+    pin = b["sources"]["files"]["arena_rank/models/agent_index.py"]
+    w("## 13. Pinned files")
+    w("")
+    w("The sizes and hashes of the two files named in §1 and §8, for anyone who repeats the "
+      "work. The stored leaderboard files and the released sample of sessions are listed "
+      "with theirs in `external/MANIFEST.tsv`.")
+    w("")
+    w(f"- The paper's PDF, `{source.PDF.relative_to(source.ROOT).as_posix()}`: "
+      f"{source.PDF_BYTES:,} bytes, SHA-256 `{source.PDF_SHA256}`. The build stops if the "
+      f"file differs.")
+    w(f"- `arena_rank/models/agent_index.py` of the package at the commit named in §8: "
+      f"{pin['bytes']:,} bytes, SHA-256 `{pin['sha256']}`. The run of the released program "
+      f"stops if the file differs, and the build stops if the saved result of that run "
+      f"names another hash.")
+    w("")
+    w("*This file is written by `src/build.py`. To change it, edit `src/report.py` or "
+      "`src/report_bc.py`.*")
+    w("")
+    return "\n".join(out) + "\n"
+
+
+def _plain(x):
+    if isinstance(x, Fraction):
+        return {"exact": f"{x.numerator}/{x.denominator}", "value": float(x)}
+    if isinstance(x, dict):
+        return {key: _plain(value) for key, value in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(value) for value in x]
+    return x
+
+
+def _floats(x):
+    if isinstance(x, Fraction):
+        return float(x)
+    if isinstance(x, dict):
+        return {key: _floats(value) for key, value in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_floats(value) for value in x]
+    return x
+
+
+def stage_c_json(c: dict) -> str:
+    """Stage C as numbers. The fits are exact fractions inside the build; here they are rounded to floats."""
+    payload = {"source": {"external_manifest_sha256": source.EXTERNAL_MANIFEST_SHA256}, "stage_c": _floats(c)}
+    return json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
+def json_text(data: dict, a: dict, statements: list[dict]) -> str:
+    payload = {
+        "source": {"pdf_sha256": source.PDF_SHA256, "preregistration_sha256": source.PREREG_SHA256},
+        "weights": {name: value for name, value in keyed.TABLE4},
+        "figures": {fig: data[fig] for fig in keyed.FIGURES},
+        "stage_a": _plain(a),
+        "statements": statements,
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"

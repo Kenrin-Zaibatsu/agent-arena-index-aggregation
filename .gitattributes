@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# files of other parties keep their bytes
+external/** -text
+*.parquet binary

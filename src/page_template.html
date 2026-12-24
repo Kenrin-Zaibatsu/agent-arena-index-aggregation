@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<meta name="description" content="@@DESCRIPTION@@">
+<style>
+:root { --ink: #16191c; --soft: #5d6670; --line: #d5d9dd; --paper: #ffffff; --accent: #1f7a68; --wash: #f3f5f6; }
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e7eaec; --soft: #9aa3ab; --line: #3a4046; --paper: #15181b; --accent: #58b9a5; --wash: #1d2125; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:focus-visible, button:focus-visible, input:focus-visible, .scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* One column. Its width is the only width set, so every block ends at the same edge. */
+main { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; }
+.eyebrow { margin: 34px 0 6px; color: var(--soft); }
+h1 { font-size: clamp(26px, 5vw, 34px); line-height: 1.15; font-weight: 650; margin: 0 0 14px; }
+h2 { font-size: 21px; line-height: 1.25; font-weight: 650; margin: 46px 0 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+p { margin: 10px 0; }
+.lead { margin: 18px 0; padding-left: 16px; border-left: 3px solid var(--accent); }
+.soft, .cap { color: var(--soft); }
+ul { padding-left: 1.4em; }
+li { margin: 8px 0; }
+code { font: 0.92em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 16px 0 6px; }
+.controls label { flex: 1 0 100%; font-weight: 600; }
+/* The buttons stay together: on a narrow screen they move to a line of their own. */
+.presets { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+input[type=range] { flex: 1 1 220px; min-width: 0; margin: 0; accent-color: var(--accent); }
+input[type=number] { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 2px 4px; width: 5.5em; }
+button { font: inherit; color: var(--ink); background: var(--wash); border: 1px solid var(--line); padding: 3px 8px; cursor: pointer; }
+button:disabled, input:disabled { cursor: default; opacity: 0.55; }
+#status { font-weight: 600; }
+#selfcheck[data-ok=no] { color: var(--ink); font-weight: 600; border: 2px solid var(--ink); padding: 6px 10px; }
+.scroll { overflow-x: auto; }
+svg { display: block; max-width: 100%; }
+svg text { fill: var(--soft); font: 12px system-ui, sans-serif; }
+.gridline { stroke: var(--line); stroke-width: 1; }
+.zero { stroke: var(--soft); stroke-width: 1; }
+.band { fill: var(--accent); opacity: 0.16; }
+.mid { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.dot { stroke-width: 1.5; }
+.dot.open { fill: var(--paper); stroke: var(--soft); }
+.dot.filled { fill: var(--accent); stroke: var(--accent); }
+/* A table's caption stands above the part that scrolls sideways, so it stays in view. */
+.cap { margin: 14px 0 6px; }
+table { border-collapse: collapse; width: 100%; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th.t, td.t { text-align: left; }
+td.name { text-align: left; white-space: normal; min-width: 11em; }
+thead th { font-weight: 600; border-bottom: 1px solid var(--ink); white-space: normal; vertical-align: bottom; }
+thead tr.sub th { font-weight: 400; color: var(--soft); border-bottom: 1px solid var(--ink); }
+thead tr.top th { border-bottom: 0; }
+td.yes { color: var(--accent); font-weight: 600; }
+td.no { color: var(--soft); }
+footer { margin-top: 50px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); }
+</style>
+</head>
+<body>
+<main id="main">
+@@BODY@@
+</main>
+<script>
+"use strict";
+// Everything this script knows comes from the build: the 20 rows of Figure 10
+// as whole numbers, the nine weights in thousandths, and what the build found.
+const DATA = @@DATA@@;
+const TOTAL = DATA.weights.reduce((sum, w) => sum + w, 0);   // 3500
+const STEP = 100;                                             // the constant is held in hundredths
+const N = DATA.rows.length;
+const state = {c: DATA.start};
+
+// The gap of a row times 3500, as a whole number:
+// 3500 x printed index - (the nine printed scores times their weights in thousandths).
+function gapTimesTotal(row) {
+  return TOTAL * row.index - row.scores.reduce((sum, score, i) => sum + score * DATA.weights[i], 0);
+}
+
+// A row fits when its gap is within DATA.bound of the constant, the ends included.
+function fits(row, hundredths) {
+  return Math.abs(gapTimesTotal(row) * STEP - TOTAL * hundredths) <= DATA.bound * TOTAL * STEP;
+}
+
+function fitting(hundredths) {
+  return DATA.rows.filter(row => fits(row, hundredths));
+}
+
+function shown(hundredths) {
+  return Math.floor(hundredths / STEP) + "." + String(hundredths % STEP).padStart(2, "0");
+}
+
+// Does this script's arithmetic give what the build wrote into the page?
+function agreesWithBuild() {
+  const gaps = DATA.rows.every(row => gapTimesTotal(row) === row.gapTimesTotal);
+  const all = [];
+  for (let h = DATA.min; h <= DATA.max; h++) if (fitting(h).length === N) all.push(h);
+  const range = all.length === DATA.allFit[1] - DATA.allFit[0] + 1
+    && all[0] === DATA.allFit[0] && all[all.length - 1] === DATA.allFit[1];
+  return gaps && range;
+}
+
+function setConstant(hundredths) {
+  if (Number.isFinite(hundredths)) {
+    state.c = Math.min(DATA.max, Math.max(DATA.min, Math.round(hundredths)));
+  }
+  render();
+}
+
+// A typed value is taken in plain decimal notation only, and rounded to hundredths on its own digits, a 5 in
+// the third decimal upward. As a binary number 2.155 is a little below 2.155, so rounding the number itself
+// would give 2.15. Any other form, 2.155e0 for one, is not taken: the constant stays as it is.
+function typedHundredths(text) {
+  const plain = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(text);
+  if (!plain || plain[2] + (plain[3] || "") === "") return NaN;
+  const digits = (plain[3] || "") + "000";
+  const size = Number(plain[2] || "0") * STEP + Number(digits.slice(0, 2)) + (digits[2] >= "5" ? 1 : 0);
+  return plain[1] === "-" ? -size : size;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function el(parent, tag, attrs, text) {
+  const node = document.createElementNS(SVG, tag);
+  Object.keys(attrs).forEach(key => node.setAttribute(key, attrs[key]));
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+
+function draw() {
+  const box = document.getElementById("chart");
+  const width = Math.max(260, box.clientWidth || 720), height = 290;
+  const m = {l: 34, r: 0, t: 26, b: 46};
+  const [low, high] = DATA.axis;
+  const x = i => m.l + (i + 0.5) * (width - m.l - m.r) / N;
+  const y = v => m.t + (high - v) * (height - m.t - m.b) / (high - low);
+  const c = state.c / STEP;
+  const inside = fitting(state.c).length;
+  box.textContent = "";
+  const svg = el(box, "svg", {
+    width, height, viewBox: `0 0 ${width} ${height}`, role: "img",
+    "aria-label": `Gap of each of the ${N} rows of Figure 10. The band is everything within ${DATA.bound} of `
+      + `${state.c === 0 ? "zero" : "a constant of " + shown(state.c)}; ${inside} of ${N} rows are inside it.`,
+  });
+  el(svg, "text", {x: 0, y: 14}, "Gap, in index points");
+  for (let v = Math.ceil(low); v <= Math.floor(high); v++) {
+    el(svg, "line", {class: v === 0 ? "zero" : "gridline", x1: m.l, x2: width - m.r, y1: y(v), y2: y(v), "data-value": v});
+    el(svg, "text", {x: m.l - 8, y: y(v) + 4, "text-anchor": "end"}, v < 0 ? "\u2212" + (-v) : String(v));
+  }
+  el(svg, "rect", {class: "band", x: m.l, width: width - m.l - m.r, y: y(c + DATA.bound), height: y(c - DATA.bound) - y(c + DATA.bound)});
+  el(svg, "line", {class: "mid", x1: m.l, x2: width - m.r, y1: y(c), y2: y(c)});
+  const every = (width - m.l - m.r) / N >= 22;
+  DATA.rows.forEach((row, i) => {
+    const gap = gapTimesTotal(row) / TOTAL;
+    const dot = el(svg, "circle", {
+      class: fits(row, state.c) ? "dot filled" : "dot open", cx: x(i), cy: y(gap), r: 4.5, "data-row": row.row,
+    });
+    el(dot, "title", {}, `Row ${row.row}, ${row.model}: gap ${row.gapLong}`);
+    if (every || row.row === 1 || row.row % 5 === 0) {
+      el(svg, "text", {x: x(i), y: height - m.b + 18, "text-anchor": "middle", "data-label": row.row}, String(row.row));
+    }
+  });
+  el(svg, "text", {x: m.l + (width - m.l - m.r) / 2, y: height - 6, "text-anchor": "middle"}, "Row of Figure 10");
+}
+
+function render() {
+  const h = state.c;
+  const range = document.getElementById("c-range"), number = document.getElementById("c-number");
+  range.value = String(h);
+  range.setAttribute("aria-valuetext", shown(h));
+  number.value = shown(h);
+  document.getElementById("status").textContent =
+    (h === 0 ? "With no constant, " : `With a constant of ${shown(h)}, `) + `${fitting(h).length} of ${N} rows fit.`;
+  DATA.rows.forEach(row => {
+    const cell = document.getElementById("fit-" + row.row);
+    const yes = fits(row, h);
+    cell.textContent = yes ? "fits" : "does not fit";
+    cell.className = yes ? "t yes" : "t no";
+  });
+  draw();
+}
+
+const check = document.getElementById("selfcheck");
+if (agreesWithBuild()) {
+  check.setAttribute("data-ok", "yes");
+  check.textContent = `Checked when this page opened: its script worked out the ${N} gaps again from the scores `
+    + "and weights it carries. They equal the gaps that the program which wrote this page stored in it, and so "
+    + "does the range of constants at which every row fits. The table above is written from the same results "
+    + "when the page is built; a separate test compares it with them, and this script does not.";
+} else {
+  check.setAttribute("data-ok", "no");
+  check.textContent = "The arithmetic of this page does not agree with the build that wrote it. "
+    + "Do not rely on the slider or the chart; the full report holds the numbers.";
+}
+document.getElementById("c-range").addEventListener("input", event => setConstant(Number(event.target.value)));
+document.getElementById("c-number").addEventListener("change", event => {
+  setConstant(typedHundredths(String(event.target.value).trim()));
+});
+DATA.presets.forEach(preset => {
+  document.getElementById(preset.id).addEventListener("click", () => setConstant(preset.c));
+});
+window.addEventListener("resize", draw);
+render();
+// The controls are switched off in the page as written, and on only once they work.
+["c-range", "c-number"].concat(DATA.presets.map(preset => preset.id)).forEach(id => {
+  document.getElementById(id).disabled = false;
+});
+</script>
+</body>
+</html>

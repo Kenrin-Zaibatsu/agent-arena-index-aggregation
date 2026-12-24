@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.venv/
+.venv-stage-b/
+.pytest_cache/
+.env
+# the paper is fetched, not stored
+*.pdf
+paper/textlayer/
+paper/crops/
+# the released package and the copies of the team's posts are fetched, not stored
+external/arena-rank/
+external/arena-posts/
+# working notes
+AGENTS.md
+planning/PLAN-*.md
+planning/SEED-*.md
+planning/REVIEW-*.md
+publication/
+PUBLICATION.md
+.DS_Store
+Thumbs.db

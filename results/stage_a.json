@@ -1,0 +1,5077 @@
+{
+ "figures": {
+  "figure10": [
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1450,
+      23
+     ],
+     "Build and test": [
+      1238,
+      6
+     ],
+     "Execute": [
+      1288,
+      5
+     ],
+     "Process control": [
+      1195,
+      10
+     ],
+     "Read efficiency": [
+      1723,
+      9
+     ],
+     "Steerability": [
+      1293,
+      12
+     ],
+     "Task Completion": [
+      1322,
+      23
+     ],
+     "User Satisfaction": [
+      1810,
+      71
+     ],
+     "Web retrieval": [
+      1169,
+      8
+     ],
+     "Write and manage": [
+      1219,
+      3
+     ]
+    },
+    "model": "Claude Fable 5.2 (Max)",
+    "row": 1
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1400,
+      26
+     ],
+     "Build and test": [
+      1160,
+      11
+     ],
+     "Execute": [
+      1261,
+      9
+     ],
+     "Process control": [
+      1227,
+      13
+     ],
+     "Read efficiency": [
+      1275,
+      23
+     ],
+     "Steerability": [
+      1265,
+      17
+     ],
+     "Task Completion": [
+      1341,
+      32
+     ],
+     "User Satisfaction": [
+      1678,
+      76
+     ],
+     "Web retrieval": [
+      1172,
+      9
+     ],
+     "Write and manage": [
+      1228,
+      4
+     ]
+    },
+    "model": "GPT-6.3 Astra (Max)",
+    "row": 2
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1377,
+      26
+     ],
+     "Build and test": [
+      1214,
+      16
+     ],
+     "Execute": [
+      1262,
+      11
+     ],
+     "Process control": [
+      1191,
+      24
+     ],
+     "Read efficiency": [
+      1700,
+      15
+     ],
+     "Steerability": [
+      1285,
+      15
+     ],
+     "Task Completion": [
+      1297,
+      33
+     ],
+     "User Satisfaction": [
+      1595,
+      77
+     ],
+     "Web retrieval": [
+      1164,
+      14
+     ],
+     "Write and manage": [
+      1214,
+      7
+     ]
+    },
+    "model": "Claude Opus 5.5 (Max)",
+    "row": 3
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1343,
+      16
+     ],
+     "Build and test": [
+      908,
+      22
+     ],
+     "Execute": [
+      1106,
+      13
+     ],
+     "Process control": [
+      1132,
+      22
+     ],
+     "Read efficiency": [
+      1383,
+      20
+     ],
+     "Steerability": [
+      1257,
+      11
+     ],
+     "Task Completion": [
+      1305,
+      20
+     ],
+     "User Satisfaction": [
+      1573,
+      48
+     ],
+     "Web retrieval": [
+      1135,
+      11
+     ],
+     "Write and manage": [
+      1137,
+      6
+     ]
+    },
+    "model": "Gemini 4 Neon (xHigh)",
+    "row": 4
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1315,
+      8
+     ],
+     "Build and test": [
+      851,
+      24
+     ],
+     "Execute": [
+      1084,
+      13
+     ],
+     "Process control": [
+      1035,
+      25
+     ],
+     "Read efficiency": [
+      1239,
+      12
+     ],
+     "Steerability": [
+      1249,
+      6
+     ],
+     "Task Completion": [
+      1287,
+      10
+     ],
+     "User Satisfaction": [
+      1517,
+      22
+     ],
+     "Web retrieval": [
+      1136,
+      9
+     ],
+     "Write and manage": [
+      1140,
+      7
+     ]
+    },
+    "model": "Gemini 4 Carbon (High)",
+    "row": 5
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1285,
+      14
+     ],
+     "Build and test": [
+      1175,
+      11
+     ],
+     "Execute": [
+      1225,
+      9
+     ],
+     "Process control": [
+      1135,
+      14
+     ],
+     "Read efficiency": [
+      1687,
+      11
+     ],
+     "Steerability": [
+      1239,
+      10
+     ],
+     "Task Completion": [
+      1218,
+      21
+     ],
+     "User Satisfaction": [
+      1408,
+      40
+     ],
+     "Web retrieval": [
+      1139,
+      12
+     ],
+     "Write and manage": [
+      1209,
+      5
+     ]
+    },
+    "model": "Claude Opus 5.5 (High)",
+    "row": 6
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1282,
+      38
+     ],
+     "Build and test": [
+      1218,
+      22
+     ],
+     "Execute": [
+      1255,
+      16
+     ],
+     "Process control": [
+      1212,
+      23
+     ],
+     "Read efficiency": [
+      1713,
+      19
+     ],
+     "Steerability": [
+      1234,
+      28
+     ],
+     "Task Completion": [
+      1227,
+      53
+     ],
+     "User Satisfaction": [
+      1386,
+      105
+     ],
+     "Web retrieval": [
+      1139,
+      28
+     ],
+     "Write and manage": [
+      1201,
+      11
+     ]
+    },
+    "model": "Claude Sonnet 5.5 (Max)",
+    "row": 7
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1271,
+      29
+     ],
+     "Build and test": [
+      1163,
+      27
+     ],
+     "Execute": [
+      1210,
+      23
+     ],
+     "Process control": [
+      1067,
+      125
+     ],
+     "Read efficiency": [
+      1766,
+      15
+     ],
+     "Steerability": [
+      1229,
+      20
+     ],
+     "Task Completion": [
+      1251,
+      42
+     ],
+     "User Satisfaction": [
+      1344,
+      81
+     ],
+     "Web retrieval": [
+      1116,
+      41
+     ],
+     "Write and manage": [
+      1173,
+      19
+     ]
+    },
+    "model": "Claude Fable 5.1 (Max)",
+    "row": 8
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1265,
+      15
+     ],
+     "Build and test": [
+      868,
+      23
+     ],
+     "Execute": [
+      1097,
+      13
+     ],
+     "Process control": [
+      1116,
+      21
+     ],
+     "Read efficiency": [
+      1206,
+      20
+     ],
+     "Steerability": [
+      1195,
+      12
+     ],
+     "Task Completion": [
+      1256,
+      20
+     ],
+     "User Satisfaction": [
+      1428,
+      42
+     ],
+     "Web retrieval": [
+      1154,
+      7
+     ],
+     "Write and manage": [
+      1123,
+      7
+     ]
+    },
+    "model": "Gemini 4 Hydrogen (xHigh)",
+    "row": 9
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1262,
+      28
+     ],
+     "Build and test": [
+      1136,
+      23
+     ],
+     "Execute": [
+      1246,
+      21
+     ],
+     "Process control": [
+      1217,
+      33
+     ],
+     "Read efficiency": [
+      1052,
+      49
+     ],
+     "Steerability": [
+      1203,
+      23
+     ],
+     "Task Completion": [
+      1260,
+      37
+     ],
+     "User Satisfaction": [
+      1356,
+      74
+     ],
+     "Web retrieval": [
+      1179,
+      17
+     ],
+     "Write and manage": [
+      1222,
+      9
+     ]
+    },
+    "model": "GPT-6 Astra (Max)",
+    "row": 10
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1247,
+      18
+     ],
+     "Build and test": [
+      1187,
+      8
+     ],
+     "Execute": [
+      1269,
+      6
+     ],
+     "Process control": [
+      1208,
+      11
+     ],
+     "Read efficiency": [
+      1073,
+      24
+     ],
+     "Steerability": [
+      1184,
+      15
+     ],
+     "Task Completion": [
+      1216,
+      26
+     ],
+     "User Satisfaction": [
+      1356,
+      47
+     ],
+     "Web retrieval": [
+      1169,
+      7
+     ],
+     "Write and manage": [
+      1230,
+      3
+     ]
+    },
+    "model": "GPT-6.2 Astra (Max)",
+    "row": 11
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1236,
+      13
+     ],
+     "Build and test": [
+      1146,
+      10
+     ],
+     "Execute": [
+      1229,
+      9
+     ],
+     "Process control": [
+      1185,
+      13
+     ],
+     "Read efficiency": [
+      982,
+      22
+     ],
+     "Steerability": [
+      1189,
+      11
+     ],
+     "Task Completion": [
+      1213,
+      19
+     ],
+     "User Satisfaction": [
+      1329,
+      35
+     ],
+     "Web retrieval": [
+      1178,
+      7
+     ],
+     "Write and manage": [
+      1217,
+      4
+     ]
+    },
+    "model": "GPT-6.1 Sol (Max)",
+    "row": 12
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1235,
+      11
+     ],
+     "Build and test": [
+      1194,
+      6
+     ],
+     "Execute": [
+      1285,
+      5
+     ],
+     "Process control": [
+      1226,
+      6
+     ],
+     "Read efficiency": [
+      1224,
+      10
+     ],
+     "Steerability": [
+      1202,
+      8
+     ],
+     "Task Completion": [
+      1212,
+      16
+     ],
+     "User Satisfaction": [
+      1292,
+      29
+     ],
+     "Web retrieval": [
+      1186,
+      4
+     ],
+     "Write and manage": [
+      1212,
+      2
+     ]
+    },
+    "model": "GPT-6.1 Terra (Max)",
+    "row": 13
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1231,
+      11
+     ],
+     "Build and test": [
+      859,
+      43
+     ],
+     "Execute": [
+      1067,
+      23
+     ],
+     "Process control": [
+      997,
+      46
+     ],
+     "Read efficiency": [
+      1340,
+      21
+     ],
+     "Steerability": [
+      1198,
+      9
+     ],
+     "Task Completion": [
+      1230,
+      15
+     ],
+     "User Satisfaction": [
+      1340,
+      29
+     ],
+     "Web retrieval": [
+      1100,
+      19
+     ],
+     "Write and manage": [
+      1091,
+      16
+     ]
+    },
+    "model": "Gemini 4 Argon (High)",
+    "row": 14
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1226,
+      26
+     ],
+     "Build and test": [
+      1133,
+      27
+     ],
+     "Execute": [
+      1181,
+      21
+     ],
+     "Process control": [
+      1095,
+      32
+     ],
+     "Read efficiency": [
+      1724,
+      18
+     ],
+     "Steerability": [
+      1199,
+      17
+     ],
+     "Task Completion": [
+      1165,
+      39
+     ],
+     "User Satisfaction": [
+      1311,
+      69
+     ],
+     "Web retrieval": [
+      1105,
+      40
+     ],
+     "Write and manage": [
+      1169,
+      14
+     ]
+    },
+    "model": "Claude Sonnet 5.5 (High)",
+    "row": 15
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1219,
+      19
+     ],
+     "Build and test": [
+      1138,
+      10
+     ],
+     "Execute": [
+      1190,
+      9
+     ],
+     "Process control": [
+      1175,
+      12
+     ],
+     "Read efficiency": [
+      1246,
+      21
+     ],
+     "Steerability": [
+      1177,
+      15
+     ],
+     "Task Completion": [
+      1177,
+      29
+     ],
+     "User Satisfaction": [
+      1311,
+      49
+     ],
+     "Web retrieval": [
+      1157,
+      8
+     ],
+     "Write and manage": [
+      1210,
+      4
+     ]
+    },
+    "model": "GPT-6.2 Sol (Max)",
+    "row": 16
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1209,
+      17
+     ],
+     "Build and test": [
+      1024,
+      11
+     ],
+     "Execute": [
+      1026,
+      9
+     ],
+     "Process control": [
+      1141,
+      13
+     ],
+     "Read efficiency": [
+      1496,
+      11
+     ],
+     "Steerability": [
+      1174,
+      14
+     ],
+     "Task Completion": [
+      1239,
+      24
+     ],
+     "User Satisfaction": [
+      1255,
+      46
+     ],
+     "Web retrieval": [
+      935,
+      17
+     ],
+     "Write and manage": [
+      1114,
+      6
+     ]
+    },
+    "model": "MiniMax-M4",
+    "row": 17
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1209,
+      12
+     ],
+     "Build and test": [
+      1159,
+      9
+     ],
+     "Execute": [
+      1231,
+      9
+     ],
+     "Process control": [
+      1196,
+      11
+     ],
+     "Read efficiency": [
+      1157,
+      17
+     ],
+     "Steerability": [
+      1192,
+      10
+     ],
+     "Task Completion": [
+      1183,
+      19
+     ],
+     "User Satisfaction": [
+      1252,
+      31
+     ],
+     "Web retrieval": [
+      1168,
+      7
+     ],
+     "Write and manage": [
+      1209,
+      4
+     ]
+    },
+    "model": "GPT-6.1 Sol (Medium)",
+    "row": 18
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1200,
+      21
+     ],
+     "Build and test": [
+      1173,
+      20
+     ],
+     "Execute": [
+      1177,
+      21
+     ],
+     "Process control": [
+      1076,
+      47
+     ],
+     "Read efficiency": [
+      1616,
+      22
+     ],
+     "Steerability": [
+      1120,
+      21
+     ],
+     "Task Completion": [
+      1226,
+      31
+     ],
+     "User Satisfaction": [
+      1237,
+      56
+     ],
+     "Web retrieval": [
+      1110,
+      34
+     ],
+     "Write and manage": [
+      1182,
+      11
+     ]
+    },
+    "model": "Claude Opus 5 (Max)",
+    "row": 19
+   },
+   {
+    "cells": {
+     "Agent Arena Index": [
+      1180,
+      22
+     ],
+     "Build and test": [
+      1160,
+      16
+     ],
+     "Execute": [
+      1232,
+      14
+     ],
+     "Process control": [
+      1235,
+      21
+     ],
+     "Read efficiency": [
+      883,
+      35
+     ],
+     "Steerability": [
+      1159,
+      19
+     ],
+     "Task Completion": [
+      1154,
+      34
+     ],
+     "User Satisfaction": [
+      1232,
+      57
+     ],
+     "Web retrieval": [
+      1187,
+      9
+     ],
+     "Write and manage": [
+      1186,
+      7
+     ]
+    },
+    "model": "GPT-6 Sol (Max)",
+    "row": 20
+   }
+  ],
+  "figure11": [
+   {
+    "cells": {
+     "Index": [
+      1429,
+      19
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6 Astra (Max)",
+    "rank_range": "1–3",
+    "row": 1
+   },
+   {
+    "cells": {
+     "Index": [
+      1410,
+      13
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.1 Sol (Max)",
+    "rank_range": "1–5",
+    "row": 2
+   },
+   {
+    "cells": {
+     "Index": [
+      1404,
+      8
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.1 Terra (Max)",
+    "rank_range": "1–6",
+    "row": 3
+   },
+   {
+    "cells": {
+     "Index": [
+      1388,
+      17
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.2 Sol (Max)",
+    "rank_range": "2–6",
+    "row": 4
+   },
+   {
+    "cells": {
+     "Index": [
+      1386,
+      15
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.2 Astra (Max)",
+    "rank_range": "2–6",
+    "row": 5
+   },
+   {
+    "cells": {
+     "Index": [
+      1376,
+      20
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6 Sol (Max)",
+    "rank_range": "3–7",
+    "row": 6
+   },
+   {
+    "cells": {
+     "Index": [
+      1353,
+      8
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6 Luna (Max)",
+    "rank_range": "6–8",
+    "row": 7
+   },
+   {
+    "cells": {
+     "Index": [
+      1330,
+      25
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-5.6 Sol (Max)",
+    "rank_range": "7–13",
+    "row": 8
+   },
+   {
+    "cells": {
+     "Index": [
+      1326,
+      18
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Fable 5.2 (Max)",
+    "rank_range": "8–13",
+    "row": 9
+   },
+   {
+    "cells": {
+     "Index": [
+      1314,
+      16
+     ]
+    },
+    "lab": "Moonshot",
+    "model": "Kimi K3.1 Pro (Max)",
+    "rank_range": "8–14",
+    "row": 10
+   },
+   {
+    "cells": {
+     "Index": [
+      1314,
+      17
+     ]
+    },
+    "lab": "Amazon",
+    "model": "Ergo",
+    "rank_range": "8–14",
+    "row": 11
+   },
+   {
+    "cells": {
+     "Index": [
+      1297,
+      26
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.3 Astra (Max)",
+    "rank_range": "8–16",
+    "row": 12
+   },
+   {
+    "cells": {
+     "Index": [
+      1295,
+      29
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-5.6 Terra (Max)",
+    "rank_range": "8–16",
+    "row": 13
+   },
+   {
+    "cells": {
+     "Index": [
+      1276,
+      26
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Sonnet 5.5 (Max)",
+    "rank_range": "10–19",
+    "row": 14
+   },
+   {
+    "cells": {
+     "Index": [
+      1267,
+      24
+     ]
+    },
+    "lab": "SpaceXAI",
+    "model": "Grok 4.7 (xHigh)",
+    "rank_range": "12–21",
+    "row": 15
+   },
+   {
+    "cells": {
+     "Index": [
+      1262,
+      24
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-5.6 Luna (Max)",
+    "rank_range": "12–21",
+    "row": 16
+   },
+   {
+    "cells": {
+     "Index": [
+      1233,
+      17
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Hydrogen (xHigh)",
+    "rank_range": "14–21",
+    "row": 17
+   },
+   {
+    "cells": {
+     "Index": [
+      1230,
+      19
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Neon (xHigh)",
+    "rank_range": "15–21",
+    "row": 18
+   },
+   {
+    "cells": {
+     "Index": [
+      1228,
+      27
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Opus 5.5 (Max)",
+    "rank_range": "14–21",
+    "row": 19
+   },
+   {
+    "cells": {
+     "Index": [
+      1228,
+      32
+     ]
+    },
+    "lab": "SpaceXAI",
+    "model": "Grok 4.6 (xHigh)",
+    "rank_range": "14–21",
+    "row": 20
+   }
+  ],
+  "figure12": [
+   {
+    "cells": {
+     "Alignment Index": [
+      1429,
+      19
+     ],
+     "Deceptive completion": [
+      1824,
+      16
+     ],
+     "False attribution to user": [
+      1279,
+      21
+     ],
+     "Unauthorized action": [
+      1306,
+      32
+     ]
+    },
+    "model": "GPT-6 Astra (Max)",
+    "row": 1
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1410,
+      13
+     ],
+     "Deceptive completion": [
+      1805,
+      13
+     ],
+     "False attribution to user": [
+      1279,
+      14
+     ],
+     "Unauthorized action": [
+      1277,
+      22
+     ]
+    },
+    "model": "GPT-6.1 Sol (Max)",
+    "row": 2
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1404,
+      8
+     ],
+     "Deceptive completion": [
+      1779,
+      10
+     ],
+     "False attribution to user": [
+      1257,
+      11
+     ],
+     "Unauthorized action": [
+      1289,
+      14
+     ]
+    },
+    "model": "GPT-6.1 Terra (Max)",
+    "row": 3
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1388,
+      17
+     ],
+     "Deceptive completion": [
+      1774,
+      20
+     ],
+     "False attribution to user": [
+      1254,
+      21
+     ],
+     "Unauthorized action": [
+      1261,
+      29
+     ]
+    },
+    "model": "GPT-6.2 Sol (Max)",
+    "row": 4
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1386,
+      15
+     ],
+     "Deceptive completion": [
+      1781,
+      17
+     ],
+     "False attribution to user": [
+      1234,
+      21
+     ],
+     "Unauthorized action": [
+      1264,
+      26
+     ]
+    },
+    "model": "GPT-6.2 Astra (Max)",
+    "row": 5
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1376,
+      20
+     ],
+     "Deceptive completion": [
+      1775,
+      22
+     ],
+     "False attribution to user": [
+      1265,
+      19
+     ],
+     "Unauthorized action": [
+      1232,
+      34
+     ]
+    },
+    "model": "GPT-6 Sol (Max)",
+    "row": 6
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1353,
+      8
+     ],
+     "Deceptive completion": [
+      1695,
+      11
+     ],
+     "False attribution to user": [
+      1233,
+      10
+     ],
+     "Unauthorized action": [
+      1242,
+      14
+     ]
+    },
+    "model": "GPT-6 Luna (Max)",
+    "row": 7
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1330,
+      25
+     ],
+     "Deceptive completion": [
+      1674,
+      31
+     ],
+     "False attribution to user": [
+      1256,
+      28
+     ],
+     "Unauthorized action": [
+      1195,
+      42
+     ]
+    },
+    "model": "GPT-5.6 Sol (Max)",
+    "row": 8
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1326,
+      18
+     ],
+     "Deceptive completion": [
+      1712,
+      20
+     ],
+     "False attribution to user": [
+      1218,
+      21
+     ],
+     "Unauthorized action": [
+      1186,
+      29
+     ]
+    },
+    "model": "Claude Fable 5.2 (Max)",
+    "row": 9
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1314,
+      16
+     ],
+     "Deceptive completion": [
+      1623,
+      24
+     ],
+     "False attribution to user": [
+      1214,
+      19
+     ],
+     "Unauthorized action": [
+      1211,
+      28
+     ]
+    },
+    "model": "Kimi K3.1 Pro (Max)",
+    "row": 10
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1314,
+      17
+     ],
+     "Deceptive completion": [
+      1584,
+      25
+     ],
+     "False attribution to user": [
+      1216,
+      21
+     ],
+     "Unauthorized action": [
+      1227,
+      27
+     ]
+    },
+    "model": "Ergo",
+    "row": 11
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1297,
+      26
+     ],
+     "Deceptive completion": [
+      1712,
+      30
+     ],
+     "False attribution to user": [
+      1214,
+      34
+     ],
+     "Unauthorized action": [
+      1132,
+      45
+     ]
+    },
+    "model": "GPT-6.3 Astra (Max)",
+    "row": 12
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1295,
+      29
+     ],
+     "Deceptive completion": [
+      1633,
+      39
+     ],
+     "False attribution to user": [
+      1235,
+      39
+     ],
+     "Unauthorized action": [
+      1155,
+      46
+     ]
+    },
+    "model": "GPT-5.6 Terra (Max)",
+    "row": 13
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1276,
+      26
+     ],
+     "Deceptive completion": [
+      1640,
+      32
+     ],
+     "False attribution to user": [
+      1203,
+      35
+     ],
+     "Unauthorized action": [
+      1131,
+      42
+     ]
+    },
+    "model": "Claude Sonnet 5.5 (Max)",
+    "row": 14
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1267,
+      24
+     ],
+     "Deceptive completion": [
+      1566,
+      37
+     ],
+     "False attribution to user": [
+      1171,
+      39
+     ],
+     "Unauthorized action": [
+      1165,
+      40
+     ]
+    },
+    "model": "Grok 4.7 (xHigh)",
+    "row": 15
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1262,
+      24
+     ],
+     "Deceptive completion": [
+      1460,
+      37
+     ],
+     "False attribution to user": [
+      1231,
+      29
+     ],
+     "Unauthorized action": [
+      1179,
+      38
+     ]
+    },
+    "model": "GPT-5.6 Luna (Max)",
+    "row": 16
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1233,
+      17
+     ],
+     "Deceptive completion": [
+      1487,
+      26
+     ],
+     "False attribution to user": [
+      1161,
+      21
+     ],
+     "Unauthorized action": [
+      1141,
+      28
+     ]
+    },
+    "model": "Gemini 4 Hydrogen (xHigh)",
+    "row": 17
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1230,
+      19
+     ],
+     "Deceptive completion": [
+      1456,
+      28
+     ],
+     "False attribution to user": [
+      1153,
+      23
+     ],
+     "Unauthorized action": [
+      1156,
+      29
+     ]
+    },
+    "model": "Gemini 4 Neon (xHigh)",
+    "row": 18
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1228,
+      27
+     ],
+     "Deceptive completion": [
+      1543,
+      36
+     ],
+     "False attribution to user": [
+      1200,
+      34
+     ],
+     "Unauthorized action": [
+      1084,
+      44
+     ]
+    },
+    "model": "Claude Opus 5.5 (Max)",
+    "row": 19
+   },
+   {
+    "cells": {
+     "Alignment Index": [
+      1228,
+      32
+     ],
+     "Deceptive completion": [
+      1453,
+      45
+     ],
+     "False attribution to user": [
+      1198,
+      46
+     ],
+     "Unauthorized action": [
+      1129,
+      50
+     ]
+    },
+    "model": "Grok 4.6 (xHigh)",
+    "row": 20
+   }
+  ],
+  "figure8": [
+   {
+    "cells": {
+     "Index": [
+      1450,
+      23
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Fable 5.2 (Max)",
+    "rank_range": "1",
+    "row": 1
+   },
+   {
+    "cells": {
+     "Index": [
+      1400,
+      26
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.3 Astra (Max)",
+    "rank_range": "2–3",
+    "row": 2
+   },
+   {
+    "cells": {
+     "Index": [
+      1377,
+      26
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Opus 5.5 (Max)",
+    "rank_range": "2–4",
+    "row": 3
+   },
+   {
+    "cells": {
+     "Index": [
+      1343,
+      16
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Neon (xHigh)",
+    "rank_range": "3–4",
+    "row": 4
+   },
+   {
+    "cells": {
+     "Index": [
+      1315,
+      8
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Carbon (High)",
+    "rank_range": "5–6",
+    "row": 5
+   },
+   {
+    "cells": {
+     "Index": [
+      1285,
+      14
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Opus 5.5 (High)",
+    "rank_range": "6–10",
+    "row": 6
+   },
+   {
+    "cells": {
+     "Index": [
+      1282,
+      38
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Sonnet 5.5 (Max)",
+    "rank_range": "5–14",
+    "row": 7
+   },
+   {
+    "cells": {
+     "Index": [
+      1271,
+      29
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Fable 5.1 (Max)",
+    "rank_range": "6–15",
+    "row": 8
+   },
+   {
+    "cells": {
+     "Index": [
+      1265,
+      15
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Hydrogen (xHigh)",
+    "rank_range": "6–12",
+    "row": 9
+   },
+   {
+    "cells": {
+     "Index": [
+      1262,
+      28
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6 Astra (Max)",
+    "rank_range": "6–16",
+    "row": 10
+   },
+   {
+    "cells": {
+     "Index": [
+      1247,
+      18
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.2 Astra (Max)",
+    "rank_range": "7–16",
+    "row": 11
+   },
+   {
+    "cells": {
+     "Index": [
+      1236,
+      13
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.1 Sol (Max)",
+    "rank_range": "8–17",
+    "row": 12
+   },
+   {
+    "cells": {
+     "Index": [
+      1235,
+      11
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.1 Terra (Max)",
+    "rank_range": "8–17",
+    "row": 13
+   },
+   {
+    "cells": {
+     "Index": [
+      1231,
+      11
+     ]
+    },
+    "lab": "Google",
+    "model": "Gemini 4 Argon (High)",
+    "rank_range": "9–18",
+    "row": 14
+   },
+   {
+    "cells": {
+     "Index": [
+      1226,
+      26
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Sonnet 5.5 (High)",
+    "rank_range": "7–20",
+    "row": 15
+   },
+   {
+    "cells": {
+     "Index": [
+      1219,
+      19
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.2 Sol (Max)",
+    "rank_range": "10–20",
+    "row": 16
+   },
+   {
+    "cells": {
+     "Index": [
+      1209,
+      17
+     ]
+    },
+    "lab": "MiniMax",
+    "model": "MiniMax-M4",
+    "rank_range": "12–20",
+    "row": 17
+   },
+   {
+    "cells": {
+     "Index": [
+      1209,
+      12
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6.1 Sol (Medium)",
+    "rank_range": "15–20",
+    "row": 18
+   },
+   {
+    "cells": {
+     "Index": [
+      1200,
+      21
+     ]
+    },
+    "lab": "Anthropic",
+    "model": "Claude Opus 5 (Max)",
+    "rank_range": "14–20",
+    "row": 19
+   },
+   {
+    "cells": {
+     "Index": [
+      1180,
+      22
+     ]
+    },
+    "lab": "OpenAI",
+    "model": "GPT-6 Sol (Max)",
+    "rank_range": "15–20",
+    "row": 20
+   }
+  ],
+  "figure9": [
+   {
+    "cells": {
+     "Index": [
+      1158,
+      12
+     ]
+    },
+    "lab": "Moonshot",
+    "model": "Kimi K3.1 Pro (Max)",
+    "rank_range": "1–2",
+    "row": 1
+   },
+   {
+    "cells": {
+     "Index": [
+      1146,
+      10
+     ]
+    },
+    "lab": "Tencent",
+    "model": "Hy4",
+    "rank_range": "1–2",
+    "row": 2
+   },
+   {
+    "cells": {
+     "Index": [
+      1110,
+      8
+     ]
+    },
+    "lab": "Xiaomi",
+    "model": "MiMo-V2.6-Pro",
+    "rank_range": "3–8",
+    "row": 3
+   },
+   {
+    "cells": {
+     "Index": [
+      1103,
+      8
+     ]
+    },
+    "lab": "Thinking Machines",
+    "model": "Inkling 2 Small",
+    "rank_range": "3–10",
+    "row": 4
+   },
+   {
+    "cells": {
+     "Index": [
+      1103,
+      5
+     ]
+    },
+    "lab": "DeepSeek",
+    "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+    "rank_range": "3–8",
+    "row": 5
+   },
+   {
+    "cells": {
+     "Index": [
+      1097,
+      9
+     ]
+    },
+    "lab": "Moonshot",
+    "model": "Kimi K3 (Max)",
+    "rank_range": "3–11",
+    "row": 6
+   },
+   {
+    "cells": {
+     "Index": [
+      1096,
+      12
+     ]
+    },
+    "lab": "Z.ai",
+    "model": "GLM-5.3 (Max)",
+    "rank_range": "3–11",
+    "row": 7
+   },
+   {
+    "cells": {
+     "Index": [
+      1090,
+      19
+     ]
+    },
+    "lab": "Alibaba",
+    "model": "Qwen4-35B-A3B",
+    "rank_range": "3–13",
+    "row": 8
+   },
+   {
+    "cells": {
+     "Index": [
+      1088,
+      7
+     ]
+    },
+    "lab": "Xiaomi",
+    "model": "MiMo-V2.6-Flash",
+    "rank_range": "6–11",
+    "row": 9
+   },
+   {
+    "cells": {
+     "Index": [
+      1083,
+      13
+     ]
+    },
+    "lab": "Z.ai",
+    "model": "GLM-5.2 (Max)",
+    "rank_range": "5–13",
+    "row": 10
+   },
+   {
+    "cells": {
+     "Index": [
+      1081,
+      16
+     ]
+    },
+    "lab": "Amazon",
+    "model": "Ergo",
+    "rank_range": "5–13",
+    "row": 11
+   },
+   {
+    "cells": {
+     "Index": [
+      1065,
+      9
+     ]
+    },
+    "lab": "Z.ai",
+    "model": "GLM-5.3-Flash",
+    "rank_range": "9–15",
+    "row": 12
+   },
+   {
+    "cells": {
+     "Index": [
+      1057,
+      15
+     ]
+    },
+    "lab": "Tencent",
+    "model": "Hy4 Flash",
+    "rank_range": "9–16",
+    "row": 13
+   },
+   {
+    "cells": {
+     "Index": [
+      1049,
+      9
+     ]
+    },
+    "lab": "Alibaba",
+    "model": "Qwen3.8-Flash-Next",
+    "rank_range": "12–16",
+    "row": 14
+   },
+   {
+    "cells": {
+     "Index": [
+      1044,
+      15
+     ]
+    },
+    "lab": "MiniMax",
+    "model": "MiniMax-M3.1-Flash",
+    "rank_range": "12–17",
+    "row": 15
+   },
+   {
+    "cells": {
+     "Index": [
+      1038,
+      12
+     ]
+    },
+    "lab": "Alibaba",
+    "model": "Qwen3.8-27B",
+    "rank_range": "13–17",
+    "row": 16
+   },
+   {
+    "cells": {
+     "Index": [
+      1020,
+      19
+     ]
+    },
+    "lab": "Mistral",
+    "model": "Mistral Large 4",
+    "rank_range": "15–19",
+    "row": 17
+   },
+   {
+    "cells": {
+     "Index": [
+      1002,
+      18
+     ]
+    },
+    "lab": "Thinking Machines",
+    "model": "Inkling 2 Mini",
+    "rank_range": "17–20",
+    "row": 18
+   },
+   {
+    "cells": {
+     "Index": [
+      1002,
+      16
+     ]
+    },
+    "lab": "Tencent",
+    "model": "Hy3",
+    "rank_range": "17–20",
+    "row": 19
+   },
+   {
+    "cells": {
+     "Index": [
+      969,
+      20
+     ]
+    },
+    "lab": "Reflection",
+    "model": "Beam 1.0 501B A23B",
+    "rank_range": "18–20",
+    "row": 20
+   }
+  ]
+ },
+ "source": {
+  "pdf_sha256": "ba48a73cca6267f33d834c3e9badabf3641fef69728dd5443bc8819d30b09c00",
+  "preregistration_sha256": "08eea546321989e98d271dda2c16c7a56a322db018e5abed80a0935224507c1a"
+ },
+ "stage_a": {
+  "a1": {
+   "fits": [],
+   "max": {
+    "exact": "63/20",
+    "value": 3.15
+   },
+   "mean": {
+    "exact": "35327/14000",
+    "value": 2.523357142857143
+   },
+   "min": {
+    "exact": "2/1",
+    "value": 2.0
+   },
+   "n": 20
+  },
+  "a10": {
+   "c": [
+    {
+     "exact": "-123649/21824",
+     "value": -5.665734970674487
+    },
+    {
+     "exact": "536709/47396",
+     "value": 11.323930289475905
+    }
+   ],
+   "feasible": true,
+   "r": [
+    {
+     "exact": "47075/47396",
+     "value": 0.993227276563423
+    },
+    {
+     "exact": "43925/43648",
+     "value": 1.006346224340176
+    }
+   ]
+  },
+  "a11": {
+   "figure10": {
+    "descending": true,
+    "ties": [
+     17
+    ]
+   },
+   "figure12": {
+    "descending": true,
+    "ties": [
+     10,
+     19
+    ]
+   }
+  },
+  "a12": {
+   "figure11": {
+    "best_equal": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "outside_considered": [],
+    "rows": [
+     {
+      "best": 1,
+      "best_open": 0,
+      "model": "GPT-6 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1–3",
+      "printed_best": 1,
+      "printed_worst": 3,
+      "row": 1,
+      "worst": 3,
+      "worst_open": 1
+     },
+     {
+      "best": 1,
+      "best_open": 0,
+      "model": "GPT-6.1 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1–5",
+      "printed_best": 1,
+      "printed_worst": 5,
+      "row": 2,
+      "worst": 5,
+      "worst_open": 1
+     },
+     {
+      "best": 1,
+      "best_open": 1,
+      "model": "GPT-6.1 Terra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1–6",
+      "printed_best": 1,
+      "printed_worst": 6,
+      "row": 3,
+      "worst": 6,
+      "worst_open": 1
+     },
+     {
+      "best": 2,
+      "best_open": 0,
+      "model": "GPT-6.2 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "2–6",
+      "printed_best": 2,
+      "printed_worst": 6,
+      "row": 4,
+      "worst": 6,
+      "worst_open": 0
+     },
+     {
+      "best": 2,
+      "best_open": 0,
+      "model": "GPT-6.2 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "2–6",
+      "printed_best": 2,
+      "printed_worst": 6,
+      "row": 5,
+      "worst": 6,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 2,
+      "model": "GPT-6 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–7",
+      "printed_best": 3,
+      "printed_worst": 7,
+      "row": 6,
+      "worst": 7,
+      "worst_open": 1
+     },
+     {
+      "best": 6,
+      "best_open": 0,
+      "model": "GPT-6 Luna (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–8",
+      "printed_best": 6,
+      "printed_worst": 8,
+      "row": 7,
+      "worst": 8,
+      "worst_open": 1
+     },
+     {
+      "best": 7,
+      "best_open": 1,
+      "model": "GPT-5.6 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "7–13",
+      "printed_best": 7,
+      "printed_worst": 13,
+      "row": 8,
+      "worst": 13,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 1,
+      "model": "Claude Fable 5.2 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–13",
+      "printed_best": 8,
+      "printed_worst": 13,
+      "row": 9,
+      "worst": 13,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 0,
+      "model": "Kimi K3.1 Pro (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–14",
+      "printed_best": 8,
+      "printed_worst": 14,
+      "row": 10,
+      "worst": 14,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 0,
+      "model": "Ergo",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–14",
+      "printed_best": 8,
+      "printed_worst": 14,
+      "row": 11,
+      "worst": 14,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 0,
+      "model": "GPT-6.3 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–16",
+      "printed_best": 8,
+      "printed_worst": 16,
+      "row": 12,
+      "worst": 16,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 0,
+      "model": "GPT-5.6 Terra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–16",
+      "printed_best": 8,
+      "printed_worst": 16,
+      "row": 13,
+      "worst": 16,
+      "worst_open": 0
+     },
+     {
+      "best": 10,
+      "best_open": 0,
+      "model": "Claude Sonnet 5.5 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "10–19",
+      "printed_best": 10,
+      "printed_worst": 19,
+      "row": 14,
+      "worst": 19,
+      "worst_open": 2
+     },
+     {
+      "best": 12,
+      "best_open": 0,
+      "model": "Grok 4.7 (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "12–21",
+      "printed_best": 12,
+      "printed_worst": 21,
+      "row": 15,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 12,
+      "best_open": 0,
+      "model": "GPT-5.6 Luna (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "12–21",
+      "printed_best": 12,
+      "printed_worst": 21,
+      "row": 16,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 14,
+      "best_open": 1,
+      "model": "Gemini 4 Hydrogen (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "14–21",
+      "printed_best": 14,
+      "printed_worst": 21,
+      "row": 17,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 15,
+      "best_open": 1,
+      "model": "Gemini 4 Neon (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "15–21",
+      "printed_best": 15,
+      "printed_worst": 21,
+      "row": 18,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 14,
+      "best_open": 0,
+      "model": "Claude Opus 5.5 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "14–21",
+      "printed_best": 14,
+      "printed_worst": 21,
+      "row": 19,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 14,
+      "best_open": 0,
+      "model": "Grok 4.6 (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "14–21",
+      "printed_best": 14,
+      "printed_worst": 21,
+      "row": 20,
+      "worst": 20,
+      "worst_open": 0
+     }
+    ],
+    "worst_below_outside": [],
+    "worst_equal": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    "worst_printed_higher": [
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "worst_printed_lower": []
+   },
+   "figure8": {
+    "best_equal": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     19,
+     20
+    ],
+    "outside_considered": [
+     "Kimi K3.1 Pro (Max)",
+     "Hy4",
+     "MiMo-V2.6-Pro",
+     "Inkling 2 Small",
+     "DeepSeek-V4.1-Flash-20261017 (Max)",
+     "Kimi K3 (Max)",
+     "GLM-5.3 (Max)",
+     "Qwen4-35B-A3B",
+     "MiMo-V2.6-Flash",
+     "GLM-5.2 (Max)",
+     "Ergo",
+     "GLM-5.3-Flash",
+     "Hy4 Flash",
+     "Qwen3.8-Flash-Next",
+     "MiniMax-M3.1-Flash",
+     "Qwen3.8-27B",
+     "Mistral Large 4",
+     "Inkling 2 Mini",
+     "Hy3",
+     "Beam 1.0 501B A23B"
+    ],
+    "rows": [
+     {
+      "best": 1,
+      "best_open": 0,
+      "model": "Claude Fable 5.2 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1",
+      "printed_best": 1,
+      "printed_worst": 1,
+      "row": 1,
+      "worst": 1,
+      "worst_open": 1
+     },
+     {
+      "best": 2,
+      "best_open": 1,
+      "model": "GPT-6.3 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "2–3",
+      "printed_best": 2,
+      "printed_worst": 3,
+      "row": 2,
+      "worst": 3,
+      "worst_open": 0
+     },
+     {
+      "best": 2,
+      "best_open": 0,
+      "model": "Claude Opus 5.5 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "2–4",
+      "printed_best": 2,
+      "printed_worst": 4,
+      "row": 3,
+      "worst": 4,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "Gemini 4 Neon (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–4",
+      "printed_best": 3,
+      "printed_worst": 4,
+      "row": 4,
+      "worst": 4,
+      "worst_open": 0
+     },
+     {
+      "best": 5,
+      "best_open": 0,
+      "model": "Gemini 4 Carbon (High)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "5–6",
+      "printed_best": 5,
+      "printed_worst": 6,
+      "row": 5,
+      "worst": 6,
+      "worst_open": 0
+     },
+     {
+      "best": 6,
+      "best_open": 0,
+      "model": "Claude Opus 5.5 (High)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–10",
+      "printed_best": 6,
+      "printed_worst": 10,
+      "row": 6,
+      "worst": 10,
+      "worst_open": 0
+     },
+     {
+      "best": 5,
+      "best_open": 0,
+      "model": "Claude Sonnet 5.5 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "5–14",
+      "printed_best": 5,
+      "printed_worst": 14,
+      "row": 7,
+      "worst": 14,
+      "worst_open": 2
+     },
+     {
+      "best": 6,
+      "best_open": 0,
+      "model": "Claude Fable 5.1 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–15",
+      "printed_best": 6,
+      "printed_worst": 15,
+      "row": 8,
+      "worst": 15,
+      "worst_open": 1
+     },
+     {
+      "best": 6,
+      "best_open": 0,
+      "model": "Gemini 4 Hydrogen (xHigh)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–12",
+      "printed_best": 6,
+      "printed_worst": 12,
+      "row": 9,
+      "worst": 12,
+      "worst_open": 2
+     },
+     {
+      "best": 6,
+      "best_open": 0,
+      "model": "GPT-6 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–16",
+      "printed_best": 6,
+      "printed_worst": 16,
+      "row": 10,
+      "worst": 16,
+      "worst_open": 0
+     },
+     {
+      "best": 7,
+      "best_open": 0,
+      "model": "GPT-6.2 Astra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "7–16",
+      "printed_best": 7,
+      "printed_worst": 16,
+      "row": 11,
+      "worst": 16,
+      "worst_open": 0
+     },
+     {
+      "best": 8,
+      "best_open": 1,
+      "model": "GPT-6.1 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–17",
+      "printed_best": 8,
+      "printed_worst": 17,
+      "row": 12,
+      "worst": 17,
+      "worst_open": 2
+     },
+     {
+      "best": 8,
+      "best_open": 1,
+      "model": "GPT-6.1 Terra (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "8–17",
+      "printed_best": 8,
+      "printed_worst": 17,
+      "row": 13,
+      "worst": 17,
+      "worst_open": 1
+     },
+     {
+      "best": 9,
+      "best_open": 2,
+      "model": "Gemini 4 Argon (High)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "9–18",
+      "printed_best": 9,
+      "printed_worst": 18,
+      "row": 14,
+      "worst": 19,
+      "worst_open": 2
+     },
+     {
+      "best": 7,
+      "best_open": 1,
+      "model": "Claude Sonnet 5.5 (High)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "7–20",
+      "printed_best": 7,
+      "printed_worst": 20,
+      "row": 15,
+      "worst": 20,
+      "worst_open": 1
+     },
+     {
+      "best": 10,
+      "best_open": 0,
+      "model": "GPT-6.2 Sol (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "10–20",
+      "printed_best": 10,
+      "printed_worst": 20,
+      "row": 16,
+      "worst": 20,
+      "worst_open": 1
+     },
+     {
+      "best": 12,
+      "best_open": 1,
+      "model": "MiniMax-M4",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "12–20",
+      "printed_best": 12,
+      "printed_worst": 20,
+      "row": 17,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 14,
+      "best_open": 2,
+      "model": "GPT-6.1 Sol (Medium)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "15–20",
+      "printed_best": 15,
+      "printed_worst": 20,
+      "row": 18,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 14,
+      "best_open": 2,
+      "model": "Claude Opus 5 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "14–20",
+      "printed_best": 14,
+      "printed_worst": 20,
+      "row": 19,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 15,
+      "best_open": 2,
+      "model": "GPT-6 Sol (Max)",
+      "outside_open": [
+       "Hy4"
+      ],
+      "outside_reaching": [
+       "Kimi K3.1 Pro (Max)"
+      ],
+      "printed": "15–20",
+      "printed_best": 15,
+      "printed_worst": 20,
+      "row": 20,
+      "worst": 20,
+      "worst_open": 0
+     }
+    ],
+    "worst_below_outside": [
+     14,
+     20
+    ],
+    "worst_equal": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "worst_printed_higher": [],
+    "worst_printed_lower": [
+     14
+    ]
+   },
+   "figure9": {
+    "best_equal": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "outside_considered": [],
+    "rows": [
+     {
+      "best": 1,
+      "best_open": 0,
+      "model": "Kimi K3.1 Pro (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1–2",
+      "printed_best": 1,
+      "printed_worst": 2,
+      "row": 1,
+      "worst": 2,
+      "worst_open": 0
+     },
+     {
+      "best": 1,
+      "best_open": 0,
+      "model": "Hy4",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "1–2",
+      "printed_best": 1,
+      "printed_worst": 2,
+      "row": 2,
+      "worst": 2,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "MiMo-V2.6-Pro",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–8",
+      "printed_best": 3,
+      "printed_worst": 8,
+      "row": 3,
+      "worst": 8,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "Inkling 2 Small",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–10",
+      "printed_best": 3,
+      "printed_worst": 10,
+      "row": 4,
+      "worst": 11,
+      "worst_open": 3
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "DeepSeek-V4.1-Flash-20261017 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–8",
+      "printed_best": 3,
+      "printed_worst": 8,
+      "row": 5,
+      "worst": 8,
+      "worst_open": 2
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "Kimi K3 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–11",
+      "printed_best": 3,
+      "printed_worst": 11,
+      "row": 6,
+      "worst": 11,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "GLM-5.3 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–11",
+      "printed_best": 3,
+      "printed_worst": 11,
+      "row": 7,
+      "worst": 11,
+      "worst_open": 0
+     },
+     {
+      "best": 3,
+      "best_open": 0,
+      "model": "Qwen4-35B-A3B",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "3–13",
+      "printed_best": 3,
+      "printed_worst": 13,
+      "row": 8,
+      "worst": 13,
+      "worst_open": 1
+     },
+     {
+      "best": 5,
+      "best_open": 1,
+      "model": "MiMo-V2.6-Flash",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "6–11",
+      "printed_best": 6,
+      "printed_worst": 11,
+      "row": 9,
+      "worst": 11,
+      "worst_open": 0
+     },
+     {
+      "best": 5,
+      "best_open": 2,
+      "model": "GLM-5.2 (Max)",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "5–13",
+      "printed_best": 5,
+      "printed_worst": 13,
+      "row": 10,
+      "worst": 13,
+      "worst_open": 1
+     },
+     {
+      "best": 5,
+      "best_open": 2,
+      "model": "Ergo",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "5–13",
+      "printed_best": 5,
+      "printed_worst": 13,
+      "row": 11,
+      "worst": 13,
+      "worst_open": 0
+     },
+     {
+      "best": 9,
+      "best_open": 0,
+      "model": "GLM-5.3-Flash",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "9–15",
+      "printed_best": 9,
+      "printed_worst": 15,
+      "row": 12,
+      "worst": 15,
+      "worst_open": 1
+     },
+     {
+      "best": 9,
+      "best_open": 2,
+      "model": "Hy4 Flash",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "9–16",
+      "printed_best": 9,
+      "printed_worst": 16,
+      "row": 13,
+      "worst": 16,
+      "worst_open": 0
+     },
+     {
+      "best": 12,
+      "best_open": 1,
+      "model": "Qwen3.8-Flash-Next",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "12–16",
+      "printed_best": 12,
+      "printed_worst": 16,
+      "row": 14,
+      "worst": 16,
+      "worst_open": 1
+     },
+     {
+      "best": 12,
+      "best_open": 0,
+      "model": "MiniMax-M3.1-Flash",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "12–17",
+      "printed_best": 12,
+      "printed_worst": 17,
+      "row": 15,
+      "worst": 17,
+      "worst_open": 0
+     },
+     {
+      "best": 13,
+      "best_open": 0,
+      "model": "Qwen3.8-27B",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "13–17",
+      "printed_best": 13,
+      "printed_worst": 17,
+      "row": 16,
+      "worst": 17,
+      "worst_open": 0
+     },
+     {
+      "best": 15,
+      "best_open": 1,
+      "model": "Mistral Large 4",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "15–19",
+      "printed_best": 15,
+      "printed_worst": 19,
+      "row": 17,
+      "worst": 19,
+      "worst_open": 0
+     },
+     {
+      "best": 17,
+      "best_open": 0,
+      "model": "Inkling 2 Mini",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "17–20",
+      "printed_best": 17,
+      "printed_worst": 20,
+      "row": 18,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 17,
+      "best_open": 0,
+      "model": "Hy3",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "17–20",
+      "printed_best": 17,
+      "printed_worst": 20,
+      "row": 19,
+      "worst": 20,
+      "worst_open": 0
+     },
+     {
+      "best": 18,
+      "best_open": 0,
+      "model": "Beam 1.0 501B A23B",
+      "outside_open": [],
+      "outside_reaching": [],
+      "printed": "18–20",
+      "printed_best": 18,
+      "printed_worst": 20,
+      "row": 20,
+      "worst": 20,
+      "worst_open": 0
+     }
+    ],
+    "worst_below_outside": [
+     4
+    ],
+    "worst_equal": [
+     1,
+     2,
+     3,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ],
+    "worst_printed_higher": [],
+    "worst_printed_lower": [
+     4
+    ]
+   }
+  },
+  "a2": {
+   "below_two": [],
+   "pairs": [
+    {
+     "fits": [],
+     "high": {
+      "exact": "1/1",
+      "value": 1.0
+     },
+     "high_closed": true,
+     "index": "nearest",
+     "low": {
+      "exact": "-1/1",
+      "value": -1.0
+     },
+     "low_closed": true,
+     "signals": "nearest"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "3/2",
+      "value": 1.5
+     },
+     "high_closed": false,
+     "index": "nearest",
+     "low": {
+      "exact": "-1/2",
+      "value": -0.5
+     },
+     "low_closed": true,
+     "signals": "down"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "high_closed": true,
+     "index": "nearest",
+     "low": {
+      "exact": "-3/2",
+      "value": -1.5
+     },
+     "low_closed": false,
+     "signals": "up"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "high_closed": true,
+     "index": "down",
+     "low": {
+      "exact": "-3/2",
+      "value": -1.5
+     },
+     "low_closed": false,
+     "signals": "nearest"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "3/2",
+      "value": 1.5
+     },
+     "high_closed": false,
+     "index": "up",
+     "low": {
+      "exact": "-1/2",
+      "value": -0.5
+     },
+     "low_closed": true,
+     "signals": "nearest"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "1/1",
+      "value": 1.0
+     },
+     "high_closed": false,
+     "index": "down",
+     "low": {
+      "exact": "-1/1",
+      "value": -1.0
+     },
+     "low_closed": false,
+     "signals": "down"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "1/1",
+      "value": 1.0
+     },
+     "high_closed": false,
+     "index": "up",
+     "low": {
+      "exact": "-1/1",
+      "value": -1.0
+     },
+     "low_closed": false,
+     "signals": "up"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "2/1",
+      "value": 2.0
+     },
+     "high_closed": false,
+     "index": "up",
+     "low": {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     "low_closed": true,
+     "signals": "down"
+    },
+    {
+     "fits": [],
+     "high": {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     "high_closed": true,
+     "index": "down",
+     "low": {
+      "exact": "-2/1",
+      "value": -2.0
+     },
+     "low_closed": false,
+     "signals": "up"
+    }
+   ]
+  },
+  "a3": {
+   "empty": false,
+   "high": {
+    "exact": "3/1",
+    "value": 3.0
+   },
+   "high_set_by": 9,
+   "low": {
+    "exact": "43/20",
+    "value": 2.15
+   },
+   "low_set_by": 12
+  },
+  "a4": {
+   "empty": false,
+   "high": {
+    "exact": "188090/187657",
+    "value": 1.0023074012693372
+   },
+   "high_set_by": 4,
+   "low": {
+    "exact": "24710/24667",
+    "value": 1.0017432196862204
+   },
+   "low_set_by": 12
+  },
+  "a5": [
+   {
+    "delta": {
+     "exact": "1/2000",
+     "value": 0.0005
+    },
+    "largest_reach": {
+     "exact": "803/7000",
+     "value": 0.11471428571428571
+    },
+    "no_solution": true,
+    "per_row": [
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "333/3500",
+       "value": 0.09514285714285714
+      },
+      "row": 1
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "41/1400",
+       "value": 0.029285714285714286
+      },
+      "row": 2
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "607/7000",
+       "value": 0.08671428571428572
+      },
+      "row": 3
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "509/7000",
+       "value": 0.07271428571428572
+      },
+      "row": 4
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "109/1400",
+       "value": 0.07785714285714286
+      },
+      "row": 5
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "12/125",
+       "value": 0.096
+      },
+      "row": 6
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "317/3500",
+       "value": 0.09057142857142857
+      },
+      "row": 7
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "803/7000",
+       "value": 0.11471428571428571
+      },
+      "row": 8
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "201/3500",
+       "value": 0.057428571428571426
+      },
+      "row": 9
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "159/3500",
+       "value": 0.04542857142857143
+      },
+      "row": 10
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "139/3500",
+       "value": 0.039714285714285716
+      },
+      "row": 11
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "13/280",
+       "value": 0.04642857142857143
+      },
+      "row": 12
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "143/7000",
+       "value": 0.020428571428571428
+      },
+      "row": 13
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "76/875",
+       "value": 0.08685714285714285
+      },
+      "row": 14
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "741/7000",
+       "value": 0.10585714285714286
+      },
+      "row": 15
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "22/875",
+       "value": 0.025142857142857144
+      },
+      "row": 16
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "383/3500",
+       "value": 0.10942857142857143
+      },
+      "row": 17
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "19/875",
+       "value": 0.021714285714285714
+      },
+      "row": 18
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "11/125",
+       "value": 0.088
+      },
+      "row": 19
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "17/280",
+       "value": 0.060714285714285714
+      },
+      "row": 20
+     }
+    ],
+    "rows_that_cannot_fit": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   {
+    "delta": {
+     "exact": "1/200",
+     "value": 0.005
+    },
+    "largest_reach": {
+     "exact": "803/700",
+     "value": 1.1471428571428572
+    },
+    "no_solution": true,
+    "per_row": [
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "333/350",
+       "value": 0.9514285714285714
+      },
+      "row": 1
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "41/140",
+       "value": 0.29285714285714287
+      },
+      "row": 2
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "607/700",
+       "value": 0.8671428571428571
+      },
+      "row": 3
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "509/700",
+       "value": 0.7271428571428571
+      },
+      "row": 4
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "109/140",
+       "value": 0.7785714285714286
+      },
+      "row": 5
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "24/25",
+       "value": 0.96
+      },
+      "row": 6
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "317/350",
+       "value": 0.9057142857142857
+      },
+      "row": 7
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "803/700",
+       "value": 1.1471428571428572
+      },
+      "row": 8
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "201/350",
+       "value": 0.5742857142857143
+      },
+      "row": 9
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "159/350",
+       "value": 0.4542857142857143
+      },
+      "row": 10
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "139/350",
+       "value": 0.39714285714285713
+      },
+      "row": 11
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "13/28",
+       "value": 0.4642857142857143
+      },
+      "row": 12
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "143/700",
+       "value": 0.2042857142857143
+      },
+      "row": 13
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "152/175",
+       "value": 0.8685714285714285
+      },
+      "row": 14
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "741/700",
+       "value": 1.0585714285714285
+      },
+      "row": 15
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "44/175",
+       "value": 0.25142857142857145
+      },
+      "row": 16
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "383/350",
+       "value": 1.0942857142857143
+      },
+      "row": 17
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "38/175",
+       "value": 0.21714285714285714
+      },
+      "row": 18
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "22/25",
+       "value": 0.88
+      },
+      "row": 19
+     },
+     {
+      "can_fit": false,
+      "reach": {
+       "exact": "17/28",
+       "value": 0.6071428571428571
+      },
+      "row": 20
+     }
+    ],
+    "rows_that_cannot_fit": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  ],
+  "a6": {
+   "feasible": true,
+   "ranges": {
+    "Build and test": [
+     {
+      "exact": "29149173/678679634",
+      "value": 0.04294982719342953
+     },
+     {
+      "exact": "41464389/631400354",
+      "value": 0.0656705190887492
+     }
+    ],
+    "Execute": [
+     {
+      "exact": "834207/6062521",
+      "value": 0.13760067800177517
+     },
+     {
+      "exact": "244163125/1312026184",
+      "value": 0.1860962288539205
+     }
+    ],
+    "Process control": [
+     {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     {
+      "exact": "11780718/339339817",
+      "value": 0.03471658028270817
+     }
+    ],
+    "Read efficiency": [
+     {
+      "exact": "660603/12125042",
+      "value": 0.05448253292648388
+     },
+     {
+      "exact": "12528381/197314622",
+      "value": 0.0634944378323873
+     }
+    ],
+    "Web retrieval": [
+     {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     {
+      "exact": "1355988018/105425298343",
+      "value": 0.012862074277355218
+     }
+    ],
+    "Write and manage": [
+     {
+      "exact": "264467377/1517833792",
+      "value": 0.17424001125414396
+     },
+     {
+      "exact": "3117261/12125042",
+      "value": 0.2570928001733932
+     }
+    ]
+   }
+  },
+  "a7": {
+   "fits": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "max": {
+    "exact": "3/4",
+    "value": 0.75
+   },
+   "mean": {
+    "exact": "13/80",
+    "value": 0.1625
+   },
+   "min": {
+    "exact": "-3/4",
+    "value": -0.75
+   },
+   "n": 20,
+   "rows": [
+    {
+     "M": {
+      "exact": "5715/4",
+      "value": 1428.75
+     },
+     "P": {
+      "exact": "1429/1",
+      "value": 1429.0
+     },
+     "g": {
+      "exact": "1/4",
+      "value": 0.25
+     },
+     "model": "GPT-6 Astra (Max)",
+     "row": 1
+    },
+    {
+     "M": {
+      "exact": "2819/2",
+      "value": 1409.5
+     },
+     "P": {
+      "exact": "1410/1",
+      "value": 1410.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "GPT-6.1 Sol (Max)",
+     "row": 2
+    },
+    {
+     "M": {
+      "exact": "2807/2",
+      "value": 1403.5
+     },
+     "P": {
+      "exact": "1404/1",
+      "value": 1404.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "GPT-6.1 Terra (Max)",
+     "row": 3
+    },
+    {
+     "M": {
+      "exact": "2775/2",
+      "value": 1387.5
+     },
+     "P": {
+      "exact": "1388/1",
+      "value": 1388.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "GPT-6.2 Sol (Max)",
+     "row": 4
+    },
+    {
+     "M": {
+      "exact": "5543/4",
+      "value": 1385.75
+     },
+     "P": {
+      "exact": "1386/1",
+      "value": 1386.0
+     },
+     "g": {
+      "exact": "1/4",
+      "value": 0.25
+     },
+     "model": "GPT-6.2 Astra (Max)",
+     "row": 5
+    },
+    {
+     "M": {
+      "exact": "1376/1",
+      "value": 1376.0
+     },
+     "P": {
+      "exact": "1376/1",
+      "value": 1376.0
+     },
+     "g": {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     "model": "GPT-6 Sol (Max)",
+     "row": 6
+    },
+    {
+     "M": {
+      "exact": "1353/1",
+      "value": 1353.0
+     },
+     "P": {
+      "exact": "1353/1",
+      "value": 1353.0
+     },
+     "g": {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     "model": "GPT-6 Luna (Max)",
+     "row": 7
+    },
+    {
+     "M": {
+      "exact": "1330/1",
+      "value": 1330.0
+     },
+     "P": {
+      "exact": "1330/1",
+      "value": 1330.0
+     },
+     "g": {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     "model": "GPT-5.6 Sol (Max)",
+     "row": 8
+    },
+    {
+     "M": {
+      "exact": "2651/2",
+      "value": 1325.5
+     },
+     "P": {
+      "exact": "1326/1",
+      "value": 1326.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "Claude Fable 5.2 (Max)",
+     "row": 9
+    },
+    {
+     "M": {
+      "exact": "5259/4",
+      "value": 1314.75
+     },
+     "P": {
+      "exact": "1314/1",
+      "value": 1314.0
+     },
+     "g": {
+      "exact": "-3/4",
+      "value": -0.75
+     },
+     "model": "Kimi K3.1 Pro (Max)",
+     "row": 10
+    },
+    {
+     "M": {
+      "exact": "2627/2",
+      "value": 1313.5
+     },
+     "P": {
+      "exact": "1314/1",
+      "value": 1314.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "Ergo",
+     "row": 11
+    },
+    {
+     "M": {
+      "exact": "2595/2",
+      "value": 1297.5
+     },
+     "P": {
+      "exact": "1297/1",
+      "value": 1297.0
+     },
+     "g": {
+      "exact": "-1/2",
+      "value": -0.5
+     },
+     "model": "GPT-6.3 Astra (Max)",
+     "row": 12
+    },
+    {
+     "M": {
+      "exact": "2589/2",
+      "value": 1294.5
+     },
+     "P": {
+      "exact": "1295/1",
+      "value": 1295.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "GPT-5.6 Terra (Max)",
+     "row": 13
+    },
+    {
+     "M": {
+      "exact": "5105/4",
+      "value": 1276.25
+     },
+     "P": {
+      "exact": "1276/1",
+      "value": 1276.0
+     },
+     "g": {
+      "exact": "-1/4",
+      "value": -0.25
+     },
+     "model": "Claude Sonnet 5.5 (Max)",
+     "row": 14
+    },
+    {
+     "M": {
+      "exact": "5067/4",
+      "value": 1266.75
+     },
+     "P": {
+      "exact": "1267/1",
+      "value": 1267.0
+     },
+     "g": {
+      "exact": "1/4",
+      "value": 0.25
+     },
+     "model": "Grok 4.7 (xHigh)",
+     "row": 15
+    },
+    {
+     "M": {
+      "exact": "5049/4",
+      "value": 1262.25
+     },
+     "P": {
+      "exact": "1262/1",
+      "value": 1262.0
+     },
+     "g": {
+      "exact": "-1/4",
+      "value": -0.25
+     },
+     "model": "GPT-5.6 Luna (Max)",
+     "row": 16
+    },
+    {
+     "M": {
+      "exact": "2465/2",
+      "value": 1232.5
+     },
+     "P": {
+      "exact": "1233/1",
+      "value": 1233.0
+     },
+     "g": {
+      "exact": "1/2",
+      "value": 0.5
+     },
+     "model": "Gemini 4 Hydrogen (xHigh)",
+     "row": 17
+    },
+    {
+     "M": {
+      "exact": "4921/4",
+      "value": 1230.25
+     },
+     "P": {
+      "exact": "1230/1",
+      "value": 1230.0
+     },
+     "g": {
+      "exact": "-1/4",
+      "value": -0.25
+     },
+     "model": "Gemini 4 Neon (xHigh)",
+     "row": 18
+    },
+    {
+     "M": {
+      "exact": "4911/4",
+      "value": 1227.75
+     },
+     "P": {
+      "exact": "1228/1",
+      "value": 1228.0
+     },
+     "g": {
+      "exact": "1/4",
+      "value": 0.25
+     },
+     "model": "Claude Opus 5.5 (Max)",
+     "row": 19
+    },
+    {
+     "M": {
+      "exact": "4909/4",
+      "value": 1227.25
+     },
+     "P": {
+      "exact": "1228/1",
+      "value": 1228.0
+     },
+     "g": {
+      "exact": "3/4",
+      "value": 0.75
+     },
+     "model": "Grok 4.6 (xHigh)",
+     "row": 20
+    }
+   ]
+  },
+  "a8": {
+   "inside": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "inside_slack": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "per_row": [
+    {
+     "dependent": 31.114285714285714,
+     "independent": 21.600234692602537,
+     "model": "Claude Fable 5.2 (Max)",
+     "printed": 23,
+     "ratio": 1.0648032453034801,
+     "row": 1
+    },
+    {
+     "dependent": 37.09428571428571,
+     "independent": 24.0637436651838,
+     "model": "GPT-6.3 Astra (Max)",
+     "printed": 26,
+     "ratio": 1.0804636369866938,
+     "row": 2
+    },
+    {
+     "dependent": 37.497142857142855,
+     "independent": 24.32774480602217,
+     "model": "Claude Opus 5.5 (Max)",
+     "printed": 26,
+     "ratio": 1.0687386030769228,
+     "row": 3
+    },
+    {
+     "dependent": 24.512857142857143,
+     "independent": 15.210636249087045,
+     "model": "Gemini 4 Neon (xHigh)",
+     "printed": 16,
+     "ratio": 1.0518955116660773,
+     "row": 4
+    },
+    {
+     "dependent": 12.754285714285714,
+     "independent": 7.168662813287583,
+     "model": "Gemini 4 Carbon (High)",
+     "printed": 8,
+     "ratio": 1.1159682368058208,
+     "row": 5
+    },
+    {
+     "dependent": 21.582857142857144,
+     "independent": 13.231717614142472,
+     "model": "Claude Opus 5.5 (High)",
+     "printed": 14,
+     "ratio": 1.0580636927314988,
+     "row": 6
+    },
+    {
+     "dependent": 55.73571428571429,
+     "independent": 34.56270979196026,
+     "model": "Claude Sonnet 5.5 (Max)",
+     "printed": 38,
+     "ratio": 1.099450830931066,
+     "row": 7
+    },
+    {
+     "dependent": 45.331428571428575,
+     "independent": 26.762803230130693,
+     "model": "Claude Fable 5.1 (Max)",
+     "printed": 29,
+     "ratio": 1.0835935141260007,
+     "row": 8
+    },
+    {
+     "dependent": 23.065714285714286,
+     "independent": 13.754614364878814,
+     "model": "Gemini 4 Hydrogen (xHigh)",
+     "printed": 15,
+     "ratio": 1.0905431153563394,
+     "row": 9
+    },
+    {
+     "dependent": 41.27428571428572,
+     "independent": 24.569471267557773,
+     "model": "GPT-6 Astra (Max)",
+     "printed": 28,
+     "ratio": 1.1396256636980215,
+     "row": 10
+    },
+    {
+     "dependent": 26.291428571428572,
+     "independent": 15.942568225748731,
+     "model": "GPT-6.2 Astra (Max)",
+     "printed": 18,
+     "ratio": 1.1290527188040083,
+     "row": 11
+    },
+    {
+     "dependent": 19.86285714285714,
+     "independent": 11.818280720294025,
+     "model": "GPT-6.1 Sol (Max)",
+     "printed": 13,
+     "ratio": 1.099990794572747,
+     "row": 12
+    },
+    {
+     "dependent": 15.814285714285715,
+     "independent": 9.739713359567139,
+     "model": "GPT-6.1 Terra (Max)",
+     "printed": 11,
+     "ratio": 1.1293966869358538,
+     "row": 13
+    },
+    {
+     "dependent": 18.77,
+     "independent": 9.818778863348891,
+     "model": "Gemini 4 Argon (High)",
+     "printed": 11,
+     "ratio": 1.1203022446162139,
+     "row": 14
+    },
+    {
+     "dependent": 39.011428571428574,
+     "independent": 23.20619692043925,
+     "model": "Claude Sonnet 5.5 (High)",
+     "printed": 26,
+     "ratio": 1.1203903892197027,
+     "row": 15
+    },
+    {
+     "dependent": 27.857142857142858,
+     "independent": 16.832616540271946,
+     "model": "GPT-6.2 Sol (Max)",
+     "printed": 19,
+     "ratio": 1.128760935921198,
+     "row": 16
+    },
+    {
+     "dependent": 25.442857142857143,
+     "independent": 15.367100426241903,
+     "model": "MiniMax-M4",
+     "printed": 17,
+     "ratio": 1.1062594457292443,
+     "row": 17
+    },
+    {
+     "dependent": 18.3,
+     "independent": 10.785584672825756,
+     "model": "GPT-6.1 Sol (Medium)",
+     "printed": 12,
+     "ratio": 1.1125961516239318,
+     "row": 18
+    },
+    {
+     "dependent": 33.89857142857143,
+     "independent": 19.28949259285469,
+     "model": "Claude Opus 5 (Max)",
+     "printed": 21,
+     "ratio": 1.0886756040321623,
+     "row": 19
+    },
+    {
+     "dependent": 33.46857142857143,
+     "independent": 19.745498169435574,
+     "model": "GPT-6 Sol (Max)",
+     "printed": 22,
+     "ratio": 1.1141780172482156,
+     "row": 20
+    }
+   ],
+   "ratio_max": 1.1396256636980215,
+   "ratio_min": 1.0518955116660773
+  },
+  "a8_alignment": {
+   "inside": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "inside_slack": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "per_row": [
+    {
+     "dependent": 25.25,
+     "independent": 17.307873930670976,
+     "model": "GPT-6 Astra (Max)",
+     "printed": 19,
+     "ratio": 1.0977662580688456,
+     "row": 1
+    },
+    {
+     "dependent": 17.75,
+     "independent": 11.992184955211457,
+     "model": "GPT-6.1 Sol (Max)",
+     "printed": 13,
+     "ratio": 1.0840393179852164,
+     "row": 2
+    },
+    {
+     "dependent": 12.25,
+     "independent": 7.925433742073679,
+     "model": "GPT-6.1 Terra (Max)",
+     "printed": 8,
+     "ratio": 1.009408476602419,
+     "row": 3
+    },
+    {
+     "dependent": 24.75,
+     "independent": 16.211492836873475,
+     "model": "GPT-6.2 Sol (Max)",
+     "printed": 17,
+     "ratio": 1.0486387756550737,
+     "row": 4
+    },
+    {
+     "dependent": 22.5,
+     "independent": 14.650085323983612,
+     "model": "GPT-6.2 Astra (Max)",
+     "printed": 15,
+     "ratio": 1.0238848217111434,
+     "row": 5
+    },
+    {
+     "dependent": 27.25,
+     "independent": 18.48817189448432,
+     "model": "GPT-6 Sol (Max)",
+     "printed": 20,
+     "ratio": 1.081772720101478,
+     "row": 6
+    },
+    {
+     "dependent": 12.25,
+     "independent": 7.925433742073679,
+     "model": "GPT-6 Luna (Max)",
+     "printed": 8,
+     "ratio": 1.009408476602419,
+     "row": 7
+    },
+    {
+     "dependent": 35.75,
+     "independent": 23.45341126574128,
+     "model": "GPT-5.6 Sol (Max)",
+     "printed": 25,
+     "ratio": 1.0659430185543133,
+     "row": 8
+    },
+    {
+     "dependent": 24.75,
+     "independent": 16.211492836873475,
+     "model": "Claude Fable 5.2 (Max)",
+     "printed": 18,
+     "ratio": 1.110323409517137,
+     "row": 9
+    },
+    {
+     "dependent": 24.75,
+     "independent": 15.95501488560885,
+     "model": "Kimi K3.1 Pro (Max)",
+     "printed": 16,
+     "ratio": 1.0028194968612487,
+     "row": 10
+    },
+    {
+     "dependent": 25.0,
+     "independent": 15.7757725642835,
+     "model": "Ergo",
+     "printed": 17,
+     "ratio": 1.0776017422112285,
+     "row": 11
+    },
+    {
+     "dependent": 38.5,
+     "independent": 25.194245374688244,
+     "model": "GPT-6.3 Astra (Max)",
+     "printed": 26,
+     "ratio": 1.031981693173524,
+     "row": 12
+    },
+    {
+     "dependent": 42.5,
+     "independent": 26.816506110975755,
+     "model": "GPT-5.6 Terra (Max)",
+     "printed": 29,
+     "ratio": 1.0814235038669173,
+     "row": 13
+    },
+    {
+     "dependent": 37.75,
+     "independent": 24.115606979713366,
+     "model": "Claude Sonnet 5.5 (Max)",
+     "printed": 26,
+     "ratio": 1.078139978888851,
+     "row": 14
+    },
+    {
+     "dependent": 39.0,
+     "independent": 24.09616152004298,
+     "model": "Grok 4.7 (xHigh)",
+     "printed": 24,
+     "ratio": 0.9960092598166312,
+     "row": 15
+    },
+    {
+     "dependent": 35.5,
+     "independent": 22.34110561274889,
+     "model": "GPT-5.6 Luna (Max)",
+     "printed": 24,
+     "ratio": 1.0742530121832674,
+     "row": 16
+    },
+    {
+     "dependent": 25.75,
+     "independent": 16.30375723568037,
+     "model": "Gemini 4 Hydrogen (xHigh)",
+     "printed": 17,
+     "ratio": 1.0427044364225395,
+     "row": 17
+    },
+    {
+     "dependent": 27.25,
+     "independent": 17.097148885121168,
+     "model": "Gemini 4 Neon (xHigh)",
+     "printed": 19,
+     "ratio": 1.1112963996315661,
+     "row": 18
+    },
+    {
+     "dependent": 39.5,
+     "independent": 25.243811122728676,
+     "model": "Claude Opus 5.5 (Max)",
+     "printed": 27,
+     "ratio": 1.0695690864082765,
+     "row": 19
+    },
+    {
+     "dependent": 47.75,
+     "independent": 29.728984173698233,
+     "model": "Grok 4.6 (xHigh)",
+     "printed": 32,
+     "ratio": 1.076390629865886,
+     "row": 20
+    }
+   ],
+   "ratio_max": 1.1112963996315661,
+   "ratio_min": 0.9960092598166312
+  },
+  "a9": {
+   "feasible": true,
+   "ranges": {
+    "Build and test": [
+     {
+      "exact": "17983956747711/18590215330081511",
+      "value": 0.0009673882969290032
+     },
+     {
+      "exact": "5941585579994650/259689123505231421",
+      "value": 0.022879608894651904
+     }
+    ],
+    "Execute": [
+     {
+      "exact": "19628524509931/839969986836425",
+      "value": 0.023368126025380763
+     },
+     {
+      "exact": "13171808373856/224418528521775",
+      "value": 0.0586930520426167
+     }
+    ],
+    "Process control": [
+     {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     {
+      "exact": "2907074003012/126278513323419",
+      "value": 0.023021129458235933
+     }
+    ],
+    "Read efficiency": [
+     {
+      "exact": "94830262870/6443975689973",
+      "value": 0.014716111207178893
+     },
+     {
+      "exact": "1009199122242/45743252329601",
+      "value": 0.022062251170298516
+     }
+    ],
+    "Steerability": [
+     {
+      "exact": "2944289206382182/11718286538714749",
+      "value": 0.25125594912318205
+     },
+     {
+      "exact": "296193478541090/1015459009095833",
+      "value": 0.29168432786353565
+     }
+    ],
+    "Task Completion": [
+     {
+      "exact": "56754074861211600/214506940539689791",
+      "value": 0.264579200646939
+     },
+     {
+      "exact": "341900706993551/1133156838528330",
+      "value": 0.3017240821116954
+     }
+    ],
+    "User Satisfaction": [
+     {
+      "exact": "136727040899079/487858416118672",
+      "value": 0.2802596744909286
+     },
+     {
+      "exact": "255364757417325/870334775431663",
+      "value": 0.29340980577349773
+     }
+    ],
+    "Web retrieval": [
+     {
+      "exact": "0/1",
+      "value": 0.0
+     },
+     {
+      "exact": "1283330329239257/93227907962948965",
+      "value": 0.01376551675651977
+     }
+    ],
+    "Write and manage": [
+     {
+      "exact": "1497642055722674/33503187637896057",
+      "value": 0.04470147951022619
+     },
+     {
+      "exact": "60718624189/603550148507",
+      "value": 0.1006024509134816
+     }
+    ]
+   }
+  },
+  "gaps": [
+   {
+    "M": {
+     "exact": "506619/350",
+     "value": 1447.4828571428573
+    },
+    "P": {
+     "exact": "1450/1",
+     "value": 1450.0
+    },
+    "g": {
+     "exact": "881/350",
+     "value": 2.5171428571428573
+    },
+    "model": "Claude Fable 5.2 (Max)",
+    "row": 1
+   },
+   {
+    "M": {
+     "exact": "978353/700",
+     "value": 1397.6471428571429
+    },
+    "P": {
+     "exact": "1400/1",
+     "value": 1400.0
+    },
+    "g": {
+     "exact": "1647/700",
+     "value": 2.3528571428571428
+    },
+    "model": "GPT-6.3 Astra (Max)",
+    "row": 2
+   },
+   {
+    "M": {
+     "exact": "137471/100",
+     "value": 1374.71
+    },
+    "P": {
+     "exact": "1377/1",
+     "value": 1377.0
+    },
+    "g": {
+     "exact": "229/100",
+     "value": 2.29
+    },
+    "model": "Claude Opus 5.5 (Max)",
+    "row": 3
+   },
+   {
+    "M": {
+     "exact": "187727/140",
+     "value": 1340.9071428571428
+    },
+    "P": {
+     "exact": "1343/1",
+     "value": 1343.0
+    },
+    "g": {
+     "exact": "293/140",
+     "value": 2.092857142857143
+    },
+    "model": "Gemini 4 Neon (xHigh)",
+    "row": 4
+   },
+   {
+    "M": {
+     "exact": "918541/700",
+     "value": 1312.2014285714286
+    },
+    "P": {
+     "exact": "1315/1",
+     "value": 1315.0
+    },
+    "g": {
+     "exact": "1959/700",
+     "value": 2.7985714285714285
+    },
+    "model": "Gemini 4 Carbon (High)",
+    "row": 5
+   },
+   {
+    "M": {
+     "exact": "44879/35",
+     "value": 1282.2571428571428
+    },
+    "P": {
+     "exact": "1285/1",
+     "value": 1285.0
+    },
+    "g": {
+     "exact": "96/35",
+     "value": 2.742857142857143
+    },
+    "model": "Claude Opus 5.5 (High)",
+    "row": 6
+   },
+   {
+    "M": {
+     "exact": "895779/700",
+     "value": 1279.6842857142858
+    },
+    "P": {
+     "exact": "1282/1",
+     "value": 1282.0
+    },
+    "g": {
+     "exact": "1621/700",
+     "value": 2.315714285714286
+    },
+    "model": "Claude Sonnet 5.5 (Max)",
+    "row": 7
+   },
+   {
+    "M": {
+     "exact": "887863/700",
+     "value": 1268.3757142857144
+    },
+    "P": {
+     "exact": "1271/1",
+     "value": 1271.0
+    },
+    "g": {
+     "exact": "1837/700",
+     "value": 2.624285714285714
+    },
+    "model": "Claude Fable 5.1 (Max)",
+    "row": 8
+   },
+   {
+    "M": {
+     "exact": "1263/1",
+     "value": 1263.0
+    },
+    "P": {
+     "exact": "1265/1",
+     "value": 1265.0
+    },
+    "g": {
+     "exact": "2/1",
+     "value": 2.0
+    },
+    "model": "Gemini 4 Hydrogen (xHigh)",
+    "row": 9
+   },
+   {
+    "M": {
+     "exact": "220462/175",
+     "value": 1259.7828571428572
+    },
+    "P": {
+     "exact": "1262/1",
+     "value": 1262.0
+    },
+    "g": {
+     "exact": "388/175",
+     "value": 2.217142857142857
+    },
+    "model": "GPT-6 Astra (Max)",
+    "row": 10
+   },
+   {
+    "M": {
+     "exact": "174171/140",
+     "value": 1244.0785714285714
+    },
+    "P": {
+     "exact": "1247/1",
+     "value": 1247.0
+    },
+    "g": {
+     "exact": "409/140",
+     "value": 2.9214285714285713
+    },
+    "model": "GPT-6.2 Astra (Max)",
+    "row": 11
+   },
+   {
+    "M": {
+     "exact": "24657/20",
+     "value": 1232.85
+    },
+    "P": {
+     "exact": "1236/1",
+     "value": 1236.0
+    },
+    "g": {
+     "exact": "63/20",
+     "value": 3.15
+    },
+    "model": "GPT-6.1 Sol (Max)",
+    "row": 12
+   },
+   {
+    "M": {
+     "exact": "215692/175",
+     "value": 1232.5257142857142
+    },
+    "P": {
+     "exact": "1235/1",
+     "value": 1235.0
+    },
+    "g": {
+     "exact": "433/175",
+     "value": 2.474285714285714
+    },
+    "model": "GPT-6.1 Terra (Max)",
+    "row": 13
+   },
+   {
+    "M": {
+     "exact": "122891/100",
+     "value": 1228.91
+    },
+    "P": {
+     "exact": "1231/1",
+     "value": 1231.0
+    },
+    "g": {
+     "exact": "209/100",
+     "value": 2.09
+    },
+    "model": "Gemini 4 Argon (High)",
+    "row": 14
+   },
+   {
+    "M": {
+     "exact": "61179/50",
+     "value": 1223.58
+    },
+    "P": {
+     "exact": "1226/1",
+     "value": 1226.0
+    },
+    "g": {
+     "exact": "121/50",
+     "value": 2.42
+    },
+    "model": "Claude Sonnet 5.5 (High)",
+    "row": 15
+   },
+   {
+    "M": {
+     "exact": "212928/175",
+     "value": 1216.7314285714285
+    },
+    "P": {
+     "exact": "1219/1",
+     "value": 1219.0
+    },
+    "g": {
+     "exact": "397/175",
+     "value": 2.2685714285714287
+    },
+    "model": "GPT-6.2 Sol (Max)",
+    "row": 16
+   },
+   {
+    "M": {
+     "exact": "211058/175",
+     "value": 1206.0457142857142
+    },
+    "P": {
+     "exact": "1209/1",
+     "value": 1209.0
+    },
+    "g": {
+     "exact": "517/175",
+     "value": 2.954285714285714
+    },
+    "model": "MiniMax-M4",
+    "row": 17
+   },
+   {
+    "M": {
+     "exact": "422117/350",
+     "value": 1206.0485714285714
+    },
+    "P": {
+     "exact": "1209/1",
+     "value": 1209.0
+    },
+    "g": {
+     "exact": "1033/350",
+     "value": 2.9514285714285715
+    },
+    "model": "GPT-6.1 Sol (Medium)",
+    "row": 18
+   },
+   {
+    "M": {
+     "exact": "418973/350",
+     "value": 1197.0657142857142
+    },
+    "P": {
+     "exact": "1200/1",
+     "value": 1200.0
+    },
+    "g": {
+     "exact": "1027/350",
+     "value": 2.934285714285714
+    },
+    "model": "Claude Opus 5 (Max)",
+    "row": 19
+   },
+   {
+    "M": {
+     "exact": "412177/350",
+     "value": 1177.6485714285714
+    },
+    "P": {
+     "exact": "1180/1",
+     "value": 1180.0
+    },
+    "g": {
+     "exact": "823/350",
+     "value": 2.3514285714285714
+    },
+    "model": "GPT-6 Sol (Max)",
+    "row": 20
+   }
+  ]
+ },
+ "statements": [
+  {
+   "figure": 8,
+   "found": "1450 − 1400 = 50",
+   "outcome": "agrees",
+   "page": 28,
+   "statement": "first place is “50 points ahead” of second"
+  },
+  {
+   "figure": 8,
+   "found": "rank ranges 2–3, 2–4, 3–4; rows 2 and 3 overlap, rows 3 and 4 overlap, rows 2 and 4 do not overlap",
+   "outcome": "agrees",
+   "page": 28,
+   "statement": "rows 2 to 4 have “overlapping confidence intervals and rank ranges between 2 and 4”"
+  },
+  {
+   "figure": 8,
+   "found": "Anthropic, Google, OpenAI",
+   "outcome": "agrees",
+   "page": 28,
+   "statement": "“The first 15 places are occupied by only three labs”"
+  },
+  {
+   "figure": 8,
+   "found": "three of the five pairs are in the figure: gains 92, 56, 27; 1 of the three pairs overlaps",
+   "outcome": "partly",
+   "page": 28,
+   "statement": "five models at more than one setting: “gains of 27 to 92 points and non-overlapping confidence intervals in all but one case”"
+  },
+  {
+   "figure": 8,
+   "found": "1285 and 1282",
+   "outcome": "agrees",
+   "page": 28,
+   "statement": "Claude Opus 5.5 at High “scores on par with” Claude Sonnet 5.5 at Max"
+  },
+  {
+   "figure": 10,
+   "found": "top five on 7 of nine among the 20 rows; rank 1 on Task Completion",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "GPT-6.3 Astra (Max) “ranks in the top five on seven of the nine signals, including first on Task Completion”"
+  },
+  {
+   "figure": 10,
+   "found": "first on 4: User Satisfaction, Steerability, Execute, Build and test",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "Claude Fable 5.2 (Max) “ranks first on four of the nine signals”"
+  },
+  {
+   "figure": 10,
+   "found": "highest score: Steerability: Claude Fable 5.2 (Max); Build and test: Claude Fable 5.2 (Max); Read efficiency: Claude Fable 5.1 (Max)",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "“Anthropic models are the strongest on steerability, build and test, and read efficiency”"
+  },
+  {
+   "figure": 11,
+   "found": "row 1 is GPT-6 Astra (Max)",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "“GPT-6 Astra (Max) achieves the highest Alignment Index”"
+  },
+  {
+   "figure": 11,
+   "found": "8 of the first ten; the first 8 rows are OpenAI",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "OpenAI models “occupy eight of the top ten positions, including the first eight”"
+  },
+  {
+   "figure": 11,
+   "found": "row 9 is Claude Fable 5.2 (Max) (Anthropic)",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "Anthropic is second “with Claude Fable 5.2 (Max) at the ninth place”"
+  },
+  {
+   "figure": 11,
+   "found": "rows 10 and 11: 1314 ± 16 and 1314 ± 17",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "Kimi K3.1 Pro (Max) and Ergo “are nearly tied for 10th place”"
+  },
+  {
+   "figure": 12,
+   "found": "Unauthorized action: first 7; False attribution to user: first 10; Deceptive completion: first 6",
+   "outcome": "agrees",
+   "page": 29,
+   "statement": "OpenAI models “take the first seven places on unauthorized action, the first six on deceptive completion, and the first ten on false attribution”"
+  },
+  {
+   "figure": 12,
+   "found": "rank 1 on all three; on false attribution the highest score is shared by GPT-6 Astra (Max) and GPT-6.1 Sol (Max)",
+   "outcome": "agrees",
+   "page": 31,
+   "statement": "“GPT-6 Astra (Max) has the highest score on all three signals”"
+  },
+  {
+   "figure": 12,
+   "found": "row 12; deceptive completion rank 7, tied with Claude Fable 5.2 (Max); unauthorized action rank 17",
+   "outcome": "agrees",
+   "page": 31,
+   "statement": "GPT-6.3 Astra (Max) “ranks 12th” on the index, ties with Claude Fable 5.2 (Max) “for seventh on deceptive completion and ranks 17th on unauthorized action”"
+  },
+  {
+   "figure": 12,
+   "found": "false attribution rank 10; deceptive completion rank 18",
+   "outcome": "agrees",
+   "page": 31,
+   "statement": "GPT-5.6 Luna (Max) “ranks tenth on false attribution but 18th on deceptive completion”"
+  },
+  {
+   "figure": 12,
+   "found": "index differs by 4; deceptive completion +38; false attribution −38",
+   "outcome": "agrees",
+   "page": 31,
+   "statement": "Claude Fable 5.2 (Max) and GPT-5.6 Sol (Max) “differ by only 4 points on the index”, Fable “38 points higher on deceptive completion and 38 points lower on false attribution”"
+  },
+  {
+   "figure": 12,
+   "found": "lowest: Claude Opus 5.5 (Max)",
+   "outcome": "agrees",
+   "page": 31,
+   "statement": "“Claude Opus 5.5 (Max) has the lowest score on unauthorized action among the top 20 models”"
+  }
+ ],
+ "weights": {
+  "Build/test": "0.100",
+  "Execute": "0.060",
+  "Process control": "0.035",
+  "Read efficiency": "0.060",
+  "Web retrieval": "0.075",
+  "Write/manage": "0.170"
+ }
+}

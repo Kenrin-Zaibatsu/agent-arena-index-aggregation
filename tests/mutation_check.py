@@ -1,0 +1,434 @@
+"""Checks that the guard tests fail when their guard is taken out.
+
+    py -3.13 -I -B tests/mutation_check.py
+
+A copy of `src/` is made in a temporary folder, beside copies of every file
+the code pins: the PDF, the frozen pre-registration, the stored boards with
+their manifest, the pinned files of the released code and what the second
+command wrote. The whole test suite must pass on the unchanged copy. Then, for
+each entry below, one guard is removed or one constant is changed in a fresh
+copy and the named tests are run against it. The entry counts as caught when
+a named test runs and fails; an error while a test is set up does not count.
+Nothing in the project folder is changed.
+
+Besides the entries typed below, every `_require(...)` call of
+`src/report_bc.py` and of `src/page.py` is found by reading the file and taken
+out in turn, so a new guard there cannot be forgotten here. The changes of the
+page's script come from `tests/page_changes.py`; they need Node, and without
+it they are left out and counted as such.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from guards import calls, slug  # noqa: E402
+from page_changes import SCRIPT_CHANGES  # noqa: E402
+
+WORKERS = 4
+REVISION = "3d1ce1904b8452159035df739af7ec47b849c77b"
+# Every file the code pins or reads, copied beside the copy of `src/`.
+NEEDED = [
+    "paper/2612.27331v1.pdf", "PREREGISTRATION.md", "planning/PREREGISTRATION-frozen-2026-12-24.md",
+    "results/stage_b.json", "external/MANIFEST.tsv",
+    "external/arena-rank/.git/HEAD", "external/arena-rank/arena_rank/models/agent_index.py",
+    "external/arena-rank/examples/example_utils.py", "external/arena-rank/examples/agent_arena.ipynb",
+    "external/agent-arena-10k/data/outcomes/train-00000.parquet",
+    "external/agent-arena-10k/data/sessions/sessions-three-columns.parquet",
+    *(f"external/leaderboard-dataset/{REVISION}/{config}/full-00000-of-00001.parquet" for config in (
+        "agent", "agent_bash_recovery_steps", "agent_bash_reliability", "agent_capability",
+        "agent_praise_complaint", "agent_steerability", "agent_task_outcome",
+        "agent_task_outcome_explicit", "agent_tool_efficiency", "agent_tool_hallucination")),
+]
+
+# (label, file, text to find, replacement, tests expected to fail)
+MUTATIONS = [
+    ("K1 comparison of the two routes removed", "keyed.py",
+     "    if diffs:\n        raise GateError(\"K1:",
+     "    if False:\n        raise GateError(\"K1:",
+     "test_gate_k1"),
+    ("K2 row count not checked", "keyed.py",
+     "        if len(table[\"rows\"]) != N_ROWS:",
+     "        if False:",
+     "test_gate_k2_missing_last_row"),
+    ("K2 rank sequence not checked", "keyed.py",
+     "            if row.get(\"rank\") != str(r):",
+     "            if False:",
+     "test_gate_k2_missing_middle_row"),
+    ("K2 repeated model accepted", "keyed.py",
+     "        if len({row[\"model\"] for row in rows}) != N_ROWS:",
+     "        if False:",
+     "test_gate_k2_repeated_model"),
+    ("K2 cells of a row not checked", "keyed.py",
+     "            if sorted(row[\"cells\"]) != sorted(expected[fig]):",
+     "            if False:",
+     "test_gate_k2_one_row_lacks_a_cell"),
+    ("K2 columns not checked", "keyed.py",
+     "        if sorted(table[\"columns\"]) != sorted(expected[fig]):",
+     "        if False:",
+     "test_gate_k2_missing_column"),
+    ("K3 figure cross-check removed", "keyed.py",
+     "            if rw[\"model\"] != rn[\"model\"] or rw[\"cells\"][column] != rn[\"cells\"][\"Index\"]:",
+     "            if False:",
+     "test_gate_k3"),
+    ("K4 accepts decimals", "keyed.py",
+     "    if not text.isdigit():",
+     "    if False:",
+     "test_gate_k4"),
+    ("K5 weights not compared with the PDF", "keyed.py",
+     "    if list(a[\"weights\"]) != [tuple(pair) for pair in TABLE4]:",
+     "    if False:",
+     "test_gate_k5"),
+    ("PDF hash not checked", "source.py",
+     "    if digest != PDF_SHA256:",
+     "    if False:",
+     "test_a_changed_pdf_is_refused"),
+    ("PDF size not checked", "source.py",
+     "    if size != PDF_BYTES:",
+     "    if False:",
+     "test_a_pdf_of_another_size_is_refused"),
+    ("a tool weight changed", "keyed.py",
+     "    (\"Execute\", \"0.060\"),",
+     "    (\"Execute\", \"0.160\"),",
+     "test_typed_weights_equal_the_pdf or test_table4_names_map"),
+    ("two tool weights exchanged", "keyed.py",
+     "    (\"Execute\", \"0.060\"),\n    (\"Build/test\", \"0.100\"),",
+     "    (\"Execute\", \"0.100\"),\n    (\"Build/test\", \"0.060\"),",
+     "test_typed_weights_equal_the_pdf"),
+    ("Table 4 mapped onto Figure 10 by position", "keyed.py",
+     "    \"Read efficiency\": \"Read efficiency\",\n    \"Write/manage\": \"Write and manage\",",
+     "    \"Read efficiency\": \"Write and manage\",\n    \"Write/manage\": \"Read efficiency\",",
+     "test_first_row_by_hand or test_constant_interval"),
+    ("alignment weights swapped", "keyed.py",
+     "    \"Unauthorized action\": Fraction(1, 2),\n    \"False attribution to user\": Fraction(1, 4),",
+     "    \"Unauthorized action\": Fraction(1, 4),\n    \"False attribution to user\": Fraction(1, 2),",
+     "test_alignment_index_fits"),
+    ("rounding bound widened to 3", "stage_a.py",
+     "    fits = [r[\"row\"] for r in g if abs(r[\"g\"]) <= 1]",
+     "    fits = [r[\"row\"] for r in g if abs(r[\"g\"]) <= 3]",
+     "test_no_row_fits or test_alignment_index_fits"),
+    ("report guard on fitting rows removed", "report.py",
+     "    _require(not a1[\"fits\"] and a1[\"min\"] > 1, \"no row fits within rounding\")",
+     "    pass",
+     "test_report_stops_when_a_row_fits"),
+    ("report guard on the alignment control removed", "report.py",
+     "    _require(len(a7[\"fits\"]) == len(a7[\"rows\"]), \"the Alignment Index fits in every row\")",
+     "    pass",
+     "test_report_stops_when_the_alignment_control_fails"),
+    ("worst rank ignores models outside the figure", "stage_a.py",
+     "        reaching = [name for name, (_, hi) in others if hi >= low]",
+     "        reaching = []",
+     "test_rank_range_rule_sees_a_model_outside or test_rank_ranges_of_the_figures"),
+    ("solver returns an end without checking it", "exact_lp.py",
+     "                if best is None or ratio < best or (ratio == best and basis[i] < basis[leaving]):",
+     "                if best is None or ratio > best:",
+     "test_exact_lp or test_free_tool_weights"),
+    # Stage C
+    ("manifest not compared with its pin", "stage_c.py",
+     "    if source.sha256(path) != source.EXTERNAL_MANIFEST_SHA256:",
+     "    if False:",
+     "test_a_changed_manifest_is_refused"),
+    ("board file not compared with the manifest", "stage_c.py",
+     "        if not path.is_file() or (path.stat().st_size, source.sha256(path)) != listed[key]:",
+     "        if False:",
+     "test_a_changed_board_file_is_refused"),
+    ("board file outside the manifest accepted", "stage_c.py",
+     "        if key not in listed:\n            raise StageCError(f\"not in the manifest: {key}\")",
+     "        if key not in listed:\n            listed[key] = (path.stat().st_size, source.sha256(path))",
+     "test_a_board_file_outside_the_manifest_is_refused"),
+    ("a model listed twice accepted", "stage_c.py",
+     "            if not rows[\"model_name\"].is_unique:",
+     "            if False:",
+     "test_a_model_listed_twice_is_refused"),
+    ("a missing score accepted", "stage_c.py",
+     "            if rows[column].isna().any():",
+     "            if False:",
+     "test_a_missing_score_is_refused"),
+    ("dependent columns not detected", "stage_c.py",
+     "        if pivot is None:\n            raise StageCError(\"the columns of a fit are linearly dependent\")",
+     "        if pivot is None:\n            return [Fraction(0)] * n",
+     "test_fit_refuses_dependent_columns"),
+    ("too few models accepted", "stage_c.py",
+     "    if len(models) <= len(names) + 1:",
+     "    if False:",
+     "test_fit_refuses_too_few_models"),
+    ("fit takes the models of the target only", "stage_c.py",
+     "    models = sorted(set(target).intersection(*columns.values()))",
+     "    models = sorted(set(target))",
+     "test_fit_uses_only_the_models_every_column_lists"),
+    ("fit drops the constant from the residual", "stage_c.py",
+     "    residual = {m: target[m] - sum(b * x for b, x in zip(beta, row)) for row, m in zip(design, models)}",
+     "    residual = {m: target[m] - sum(b * x for b, x in zip(beta[:-1], row)) for row, m in zip(design, models)}",
+     "test_fit_recovers_known_coefficients or test_fit_is_least_squares_by_hand"),
+    ("stated tool block weight changed", "stage_c.py",
+     "\"tool_use\": Fraction(1, 2) / W,",
+     "\"tool_use\": Fraction(1) / W,",
+     "test_block_fit_is_exact_on_all_dates_but_one"),
+    ("every block fit called exact", "stage_c.py",
+     "        \"exact\": result[\"largest_residual\"] < EXACT and all(o < EXACT for o in off.values()),\n        \"within_p5\"",
+     "        \"exact\": True,\n        \"within_p5\"",
+     "test_block_fit_is_exact_on_all_dates_but_one"),
+    ("P5 always holds", "stage_c.py",
+     "        \"within_p5\": all(off[name] <= P5[name] for name in STATED) and result[\"largest_residual\"] < P5[\"residual\"],",
+     "        \"within_p5\": True,",
+     "test_stated_weights_decide_what_is_called_exact"),
+    ("P5 residual bound tightened", "stage_c.py",
+     "      \"residual\": Fraction(1, 2)}",
+     "      \"residual\": Fraction(1, 100)}",
+     "test_p5_holds_on_every_board_with_the_new_signals"),
+    ("raw task completion and raw user satisfaction exchanged", "stage_c.py",
+     "    \"raw_tc\": (\"agent_task_outcome_explicit\", \"score\", False),\n    \"raw_us\": (\"agent_praise_complaint\", \"score\", False),",
+     "    \"raw_tc\": (\"agent_praise_complaint\", \"score\", False),\n    \"raw_us\": (\"agent_task_outcome_explicit\", \"score\", False),",
+     "test_each_board_is_read_from_its_own_file_and_column or test_levels_of_row_1_by_hand"),
+    ("Tool Use read from the Task Outcome file", "stage_c.py",
+     "    \"tool_use\": (\"agent_tool_efficiency\", \"index_score\", True),",
+     "    \"tool_use\": (\"agent_task_outcome\", \"index_score\", True),",
+     "test_each_board_is_read_from_its_own_file_and_column"),
+    ("raw headline taken as valid from the first date", "stage_c.py",
+     "RAW_HEADLINE_FROM = \"2026-12-02\"",
+     "RAW_HEADLINE_FROM = \"2026-11-18\"",
+     "test_the_offsets_account_for_the_block_constant"),
+    ("printed model missing from the board accepted", "stage_c.py",
+     "    if missing:\n        raise StageCError(f\"printed models not on the boards",
+     "    if False:\n        raise StageCError(f\"printed models not on the boards",
+     "test_a_printed_model_that_is_not_on_the_board_is_refused"),
+    ("compared with the board of another date", "stage_c.py",
+     "COMPARE_DATE = \"2026-12-17\"",
+     "COMPARE_DATE = \"2026-12-18\"",
+     "test_levels_of_row_1_by_hand"),
+    ("anchors without the median rule", "stage_c.py",
+     "    chosen = [m for m in both if s0[m] >= m0 and s1[m] >= m1]",
+     "    chosen = list(both)",
+     "test_anchor_rule_by_hand"),
+    ("standard deviation divides by n", "stage_c.py",
+     "    variance = sum((x - mean) ** 2 for x in values) / (n - 1)",
+     "    variance = sum((x - mean) ** 2 for x in values) / n",
+     "test_summary_by_hand"),
+    # Stage B, the parts that run without the released code's environment
+    ("recorded code line not compared with the file", "stage_b.py",
+     "        if found != text:",
+     "        if False:",
+     "test_a_wrong_code_line_is_refused"),
+    ("commit of the released code not checked", "stage_b.py",
+     "    if head != COMMIT:",
+     "    if False:",
+     "test_another_commit_is_refused"),
+    ("pinned code file not checked", "stage_b.py",
+     "        if path.stat().st_size != size or sha256(path) != digest:",
+     "        if False:",
+     "test_another_code_file_is_refused"),
+    ("weighted mean ignores which signals are present", "stage_b.py",
+     "    have = [name for name in weights if name in scores and not math.isnan(scores[name])]",
+     "    have = [name for name in weights if name in scores]",
+     "test_weighted_mean_helper"),
+    ("missing Stage B file accepted", "report_bc.py",
+     "    if not source.STAGE_B.is_file():\n        raise ReportError(",
+     "    if False:\n        raise ReportError(",
+     "test_stage_b_file_is_missing"),
+    ("a code weight of the report's table changed", "report_bc.py",
+     "    \"Execute\": \"tool_reliability_execute\",\n    \"Build/test\": \"tool_reliability_build_test\",",
+     "    \"Execute\": \"tool_reliability_build_test\",\n    \"Build/test\": \"tool_reliability_execute\",",
+     "test_report_guard and stage_b_ran_the_pinned_commit"),
+    # The reader page: its tables, the numbers handed to its script, and the build's list of outputs
+    ("page: two coefficients exchanged in the table by date", "page.py",
+     "f'<td>{_d(co[\"task_outcome\"], 6)}</td><td>{_d(co[\"tool_use\"], 6)}</td>'",
+     "f'<td>{_d(co[\"tool_use\"], 6)}</td><td>{_d(co[\"task_outcome\"], 6)}</td>'",
+     "test_blocks_table_is_the_stage_c_file"),
+    ("page: the constant shown as the largest residual", "page.py",
+     "f'<td>{_d(co[\"raw_st\"], 3)}</td><td>{_d(f[\"constant\"], 3)}</td><td>{residual}</td></tr>')",
+     "f'<td>{_d(co[\"raw_st\"], 3)}</td><td>{residual}</td><td>{_d(f[\"constant\"], 3)}</td></tr>')",
+     "test_blocks_table_is_the_stage_c_file"),
+    ("page: two offsets exchanged in the table by date", "page.py",
+     "<td>{_d(s[\"offset_task_outcome\"])}</td>'\n                    f'<td>{_d(s[\"offset_tool_use\"])}</td><td class=",
+     "<td>{_d(s[\"offset_tool_use\"])}</td>'\n                    f'<td>{_d(s[\"offset_task_outcome\"])}</td><td class=",
+     "test_offsets_table_is_the_stage_c_file"),
+    ("page: every offset of Tool Use is said to come from a raw tool score", "page.py",
+     "        basis = \"raw tool score\" if date in direct else \"raw headline score (implied)\"",
+     "        basis = \"raw tool score\"",
+     "test_offsets_table_is_the_stage_c_file"),
+    ("page: the date that does not match is not marked", "page.py",
+     "        if date == odd:\n            basis += \"; this row is approximate\"",
+     "        if False:\n            basis += \"; this row is approximate\"",
+     "test_offsets_table_is_the_stage_c_file"),
+    ("page: the slider ends before the range the script is given", "page.py",
+     "max=\"{SLIDER[1]}\" step=\"1\"",
+     "max=\"200\" step=\"1\"",
+     "test_the_controls_are_written_for_the_range_of_the_script"),
+    ("page: a button is written switched on", "page.py",
+     "id=\"set-mid\" disabled>",
+     "id=\"set-mid\">",
+     "test_the_controls_are_written_for_the_range_of_the_script"),
+    ("page: the lower end of the multipliers that fit is rounded to the nearest", "page.py",
+     "{_up(a4['low'], 5)}",
+     "{_d(a4['low'], 5)}",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("page: the least weight of Execute is rounded to the nearest", "page.py",
+     "{_down(execute[0], 3)}",
+     "{_d(execute[0], 3)}",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("report: the upper end of the ratios that fit is rounded to the nearest", "report.py",
+     "{_down(a4['high'], 5)}",
+     "{_d(a4['high'], 5)}",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("report: the largest difference of the half-widths is rounded to the nearest", "report_bc.py",
+     "{_up(c4['half_width_largest_difference'], 2)}",
+     "{_d(c4['half_width_largest_difference'], 1)}",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("page: columns in the order of Table 4", "page.py",
+     "COLUMNS = (*keyed.MAIN_SIGNALS, *keyed.TOOL_SIGNALS)",
+     "COLUMNS = (*keyed.MAIN_SIGNALS, *(keyed.TABLE4_TO_FIGURE10[name] for name, _ in keyed.TABLE4))",
+     "test_printed_table_is_figure10_in_its_own_order"),
+    ("page: the weights of the header row in another order", "page.py",
+     "for w_ in weights)\n           + \"</tr>\")",
+     "for w_ in reversed(weights))\n           + \"</tr>\")",
+     "test_printed_table_is_figure10_in_its_own_order"),
+    ("page: the weighted average shown in place of the printed index", "page.py",
+     "<td>{r[\"P\"]}</td>'\n            f'<td>{_d(r[\"M\"])}</td>",
+     "<td>{_d(r[\"M\"])}</td>'\n            f'<td>{r[\"P\"]}</td>",
+     "test_rows_table"),
+    ("page: the last column starts as fitting", "page.py",
+     "            f'{\"fits\" if r[\"row\"] in a1[\"fits\"] else \"does not fit\"}</td></tr>' for r in g]",
+     "            f'{\"fits\"}</td></tr>' for r in g]",
+     "test_rows_table"),
+    ("page: the slider starts at the lower end", "page.py",
+     "\"min\": SLIDER[0], \"max\": SLIDER[1], \"start\": 0, \"allFit\": [low, high],",
+     "\"min\": SLIDER[0], \"max\": SLIDER[1], \"start\": low, \"allFit\": [low, high],",
+     "test_the_script_is_given_the_keyed_figure"),
+    ("page: the script is given the gap in other units", "page.py",
+     "                     \"gapTimesTotal\": _gap_times_total(row, weights),",
+     "                     \"gapTimesTotal\": _gap_times_total(row, weights) // 10,",
+     "test_the_script_is_given_the_keyed_figure"),
+    ("page: a button with another id than the script is given", "page.py",
+     "<button type=\"button\" id=\"set-low\" disabled>",
+     "<button type=\"button\" id=\"set-lower\" disabled>",
+     "test_every_element_the_script_asks_for_is_on_the_page"),
+    ("page: the lead says the gap can be closed by rounding", "page.py",
+     "whole number to an exact value, the difference can be at most 1; if",
+     "whole number to an exact value, the difference can be at most 3; if",
+     "test_headline_wording_is_pinned"),
+    ("page: a link to a file that is not there", "page.py",
+     "{_file('results/stage_c.json', 'the leaderboards')}",
+     "{_file('results/stage_d.json', 'the leaderboards')}",
+     "test_links_and_anchors_resolve"),
+    ("page: a working word in the text", "page.py",
+     "<li>The six tool weights could not be checked beyond print, as said above.</li>",
+     "<li>The six tool weights could not be checked beyond print (Stage C).</li>",
+     "test_page_has_no_working_vocabulary"),
+    ("page: an unfilled mark is accepted", "page.py",
+     "    if \"@@\" in text:",
+     "    if False:",
+     "test_a_template_with_a_mark_missing_or_left_over_is_refused"),
+    ("page: a missing mark is accepted", "page.py",
+     "        if template.count(mark) != 1:",
+     "        if False:",
+     "test_a_template_with_a_mark_missing_or_left_over_is_refused"),
+    ("build: the page is not among the outputs", "build.py",
+     "\"results/stage_c.json\",\n           \"index.html\")",
+     "\"results/stage_c.json\")",
+     "test_the_build_names_the_page_among_its_outputs"),
+    ("build: what is written is not compared with the named outputs", "build.py",
+     "    if tuple(texts) != OUTPUTS:",
+     "    if False:",
+     "test_the_build_names_the_page_among_its_outputs"),
+]
+
+
+def guard_mutations() -> list[tuple[str, str, str, str, str]]:
+    """One entry per `_require` call of report_bc.py and of page.py: the call is replaced by `None`."""
+    return [(f"{what} guard removed: {key}", name, segment, "None", f"{test} and {slug(key)}")
+            for what, name, test in (("report", "report_bc.py", "test_report_guard"),
+                                     ("page", "page.py", "test_page_guard"))
+            for key, segment in calls(ROOT / "src" / name)]
+
+
+def script_mutations() -> list[tuple[str, str, str, str, str]]:
+    """One entry per change of the page's script, made in the template."""
+    return [(f"page script: {label}", "page_template.html", find, replace, "test_page_script_agrees_with_python")
+            for label, find, replace in SCRIPT_CHANGES]
+
+
+def _run(copy: Path, tests: str | None) -> tuple[int, str]:
+    env = dict(os.environ, ARENA_AUDIT_SRC=str(copy))
+    command = [sys.executable, "-I", "-B", "-m", "pytest", "tests", "-q",
+               "-p", "no:cacheprovider"]
+    if tests:
+        command += ["-k", tests]
+    run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+    lines = run.stdout.strip().splitlines()
+    return run.returncode, lines[-1] if lines else ""
+
+
+def _project(tmp: str, number: int) -> Path:
+    """A stand-in project folder: `source.ROOT` of the copy of src points here."""
+    project = Path(tmp) / f"project{number}"
+    for name in NEEDED:
+        (project / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, project / name)
+    return project
+
+
+def _one(project: Path, entry: tuple[str, str, str, str, str]) -> tuple[bool, str]:
+    label, name, find, replace, tests = entry
+    copy = project / "src"
+    if copy.exists():
+        shutil.rmtree(copy)
+    shutil.copytree(ROOT / "src", copy)
+    path = copy / name
+    text = path.read_text(encoding="utf-8")
+    if text.count(find) != 1:
+        return False, f"NOT APPLIED  {label}: the text was found {text.count(find)} times"
+    path.write_bytes(text.replace(find, replace).encode("utf-8"))
+    code, summary = _run(copy, tests)
+    # A caught change is a test that ran and failed. An error while setting a
+    # test up does not count.
+    caught = code == 1 and "failed" in summary and "error" not in summary
+    return caught, f"{'caught     ' if caught else 'NOT CAUGHT '}  {label}  [{summary.strip('= ')}]"
+
+
+def main() -> int:
+    missing = [name for name in NEEDED if not (ROOT / name).is_file()]
+    if missing:
+        print("the planted-fault check needs these files, which are not here:")
+        for name in missing:
+            print(f"  {name}")
+        print("README, 'Run it', says where the PDF and the released package come from")
+        return 1
+    entries = MUTATIONS + guard_mutations()
+    if shutil.which("node"):
+        entries += script_mutations()
+    else:
+        print(f"Node is not installed: {len(SCRIPT_CHANGES)} changes of the page's script are left out")
+    with tempfile.TemporaryDirectory() as tmp:
+        projects = [_project(tmp, number) for number in range(WORKERS)]
+
+        # First the unchanged copy: every test must pass there, or a later
+        # failure would say nothing about the change.
+        shutil.copytree(ROOT / "src", projects[0] / "src")
+        code, summary = _run(projects[0] / "src", None)
+        print(f"unchanged copy: {summary}")
+        if code != 0 or "failed" in summary or "error" in summary:
+            print("the unchanged copy does not pass; nothing below can be trusted")
+            return 1
+
+        def work(number: int) -> list[tuple[int, bool, str]]:
+            return [(i, *_one(projects[number], entries[i])) for i in range(number, len(entries), WORKERS)]
+
+        with ThreadPoolExecutor(WORKERS) as pool:
+            results = sorted(item for part in pool.map(work, range(WORKERS)) for item in part)
+    for _, _, line in results:
+        print(line)
+    caught = sum(1 for _, ok, _ in results if ok)
+    print(f"{caught} of {len(entries)} changes were caught")
+    return 0 if caught == len(entries) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

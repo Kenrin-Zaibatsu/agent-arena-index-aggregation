@@ -73,7 +73,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "tables of §9 by board date. Before release the three texts were "
       "read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of "
       "another family and the one that first raised the question; its findings were used "
-      "to correct them.")
+      "to correct them. GPT-6.3 Astra is the model in row 2 of Figure 10.")
     w("")
     w("## 1. What was tested")
     w("")
@@ -499,6 +499,10 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"{pin['bytes']:,} bytes, SHA-256 `{pin['sha256']}`. The run of the released program "
       f"stops if the file differs, and the build stops if the saved result of that run "
       f"names another hash.")
+    w("")
+    w("The paper is under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). What "
+      "this repository holds of the paper, of the team's two datasets and of the released "
+      "program, and under which terms, is listed in `THIRD_PARTY_NOTICES.md`.")
     w("")
     w("*This file is written by `src/build.py`. To change it, edit `src/report.py` or "
       "`src/report_bc.py`.*")

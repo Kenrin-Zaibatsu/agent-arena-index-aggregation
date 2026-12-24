@@ -92,6 +92,8 @@ def test_keyed_shape(data):
     assert len(data["figure10"][0]["cells"]) == 10
     assert len(data["figure12"][0]["cells"]) == 4
     assert data["figure10"][0]["model"] == "Claude Fable 5.2 (Max)"
+    # The outside reader's model is in the same table; the write-ups say so.
+    assert data["figure10"][1]["model"] == "GPT-6.3 Astra (Max)"
     assert data["figure10"][0]["cells"]["Read efficiency"] == (1723, 9)
     assert data["figure10"][19]["cells"]["Read efficiency"] == (883, 35)
     assert data["figure12"][0]["cells"]["Deceptive completion"] == (1824, 16)

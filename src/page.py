@@ -31,8 +31,7 @@ TEMPLATE = Path(__file__).with_name("page_template.html")
 
 # Links to the project's own files. Empty: beside the page. On a site that
 # serves `.md` and `.json` as downloads, put the address of a file viewer here.
-# It is the file view of the repository the page is published from; the name
-# of that repository is also in `publication/make_public.py`.
+# It is the file view of the repository the page is published from.
 LINK_BASE = "https://github.com/Kenrin-Zaibatsu/agent-arena-index-aggregation/blob/main/"
 
 TITLE = "Is the printed Agent Arena Index the weighted average of the scores printed beside it?"
@@ -54,7 +53,9 @@ OFFSETS = (("offset_index", "the index"), ("offset_task_outcome", "Task Outcome"
 # Who read the page before release. Filled in after the review, never before.
 READER_NOTE = (" Before release, this page, the README and the full report were read against the PDF and the "
                "stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised "
-               "the question. Its findings were used to correct the text.")
+               "the question. Its findings were used to correct the text. GPT-6.3 Astra is the model in row 2 "
+               "of Figure 10.")
+LICENCE = "https://creativecommons.org/licenses/by/4.0/"   # the paper's licence
 
 
 def _e(text) -> str:
@@ -347,8 +348,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     _require(not c["print_date_on_file"] and stage_c.PRINT_DATE not in dates,
              "the stored dataset lists no board of the paper's date")
     files = len(c["files"])
-    w(f'<p>The team publishes its leaderboards as a <a href="{DATASET}">dataset</a>. {files} of its files were '
-      f"stored here on {c['commit_history']['read_on']}, at revision <code>{c['revision'][:7]}</code>: the full "
+    w(f'<p>The team publishes its leaderboards as a <a href="{DATASET}">dataset</a>. {files} of its files are '
+      f"read here, as stored on {c['commit_history']['read_on']} at revision <code>{c['revision'][:7]}</code>: the full "
       f"history of each of the {files} boards whose name begins with “agent”. This section is about those "
       f"{files} files, and for the index and its two groups about the category “overall”. A board, below, is "
       f"the leaderboard published on one date. The files list {len(dates)} publish dates for the index, from "
@@ -528,7 +529,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     w("</ul>")
     w("<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit and this page: Claude Fable 5.2 in Claude "
       "Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. The numbers "
-      "of Figure 10 are the paper's, which is under CC BY 4.0.</p></footer>")
+      f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
+      f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
+      "</p></footer>")
     return out
 
 

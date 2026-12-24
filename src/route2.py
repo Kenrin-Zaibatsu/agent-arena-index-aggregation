@@ -1,4 +1,4 @@
-"""Route 2: read the four figures with pypdf, by reading order.
+"""Route 2: read the five figures with pypdf, by reading order.
 
 pypdf returns the text of a page line by line in the order of the file. A
 column of a figure is a header followed by twenty lines "value ± half-width".

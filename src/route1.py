@@ -1,4 +1,4 @@
-"""Route 1: read the four figures with PyMuPDF, by position on the page.
+"""Route 1: read the five figures with PyMuPDF, by position on the page.
 
 Every "value ± half-width" cell is found from its "±" sign. Rows come from the
 vertical position of the signs, columns from their horizontal position, and

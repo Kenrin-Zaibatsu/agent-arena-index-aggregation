@@ -20,7 +20,7 @@ report.
 ## The paper
 
 Arena Team, “Agent Arena: Large-Scale Randomized Controlled Trials for AI
-Evaluation”, arXiv:2612.27331v1, 16 December 2026, 32 pages.
+Evaluation”, arXiv:2612.27331v1, submitted on 16 December 2026, 32 pages.
 <https://arxiv.org/abs/2612.27331v1>
 
 ## The question
@@ -149,33 +149,39 @@ seen before rounding, so the difference is described here and not explained.
 - Before release, the reader page, this file and the full report were read
   against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of
   another family, which had also first raised the question on 2026-12-18. Its
-  findings were used to correct the text.
+  findings were used to correct the text. GPT-6.3 Astra is in the table under
+  test as well, in row 2. `CREDITS.md` gives the reads one by one.
 
 ## Run it
 
     py -3.13 -I -B src/build.py
     py -3.13 -I -B src/build.py --check
-    py -3.13 -I -B -m pytest tests -q -p no:cacheprovider
+    py -3.13 -I -B -m pytest tests -q -rs -p no:cacheprovider
     py -3.13 -I -B tests/mutation_check.py
 
-- The build (first line) writes the report, the reader page `index.html` and
-  three data files from the inputs listed below. None of the five is edited
-  by hand.
+- The build (first line) writes the report `results/RESULTS.md`, the reader
+  page `index.html` and three data files (`ledger/cells.tsv`,
+  `results/stage_a.json` and `results/stage_c.json`) from the inputs listed
+  below. None of the five is edited by hand.
 - The build with `--check` compares those five files with a fresh build and
-  writes nothing.
-- The third line runs the tests.
+  writes nothing. It does not compare any other file with `SHA256SUMS`.
+- The third line runs the tests; `-rs` makes it print why a test was skipped.
 - The planted-fault check (last line) takes one safeguard at a time out of a
   copy of the code, or makes one change to it, and confirms that a test then
   fails.
 
-The build is offline. It reads:
+The build is offline. Besides its own code, which includes the frame of the
+reader page `src/page_template.html`, it reads:
 
 - the paper's PDF as `paper/2612.27331v1.pdf` (2,939,429 bytes, SHA-256
   `ba48a73cca6267f33d834c3e9badabf3641fef69728dd5443bc8819d30b09c00`, from
   <https://arxiv.org/pdf/2612.27331v1>);
-- the ten full-history board files listed in `external/MANIFEST.tsv`, which
-  `src/fetch_external.py boards 3d1ce1904b8452159035df739af7ec47b849c77b`
-  fetches from Hugging Face;
+- `external/MANIFEST.tsv`, which it compares with a hash written in
+  `src/source.py`, and the ten full-history board files listed there, which
+  are stored here. The build does not need the command that fetches them:
+  `py -3.13 -I -B src/fetch_external.py boards 3d1ce1904b8452159035df739af7ec47b849c77b`
+  asks Hugging Face for the list of files, fetches what is not on disk (the
+  ten `latest` files as well) and writes the manifest again;
 - `results/stage_b.json`, written by the run of the released program
   described below;
 - `PREREGISTRATION.md` and its copy under `planning/`, which it checks
@@ -183,17 +189,28 @@ The build is offline. It reads:
 
 The PDF is not stored in this repository. Download it from the address above
 to `paper/2612.27331v1.pdf`; the build checks its size and hash. Without it
-the build stops and names the missing file, and every test is skipped with the
-reason printed. The board files and the files of the public sample are stored
-here under `external/`, each as `external/MANIFEST.tsv` lists it. One of them,
-`sessions-three-columns.parquet`, is not a file of the sample: it holds three
-columns of the sample's eight session files (`paper/PROVENANCE.md`).
+the build stops and names the missing file, and every test is skipped: the
+test run prints the reason and ends with a line that counts them all as
+skipped. It still reports success, so a run with nothing but skips has tested
+nothing.
 
-It needs Python 3.13 with PyMuPDF, pypdf, pandas, pyarrow and pytest.
+The board files and the files of the public sample are stored here under
+`external/`, each as `external/MANIFEST.tsv` lists it. One of them,
+`sessions-three-columns.parquet`, is not a file of the sample: it holds three
+columns of the sample's eight session files (`paper/PROVENANCE.md`). The
+sample's card, `external/agent-arena-10k/README.md`, describes the whole
+release; the session files in full, the attachments and the viewer that it
+names are not here.
+
+The commands above are written as on Windows and run from the folder of the
+repository. They were tested with Python 3.13. The build needs PyMuPDF, pypdf,
+pandas and pyarrow. The tests and the planted-fault check need pytest as
+well, and one test uses SciPy as a second solver when it is installed.
 
 Node is optional. With it the tests run the script of the reader page and
-compare what it shows with exact fractions; without it those tests are
-skipped.
+compare what it shows with exact fractions. Without it those tests are
+skipped, and the planted-fault check leaves out the changes that it makes to
+that script.
 
 The run of the released program is a separate command with an environment of
 its own (Python 3.12, the package and its requirements; the versions used are
@@ -202,9 +219,9 @@ in `external/stage-b-environment.txt`). It writes `results/stage_b.json`:
     .venv-stage-b/Scripts/python.exe -I -B src/stage_b.py
 
 That environment and the checkout of the package are not part of this folder
-as published; `paper/PROVENANCE.md` says where they come from. Without the
-checkout six tests are skipped, and the planted-fault check stops and lists
-the files it lacks.
+as published; `paper/PROVENANCE.md` gives the commands that make both. Without
+the checkout six tests are skipped, and the planted-fault check stops and
+lists the files it lacks.
 
 ## Files
 
@@ -212,15 +229,23 @@ the files it lacks.
 |---|---|
 | `index.html` | The reader page, written by the build |
 | `results/RESULTS.md` | The results in full |
-| `results/stage_a.json`, `results/stage_b.json`, `results/stage_c.json` | The same results for programs |
+| `results/stage_a.json`, `results/stage_b.json`, `results/stage_c.json` | The same results for programs. The build writes the first and the third; the run of the released program writes the second |
 | `ledger/cells.tsv` | Every number read from the figures, with its page and row |
 | `external/MANIFEST.tsv` | The board files, the files of the public sample and three posts of the team, each with size, hash and source. The posts themselves are not published here |
-| `PREREGISTRATION.md` | The tests and what each outcome would mean, fixed before the figures were read into this project |
+| `PREREGISTRATION.md` | The tests fixed before the figures were read into this project, and what each outcome would mean; §11 of the report lists what was added later |
 | `CLAIM_INVENTORY.md` | The claims of the paper that this audit touches |
 | `src/`, `tests/` | The code and its tests |
 | `paper/PROVENANCE.md` | The sources, the released package and the PDF among them |
 | `external/leaderboard-dataset/`, `external/agent-arena-10k/` | The board files and the files of the public sample that the manifest lists |
+| `external/stage-b-environment.txt` | The packages, with their versions, of the environment in which the released program was run |
+| `external/arena-rank-LICENSE.txt` | The licence text of the released package, an unchanged copy |
 | `planning/PREREGISTRATION-frozen-2026-12-24.md` | The dated copy of the pre-registration, which the build compares with it |
 | `CREDITS.md` | Who did what, and who read the files before release |
 | `THIRD_PARTY_NOTICES.md` | The terms of the paper, the two datasets and the released package |
-| `LICENSE`, `REPORT-LICENSE` | MIT for the code; CC BY 4.0 for the report, the reader page and the result files |
+| `LICENSE`, `REPORT-LICENSE` | MIT for the code, the script of the reader page included; CC BY 4.0 for this project's own prose, charts, page design and result files, as far as this project holds rights in them. What belongs to others keeps its own terms (`THIRD_PARTY_NOTICES.md`) |
+| `SHA256SUMS` | The SHA-256 of every other file of the repository, in the form that `sha256sum -c` reads |
+| `.gitattributes`, `.gitignore`, `.nojekyll` | Settings of the repository. Everything under `external/` keeps its bytes and the other files have plain line ends. Caches, environments, the PDF with its text and renderings, the checkout of the released package, the copies of the posts and working notes are kept out. The reader page is served as it is |
+
+The frozen pre-registration names two working files that are not published:
+the plan of 2026-12-22 and the text of the PDF's pages under
+`paper/textlayer/`. `paper/PROVENANCE.md` describes both.

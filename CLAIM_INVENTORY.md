@@ -5,12 +5,15 @@ Evaluation”, arXiv:2612.27331v1. Written on 2026-12-24, after the tests were
 fixed in `PREREGISTRATION.md` and after the figures were read from the PDF. C1
 to C4 come from the plan of 2026-12-22, a working note that is not published;
 C5 to C12 were added while reading pp. 7, 16 and 27 to 31. The last column was
-revised on the same day after a reader's review.
+revised on the same day after a reader's review. The numbers C1 to C12 are
+this inventory's own. The pre-registration also uses C1 to C6, for the tests
+of its third stage, and those are other things.
 
-“How it can be checked” uses three words. *Deterministic*: arithmetic on
-printed numbers or reading of code, with one right answer. *Statistical*: needs
-data and an estimate. *Not checkable here*: needs something that is not public
-or lies outside the scope of this audit.
+The words under “How it can be checked” describe the method. *Deterministic*:
+fixed inputs and stated rules, such as arithmetic on printed numbers, reading
+or running code, or a fit to stored numbers. *Statistical*: needs data and an
+estimate. *Partly* and *Not checkable here* say how far this audit could go:
+the rest needs something that it did not have or that lies outside its scope.
 
 | # | Claim | Where | How it can be checked | State on 2026-12-24, after the three stages |
 |---|---|---|---|---|

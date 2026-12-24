@@ -7,7 +7,7 @@ Two things to know before reading on:
 - The model that planned and ran this audit, Claude Fable 5.2, is the model in row 1 of Figure 10. The tests of §2 to §7 are arithmetic on printed numbers; §8 runs the authors' released program, and §9 fits formulas to the published files.
 - The main numbers of §3 to §5 below, what the released code specifies (it was read then, not run) and the structure of the board of 2026-12-17 were first seen in a planning check on 2026-12-22, before the tests were fixed in `PREREGISTRATION.md` on 2026-12-24. They are a repeat by the same auditor after having seen them, not a blind prediction. §11 lists what was added after the tests were fixed.
 
-The audit has three stages: Stage A on the printed figures (§2 to §7), Stage B on the authors' released program (§8) and Stage C on the published leaderboards (§9). §10 sets the three readings of the gap side by side. The reader page `index.html` shows the 20 rows of Figure 10 with a slider for the constant of §4, and two tables of §9 by board date. Before release the three texts were read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised the question; its findings were used to correct them.
+The audit has three stages: Stage A on the printed figures (§2 to §7), Stage B on the authors' released program (§8) and Stage C on the published leaderboards (§9). §10 sets the three readings of the gap side by side. The reader page `index.html` shows the 20 rows of Figure 10 with a slider for the constant of §4, and two tables of §9 by board date. Before release the three texts were read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised the question; its findings were used to correct them. GPT-6.3 Astra is the model in row 2 of Figure 10.
 
 ## 1. What was tested
 
@@ -511,6 +511,8 @@ The sizes and hashes of the two files named in §1 and §8, for anyone who repea
 
 - The paper's PDF, `paper/2612.27331v1.pdf`: 2,939,429 bytes, SHA-256 `ba48a73cca6267f33d834c3e9badabf3641fef69728dd5443bc8819d30b09c00`. The build stops if the file differs.
 - `arena_rank/models/agent_index.py` of the package at the commit named in §8: 34,949 bytes, SHA-256 `c85d2b5ee7b4d6259aac5ef9ab90edd79bd2bf4e81dc9b436c79acb4e13e32eb`. The run of the released program stops if the file differs, and the build stops if the saved result of that run names another hash.
+
+The paper is under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). What this repository holds of the paper, of the team's two datasets and of the released program, and under which terms, is listed in `THIRD_PARTY_NOTICES.md`.
 
 *This file is written by `src/build.py`. To change it, edit `src/report.py` or `src/report_bc.py`.*
 

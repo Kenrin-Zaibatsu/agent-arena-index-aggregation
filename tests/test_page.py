@@ -205,11 +205,22 @@ def test_page_carries_the_disclosure_and_the_limits(read):
     assert "No such copy was made for this audit" in words
     assert "automated visitors" not in words and "written by a program" not in words
     assert "GPT-6.3 Astra in Codex, a model of another family and the one that first raised the question" in words
+    assert "GPT-6.3 Astra is the model in row 2 of Figure 10." in words
 
 
 def test_every_write_up_says_which_model_is_ranked_first():
     for name, sentence in (("README.md", "Claude Fable 5.2, is ranked first\n  in the table under test"),
                            ("results/RESULTS.md", "Claude Fable 5.2, is the model in row 1 of Figure 10")):
+        assert sentence in (ROOT / name).read_text(encoding="utf-8"), name
+
+
+def test_every_write_up_says_that_the_reader_s_model_is_in_the_table(data):
+    assert data["figure10"][1]["model"] == "GPT-6.3 Astra (Max)"
+    # The report as the code under test writes it, so that a changed sentence is seen.
+    assert ("GPT-6.3 Astra is the model in row 2 of Figure 10."
+            in build.render()["results/RESULTS.md"].decode("utf-8"))
+    for name, sentence in (("README.md", "GPT-6.3 Astra is in the table under\n  test as well, in row 2."),
+                           ("CREDITS.md", "GPT-6.3 Astra, the reader's model, is in row 2, as “GPT-6.3 Astra (Max)”.")):
         assert sentence in (ROOT / name).read_text(encoding="utf-8"), name
 
 
@@ -356,7 +367,8 @@ def test_range_ends_are_rounded_so_that_the_sentence_holds(read, results, boards
 def test_links_and_anchors_resolve(read):
     outside = {"https://arxiv.org/abs/2612.27331v1", "https://github.com/Arena-OSS/arena-rank",
                "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-               "https://huggingface.co/datasets/lmarena-ai/agent-arena-10k"}
+               "https://huggingface.co/datasets/lmarena-ai/agent-arena-10k",
+               "https://creativecommons.org/licenses/by/4.0/"}
     # Empty, or the file view of one repository; a link to a file of this project starts with it.
     assert page.LINK_BASE == "" or re.fullmatch(r"https://github\.com/[\w.-]+/[\w.-]+/blob/main/", page.LINK_BASE)
     seen, own = set(), set()
@@ -375,7 +387,8 @@ def test_links_and_anchors_resolve(read):
             assert (ROOT / link).is_file(), link
             own.add(link)
     assert seen == outside
-    assert {"README.md", "results/RESULTS.md", "results/stage_c.json", "ledger/cells.tsv"} <= own
+    assert {"README.md", "results/RESULTS.md", "results/stage_c.json", "ledger/cells.tsv",
+            "THIRD_PARTY_NOTICES.md"} <= own
 
 
 PRIVATE = [r"\bStage [ABC]\b", r"pre-?registration", r"\bP[1-7]\b", r"\bC\d{1,2}\b", r"\bK[1-5]\b", r"\bA\d{1,2}\b",
@@ -419,6 +432,12 @@ def test_page_agrees_with_the_report_and_the_readme(read):
     assert f"{source.PDF_BYTES:,} bytes" in results and source.PDF_SHA256 in readme
     assert "The index has 15 board dates, from 2026-11-18 to 2026-12-23." in readme
     assert "two leaderboard histories that no formula here uses" in words
+    # 20 files of the dataset are stored and 10 are read: the page counts the ones it reads.
+    assert "10 of its files are read here, as stored on 2026-12-24 at revision 3d1ce19" in words
+    assert "files were stored here" not in words
+    # The report and the page say where the terms of others' material are listed.
+    assert "under which terms, is listed in `THIRD_PARTY_NOTICES.md`." in results
+    assert "under which terms, is listed in the third-party notices" in words
     # What the review took out stays out of all three texts.
     for gone in ("leave standing", "would give the gap", "would produce the gap", "Run as released",
                  "differ on every date", "at most 1.0.", "1.00174 and 1.00231", "at least 0.138",

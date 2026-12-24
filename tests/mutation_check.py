@@ -338,6 +338,22 @@ MUTATIONS = [
      "    if tuple(texts) != OUTPUTS:",
      "    if False:",
      "test_the_build_names_the_page_among_its_outputs"),
+    ("page: the reader's model is given another row", "page.py",
+     "GPT-6.3 Astra is the model in row 2 \"",
+     "GPT-6.3 Astra is the model in row 3 \"",
+     "test_page_carries_the_disclosure_and_the_limits"),
+    ("report: the sentence on the reader's model is dropped", "report.py",
+     "to correct them. GPT-6.3 Astra is the model in row 2 of Figure 10.\")",
+     "to correct them.\")",
+     "test_every_write_up_says_that_the_reader_s_model_is_in_the_table"),
+    ("page: the stored files are counted as the files read", "page.py",
+     "{files} of its files are '\n      f\"read here, as stored on {c['commit_history']['read_on']} at revision",
+     "{files} of its files were '\n      f\"stored here on {c['commit_history']['read_on']}, at revision",
+     "test_page_agrees_with_the_report_and_the_readme"),
+    ("page: the paper's licence stands without its link", "page.py",
+     "which is under <a href=\"{LICENCE}\">CC BY 4.0</a>.",
+     "which is under CC BY 4.0.",
+     "test_links_and_anchors_resolve"),
 ]
 
 

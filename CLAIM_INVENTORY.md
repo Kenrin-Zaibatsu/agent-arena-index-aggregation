@@ -38,12 +38,13 @@ comparisons were added after seeing those results.
 - **C1 and C2.** The whole-number labels alone permit a common addition,
   a multiplier or substantially different weights. If Figure 8's dots
   represent the index to within 0.10 point and the signals were rounded
-  to the nearest integer, even the best common set of nine nonnegative
-  shares misses by 0.625281 point in the worst row, more than the 0.60
-  allowed. If the signals were rounded down, nine free shares would need
-  only about 0.011307 point per dot and are not excluded; six tool weights
-  alone fail whether the signals were rounded to nearest, down or up. An
-  addition and a multiplier each remain possible. Drawing accuracy is an
+  to the nearest integer, even the best common set of nine weights, taken as
+  nonnegative shares of their sum, misses by 0.625281 point in the worst row,
+  more than the 0.60 allowed. If all nine signals were rounded down, 0.011307
+  point per dot would be enough for nine free shares, which are then not
+  excluded; six tool weights alone fail whether the nine signals were all
+  rounded to nearest, all down or all up. An addition and a multiplier each
+  remain possible in each of these three cases. Drawing accuracy is an
   assumption, and the paper does not say how the signals were rounded. See
   §4.1 of the report.
 - **C2.** On 17 December, 74 of 75 models share the same offset within
@@ -51,6 +52,15 @@ comparisons were added after seeing those results.
   The original fits keep all rows. On 18 and 22 November, the raw series
   fits a five-signal average including Tool Hallucination, whereas the
   index fits four signals plus an offset. See §9.
+- **C3.** In Figure 7a the heights draw the three signals of the Alignment
+  Index more finely than Figure 12 prints them, without naming the models.
+  For 17 of the 20 rows exactly one drawn model has three heights whose
+  stated weighted mean is the row's dot in Figure 11, to within 0.000005
+  point; the search allowed 0.0001 and used neither the labels of Figure 12
+  nor Figure 8. In these 17 rows each of the 51 labels is the whole number
+  nearest to the drawn value, and the 12 models that are also in Figure 8
+  stand in Figure 7a at their Figure 8 dot rounded to two decimals. See §4.1
+  of the report.
 - **C8.** Using the ends of the drawn bars in Figure 8, the rule gives
   all 20 printed rank ranges among those 20 models. The population used
   for ranking is still unknown. See §6.

@@ -8,6 +8,10 @@ How the nine signals were rounded is not stated in the paper, so the fit of
 the weights is repeated for rounding to nearest, down and up. The signed
 differences between the drawings and the printed labels are kept, because
 they show which of the three the index itself follows.
+
+Three other drawings of the same PDF are read beside Figure 8. Figures 1a and
+6a draw the index on a vertical axis. Figure 7a draws three alignment signals
+above the index, more finely than Figure 12 prints them.
 """
 from __future__ import annotations
 
@@ -25,9 +29,19 @@ HALF = F(1, 2)
 PLOT_ALLOWANCE = F(1, 10)
 GRID = F(1, 100)             # Figure 7a draws the index to two decimals
 GRID_ERROR = F(1, 100000)    # how far a drawn position may lie from such a number
+TICKS = F(1, 100000)         # how far a tick may lie from even spacing
+COARSE_TICKS = F(1, 10000)   # the same for the axes that the PDF writes with fewer digits
+DRAWN = F(1, 10000)          # how far apart two drawings of one value may lie
 # Where an exact score lies around its printed label, given as the middle of that
 # range: to nearest [-1/2, 1/2], rounded down [0, 1), rounded up (-1, 0].
 ROUNDING = {"nearest": F(0), "down": HALF, "up": -HALF}
+# The sign of "weighted labels plus middle minus dot" at the end of the range that
+# one-sided rounding excludes: a score rounded down never reaches its label plus one,
+# and a score rounded up never reaches its label minus one.
+OPEN_END = {"nearest": 0, "down": -1, "up": 1}
+# The left edge of each panel of Figure 7a as the PDF writes it, with the labels of its vertical axis.
+SIGNAL_AXES = (("34", (600, 800, 1000, 1200)), ("188", (400, 600, 800, 1000, 1200)),
+               ("342", (500, 900, 1300, 1700)))
 SIGNALS = (*keyed.MAIN_SIGNALS, *keyed.TOOL_SIGNALS)
 
 
@@ -46,7 +60,7 @@ def _form(pdf, page, xref, labels, count=1):
     return pdf.xref_stream(xref).decode("latin1")
 
 
-def _axis(xs, labels):
+def _axis(xs, labels, limit=TICKS):
     """Use the two outer ticks, then check every intermediate tick."""
     if len(xs) != len(labels) or xs != sorted(set(xs)):
         raise PlotError("missing or disordered ticks")
@@ -55,7 +69,7 @@ def _axis(xs, labels):
         return labels[0] + (x - xs[0]) * (labels[-1] - labels[0]) / (xs[-1] - xs[0])
 
     error = max(abs(index(x) - v) for x, v in zip(xs, labels))
-    if error >= F(1, 100000):
+    if error >= limit:
         raise PlotError("inconsistent tick spacing")
     return index, error
 
@@ -108,18 +122,26 @@ def _plot(stream, labels, board):
 
 
 def _scatter(stream, dots):
-    """Three Figure 7a panels. Compare sorted positions, without inferring names."""
+    """Three Figure 7a panels. Compare sorted positions, without inferring names.
+
+    The last item returned is, for each drawn model, its index and its height in
+    each of the three panels, read against the panel's vertical axis.
+    """
     ticks = [F(x) for x in re.findall(r"([\d.]+) 25 m\n\1 22.5 l\n\nB", stream)]
     if len(ticks) != 12:
         raise PlotError("expected four ticks per panel of Figure 7a")
-    panels = []
-    for panel in range(3):
+    rises = re.findall(r"([\d.]+) ([\d.]+) m\n[\d.]+ \2 l\n\nB", stream)
+    panels, heights = [], []
+    for panel, (edge, labels) in enumerate(SIGNAL_AXES):
         index, _ = _axis(ticks[4 * panel:4 * panel + 4], (800, 1000, 1200, 1400))
-        shifts = re.findall(r"1 0 0 1 ([-\d.]+) [-\d.]+ cm /M" + str(panel) + r" Do", stream)
-        centres = sorted(map(index, accumulate(map(F, shifts))), reverse=True)
+        score, _ = _axis([F(y) for x, y in rises if x == edge], labels, COARSE_TICKS)
+        shifts = re.findall(r"1 0 0 1 ([-\d.]+) ([-\d.]+) cm /M" + str(panel) + r" Do", stream)
+        across = list(map(index, accumulate(F(dx) for dx, _ in shifts)))
+        centres = sorted(across, reverse=True)
         if len(centres) != 73 or len(set(centres)) != 73:
             raise PlotError("expected 73 distinct positions in Figure 7a")
         panels.append(centres)
+        heights.append(dict(zip(across, map(score, accumulate(F(dy) for _, dy in shifts)))))
     if not panels[0] == panels[1] == panels[2]:
         raise PlotError("Figure 7a panels disagree")
     # Figure 7a carries the index to two decimals: every position lies on that grid.
@@ -131,7 +153,80 @@ def _scatter(stream, dots):
     if any(abs(x - _grid(d)) >= GRID_ERROR for x, d in zip(top, dots, strict=True)):
         raise PlotError("Figure 7a and Figure 8 disagree")
     err = max(abs(x - d) for x, d in zip(top, dots))
-    return top, err, grid_error, len(panels[0])
+    # The panels hold the same positions, so each position has one height in each panel.
+    points = [(x, [panel[x] for panel in heights]) for x in panels[0]]
+    return top, err, grid_error, len(panels[0]), points
+
+
+def _signal_axes(pdf):
+    """The three panels of Figure 7a are named after the three alignment signals, in the order of the weights."""
+    text = pdf[14].get_text()
+    for (_, labels), name in zip(SIGNAL_AXES, keyed.ALIGNMENT_WEIGHTS, strict=True):
+        if text.count("\n".join([*map(str, labels), name])) != 1:
+            raise PlotError("unexpected signal axis in Figure 7a")
+
+
+def _drawn_signals(points, alignment, table, capability):
+    """For each row of Figure 11 the model of Figure 7a whose three heights, weighted, give the row's dot.
+
+    The labels of Figure 12 are not used to find the model, so the comparison of
+    its heights with those labels is a test and not a consequence of the search.
+    `capability` gives the dot of Figure 8 for the models named there; it is not
+    used in the search either. Each row found keeps the distance of the next
+    nearest model. The second list returned holds the rows without a model, each
+    with the distance of the nearest one.
+    """
+    names = list(keyed.ALIGNMENT_WEIGHTS)
+    weights = list(keyed.ALIGNMENT_WEIGHTS.values())
+    rows, without = [], []
+    for number, (dot, row) in enumerate(zip(alignment, table, strict=True), start=1):
+        distances = sorted(abs(_dot(weights, h) - dot) for _, h in points)
+        found = [(x, h) for x, h in points if abs(_dot(weights, h) - dot) < DRAWN]
+        if len(found) > 1:
+            raise PlotError("two models of Figure 7a give one dot of Figure 11")
+        if not found:
+            without.append({"row": number, "model": row["model"], "nearest": distances[0]})
+        for x, h in found:
+            known = row["model"] in capability
+            if known and abs(x - _grid(capability[row["model"]])) >= GRID_ERROR:
+                raise PlotError("a model of Figures 8 and 12 stands at another index in Figure 7a")
+            labels = [row["cells"][name][0] for name in names]
+            rows.append({"row": number, "model": row["model"], "index": x, "in_figure8": known,
+                         "heights": dict(zip(names, h, strict=True)),
+                         "height_minus_label": [v - label for v, label in zip(h, labels, strict=True)],
+                         "weighted_heights_minus_dot": _dot(weights, h) - dot,
+                         "next_nearest": distances[1]})
+    return rows, without
+
+
+def _bars(stream, edge, labels):
+    """One panel with the index on its vertical axis: the middles of its vertical bars, highest first.
+
+    `edge` is the panel's left edge as the PDF writes it. The edge itself is drawn
+    as one long vertical line; it is not a bar and is left out.
+    """
+    flat = " ".join(stream.split())
+    at_edge = r"(?<![\d.])" + re.escape(edge)
+    ticks = [F(y) for y in re.findall(at_edge + r" ([\d.]+) m [\d.]+ \1 l B", flat)]
+    index, tick_error = _axis(ticks, labels, COARSE_TICKS)
+    # The PDF sets the panel's frame again before each group of marks, always the same one.
+    frame = set(re.findall(at_edge + r" [\d.]+ ([\d.]+) [\d.]+ re W n", flat))
+    if len(frame) != 1:
+        raise PlotError("expected one frame around a panel with bars")
+    left, right = F(edge), F(edge) + F(frame.pop())
+    lines = re.findall(r"(?<![\d.])([\d.]+) ([\d.]+) m \1 ([\d.]+) l S", flat)
+    middles = sorted((index((F(a) + F(b)) / 2) for x, a, b in lines if left < F(x) < right), reverse=True)
+    return middles, tick_error
+
+
+def _same_index(middles, dots, bars):
+    """The highest bars of such a panel against the dots of Figure 8, by position and without names."""
+    if len(middles) != bars:
+        raise PlotError("unexpected number of bars in a panel")
+    worst = max(abs(m - d) for m, d in zip(middles[:len(dots)], dots, strict=True))
+    if worst >= DRAWN:
+        raise PlotError("the highest bars of a panel are not the dots of Figure 8")
+    return worst
 
 
 def _dot(x, y):
@@ -171,8 +266,13 @@ def _dual(a, b, residuals, t, z):
                       for (i, s), v in zip(active, lam, strict=True)]}
 
 
-def _minimax(signals, targets, fixed):
-    """Minimise t subject to -t <= A w - b <= t and nonnegative shares."""
+def _minimax(signals, targets, fixed, open_end=0):
+    """Minimise t subject to -t <= A w - b <= t and nonnegative shares.
+
+    `open_end` is the entry of `OPEN_END` for the way of rounding behind the targets.
+    """
+    if any(share < 0 for share in fixed):
+        raise PlotError("a fixed share is negative")
     n = len(SIGNALS) - len(fixed)
     z = 1 - sum(fixed, F(0))
     a = [row[len(fixed):] for row in signals]
@@ -190,8 +290,49 @@ def _minimax(signals, targets, fixed):
     if min(w) < 0 or sum(w) != z or solution[-1] != t or max(map(abs, residuals)) != t:
         raise PlotError("bad primal witness")
     dual = _dual(a, b, residuals, t, z)
-    return {"minimax": t, "excess_over_rounding": t - HALF, "fits": t <= HALF + PLOT_ALLOWANCE,
+    # With one-sided rounding one end of the range of a score is excluded. A fit that
+    # lies exactly on the allowance may or may not be able to avoid that end.
+    if open_end and t == HALF + PLOT_ALLOWANCE:
+        raise PlotError("a fit under one-sided rounding lies exactly on the allowance")
+    # A row with a positive multiplier in the proof has the worst error in every best
+    # set of weights. If such a row sits at the excluded end, no best set avoids it, and
+    # the dots need more than t - 1/2, not t - 1/2 itself.
+    beyond = bool(open_end) and any(x["sign"] == open_end and x["multiplier"] > 0 for x in dual["terms"])
+    return {"minimax": t, "excess_over_rounding": t - HALF, "tolerance_must_exceed_it": beyond,
+            "fits": t <= HALF + PLOT_ALLOWANCE,
             "weights": dict(zip(SIGNALS, [*fixed, *w], strict=True)), "dual": dual}
+
+
+def _rows_with_index_label(signals, weights, dots, printed, middle):
+    """Rows in which one exact index is possible for these weights, the dot and the printed index together.
+
+    It has to lie inside the range that the rounding of the signals leaves around
+    the weighted labels, within the allowance of the dot and within half a point of
+    the printed index. Only rows with room strictly inside are counted, so an
+    excluded end of the range cannot matter.
+    """
+    count = 0
+    for row, dot, label in zip(signals, dots, printed, strict=True):
+        mean = _dot(row, weights)
+        low = max(mean + middle - HALF, dot - PLOT_ALLOWANCE, label - HALF)
+        high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE, label + HALF)
+        count += low < high
+    return count
+
+
+def _ranges(dots, means, middle):
+    """The additions and the multipliers that fit every row, with the stated weights and the dots taken as exact.
+
+    The mean of the exact scores lies between the mean of the labels plus `low`
+    and that mean plus `high`. Rounded to nearest both ends belong to the range;
+    rounded down the upper end of the scores does not, so the lower end of each
+    pair below does not; rounded up it is the other way round.
+    """
+    low, high = middle - HALF, middle + HALF
+    gaps = [d - m for d, m in zip(dots, means, strict=True)]
+    return {"shift": (max(gaps) - high, min(gaps) - low),
+            "ratio": (max(d / (m + high) for d, m in zip(dots, means)),
+                      min(d / (m + low) for d, m in zip(dots, means)))}
 
 
 def run(data):
@@ -199,11 +340,26 @@ def run(data):
     source.check_pdf(source.PDF)
     axis8 = (1200, 1300, 1400)
     axis11 = tuple(range(1200, 1451, 50))
+    axis1a, axis6a = (800, 1000, 1200, 1400), (1000, 1200, 1400, 1600)
     with pymupdf.open(source.PDF) as pdf:
         dots, spans, checks = _plot(_form(pdf, 28, 1232, axis8), axis8, data["figure8"])
-        top, scatter_error, grid_error, positions = _scatter(
+        top, scatter_error, grid_error, positions, points = _scatter(
             _form(pdf, 15, 1210, (800, 1000, 1200, 1400), 3), dots)
+        _signal_axes(pdf)
         alignment, _, checks11 = _plot(_form(pdf, 30, 1248, axis11), axis11, data["figure11"])
+        # Figure 1a, and the two panels of Figure 6a that draw all models: 71 and 67 bars.
+        form1a, form6a = _form(pdf, 3, 990, axis1a), _form(pdf, 13, 1276, axis6a, 2)
+    panels = {}
+    for name, page, stream, edge, labels, bars in (
+            ("Figure 1a", 3, form1a, "31.572", axis1a, 71),
+            ("Figure 6a, by cost", 13, form6a, "33.81975", axis6a, 67),
+            ("Figure 6a, by time", 13, form6a, "150.18753", axis6a, 67)):
+        middles, tick_error = _bars(stream, edge, labels)
+        panels[name] = {"page": page, "bars": bars, "max_tick_error": tick_error,
+                        "max_difference": _same_index(middles, dots, bars)}
+    signal_rows, signal_gaps = _drawn_signals(
+        points, alignment, data["figure12"], dict(zip((r["model"] for r in data["figure8"]), dots, strict=True)))
+    signal_errors = [v for row in signal_rows for v in row["height_minus_label"]]
 
     # Gate K3 already checks names and displayed indexes against the narrow tables.
     raw = keyed.capability_weights()
@@ -211,9 +367,6 @@ def run(data):
     signals = [[r["cells"][s][0] for s in SIGNALS] for r in data["figure10"]]
     means = [_dot(row, shares) for row in signals]
     delta = [v - m for v, m in zip(dots, means, strict=True)]
-    shift = (max(delta) - HALF, min(delta) + HALF)
-    ratio = (max(v / (m + HALF) for v, m in zip(dots, means)),
-             min(v / (m - HALF) for v, m in zip(dots, means)))
     control = [sum(w * row["cells"][s][0] for s, w in keyed.ALIGNMENT_WEIGHTS.items())
                for row in data["figure12"]]
     rows, mismatches = [], []
@@ -227,9 +380,15 @@ def run(data):
                      "figure7a_by_position": top[i], "best": best, "worst": worst})
     # The same two fits for each way of rounding the signals. The target of the
     # weighted labels is the dot moved to the middle of the range of the exact scores.
-    fits = {name: {"six": _minimax(signals, [d - middle for d in dots], [F(2, 7)] * 3),
-                   "nine": _minimax(signals, [d - middle for d in dots], [])}
+    fits = {name: {"six": _minimax(signals, [d - middle for d in dots], [F(2, 7)] * 3, OPEN_END[name]),
+                   "nine": _minimax(signals, [d - middle for d in dots], [], OPEN_END[name]),
+                   **_ranges(dots, means, middle)}
             for name, middle in ROUNDING.items()}
+    printed = [r["cells"]["Index"][0] for r in data["figure8"]]
+    for name, middle in ROUNDING.items():
+        for fit in (fits[name]["six"], fits[name]["nine"]):
+            fit["rows_with_index_label"] = _rows_with_index_label(
+                signals, list(fit["weights"].values()), dots, printed, middle)
     control_error = [d - m for d, m in zip(alignment, control, strict=True)]
     return {
         "n": len(dots), **checks, "max_figure7a_error": scatter_error,
@@ -239,7 +398,25 @@ def run(data):
         "figure11": {"dot_minus_label": checks11["dot_minus_label"],
                      "half_width_minus_label": checks11["half_width_minus_label"],
                      "dot_minus_weighted_labels": _spread(control_error)},
-        "rows": rows, "rank_mismatches": mismatches, "shift": shift, "ratio": ratio,
+        "panels_with_bars": panels,
+        "figure7a_heights": {
+            "rows": signal_rows, "matched": [row["row"] for row in signal_rows],
+            "unmatched": signal_gaps,
+            # How far the search was from another answer: the nearest second model of a row
+            # found, and the nearest model of a row without one.
+            "next_nearest": min(row["next_nearest"] for row in signal_rows),
+            "nearest_unmatched": min((row["nearest"] for row in signal_gaps), default=None),
+            "in_figure8": sum(row["in_figure8"] for row in signal_rows),
+            "max_weighted_error": max(abs(row["weighted_heights_minus_dot"]) for row in signal_rows),
+            "height_minus_label": _spread(signal_errors), "values": len(signal_errors),
+            # Rows in which all three heights could be the exact scores under each way of rounding.
+            "rows_allowed": {
+                "nearest": sum(all(abs(v) <= HALF for v in row["height_minus_label"]) for row in signal_rows),
+                "down": sum(all(0 <= v < 1 for v in row["height_minus_label"]) for row in signal_rows),
+                "up": sum(all(-1 < v <= 0 for v in row["height_minus_label"]) for row in signal_rows)},
+        },
+        "rows": rows, "rank_mismatches": mismatches,
+        "shift": fits["nearest"]["shift"], "ratio": fits["nearest"]["ratio"],
         "plot_allowance": PLOT_ALLOWANCE, "total_allowance": HALF + PLOT_ALLOWANCE,
         "six": fits["nearest"]["six"],
         "nine": fits["nearest"]["nine"],

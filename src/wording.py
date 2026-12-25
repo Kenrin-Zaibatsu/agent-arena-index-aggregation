@@ -14,6 +14,12 @@ def _require(condition: bool, sentence: str) -> None:
         raise ReportError(f"the results no longer support: {sentence}")
 
 
+def _both_sides(spread: dict) -> bool:
+    """Drawn values minus their printed labels: some above zero, some below, and all within half a point."""
+    half = Fraction(1, 2)
+    return -half < spread["min"] and spread["min"] < 0 and spread["max"] > 0 and spread["max"] < half
+
+
 def _d(x, places: int = 2) -> str:
     return f"{float(x):.{places}f}"
 

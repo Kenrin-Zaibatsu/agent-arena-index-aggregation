@@ -2,6 +2,10 @@
 
 The cases that make each safeguard of `src/figure8.py` stop are in
 `test_figure8_guards.py`.
+
+The two worst-error calculations for each way of rounding the signals are
+called fits in the code and in the names below; the report keeps that word for
+its least-squares fits.
 """
 from __future__ import annotations
 
@@ -70,6 +74,154 @@ def test_figure8_rendered_coordinates(data, results):
         assert abs(scale(bars[i].x1) - float(row["high"])) < .001
 
 
+def test_figure8_rendered_bars(results):
+    """Figures 1a and 6a as the page draws them, independently of the reading of their forms.
+
+    Each box is the frame of one panel on its page, in the units of the page;
+    the ticks are the short strokes at the panel's left edge inside it.
+    """
+    dots = [float(row["centre"]) for row in results["figure8_plot"]["rows"]]
+    stored = results["figure8_plot"]["panels_with_bars"]
+    with pymupdf.open(source.PDF) as pdf:
+        for name, page, tick_x, labels, (x0, y0, x1, y1) in (
+                ("Figure 1a", 3, 101.21, (800, 1000, 1200, 1400), (103.72, 87, 257.16, 193)),
+                ("Figure 6a, by cost", 13, 100.081, (1000, 1200, 1400, 1600), (102.33, 80, 206.47, 170)),
+                ("Figure 6a, by time", 13, 100.081, (1000, 1200, 1400, 1600), (218.70, 80, 322.84, 170))):
+            paths = pdf[page - 1].get_drawings()
+            ticks = sorted((q["rect"].y0 for q in paths if q["type"] == "fs" and q["rect"].height == 0
+                            and abs(q["rect"].x0 - tick_x) < 0.01 and y0 < q["rect"].y0 < y1), reverse=True)
+            assert len(ticks) == len(labels), name
+            bars = [q["rect"] for q in paths if q["type"] == "s" and q["rect"].width == 0 and q["rect"].height > 0
+                    and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 and q["rect"].y1 < y1]
+            assert len(bars) == stored[name]["bars"] and stored[name]["page"] == page, name
+            # Each bar is the interval of one model: a round mark stands at its middle, and there are no other marks.
+            marks = [q["rect"] for q in paths if q["type"] in ("f", "fs") and len(q["items"]) >= 4
+                     and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 < y1
+                     and 1 < q["rect"].width < 8 and abs(q["rect"].width - q["rect"].height) < .5]
+            assert len(marks) == len(bars), name
+            for bar in bars:
+                assert any(abs((m.x0 + m.x1) / 2 - bar.x0) < .05 and abs((m.y0 + m.y1) / 2 - (bar.y0 + bar.y1) / 2) < .05
+                           for m in marks), name
+
+            def scale(y):
+                return labels[0] + (ticks[0] - y) * (labels[-1] - labels[0]) / (ticks[0] - ticks[-1])
+
+            middles = sorted((scale((r.y0 + r.y1) / 2) for r in bars), reverse=True)
+            assert max(abs(m - d) for m, d in zip(middles[:20], dots, strict=True)) < .001, name
+            # The twenty-first bar is no dot of Figure 8: it lies well below the lowest of them.
+            assert middles[20] < dots[-1] - 1, name
+
+
+def test_the_highest_bars_of_figures_1a_and_6a_are_the_dots(results):
+    bars = results["figure8_plot"]["panels_with_bars"]
+    assert {name: (panel["page"], panel["bars"]) for name, panel in bars.items()} == {
+        "Figure 1a": (3, 71), "Figure 6a, by cost": (13, 67), "Figure 6a, by time": (13, 67)}
+    assert F("0.000006") < bars["Figure 1a"]["max_difference"] < F("0.000007")
+    for name in ("Figure 6a, by cost", "Figure 6a, by time"):
+        assert F("0.000036") < bars[name]["max_difference"] < F("0.000037")
+    assert all(0 < panel["max_tick_error"] < F("0.00004") for panel in bars.values())
+    assert max(panel["max_difference"] for panel in bars.values()) < figure8.DRAWN
+
+
+def test_figure7a_heights_are_the_alignment_signals(data, results):
+    """The heights of Figure 7a against Figures 11 and 12, worked out again from the rows the build keeps."""
+    p = results["figure8_plot"]
+    seen = p["figure7a_heights"]
+    weights = keyed.ALIGNMENT_WEIGHTS
+    assert list(weights.values()) == [HALF, F(1, 4), F(1, 4)]
+    assert seen["matched"] == [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 17, 18, 19, 20]
+    assert [(row["row"], row["model"]) for row in seen["unmatched"]] == [
+        (8, "GPT-5.6 Sol (Max)"), (13, "GPT-5.6 Terra (Max)"), (16, "GPT-5.6 Luna (Max)")]
+    assert [data["figure12"][row["row"] - 1]["model"] for row in seen["unmatched"]] == \
+        [row["model"] for row in seen["unmatched"]]
+    in_figure8 = {row["model"]: row["centre"] for row in p["rows"]}
+    differences = []
+    for row in seen["rows"]:
+        printed = data["figure12"][row["row"] - 1]
+        assert row["model"] == printed["model"]
+        assert list(row["heights"]) == list(weights)
+        labels = [printed["cells"][name][0] for name in weights]
+        signed = [row["heights"][name] - label for name, label in zip(weights, labels, strict=True)]
+        assert signed == row["height_minus_label"]
+        # Each height rounds to its label, and the three heights weighted as the paper states give the dot of Figure 11.
+        assert all(round(row["heights"][name]) == label for name, label in zip(weights, labels, strict=True))
+        weighted = sum(w * row["heights"][name] for name, w in weights.items())
+        assert data["figure11"][row["row"] - 1]["model"] == row["model"]
+        assert round(weighted) == data["figure11"][row["row"] - 1]["cells"]["Index"][0]
+        assert abs(row["weighted_heights_minus_dot"]) < F("0.000005")
+        assert row["in_figure8"] == (row["model"] in in_figure8)
+        if row["in_figure8"]:
+            assert abs(row["index"] - round(in_figure8[row["model"]], 2)) < F("0.000002")
+        differences += signed
+    assert seen["values"] == len(differences) == 51 and seen["in_figure8"] == 12
+    assert F("0.000004") < seen["max_weighted_error"] < F("0.0000041")
+    spread = seen["height_minus_label"]
+    assert (spread["min"], spread["max"]) == (min(differences), max(differences))
+    assert F("-0.49333") < spread["min"] < F("-0.49332") and F("0.45966") < spread["max"] < F("0.45967")
+    assert (spread["above"], spread["below"]) == (23, 28) == (sum(v > 0 for v in differences),
+                                                               sum(v < 0 for v in differences))
+    assert seen["rows_allowed"] == {"nearest": 17, "down": 2, "up": 3}
+    assert seen["rows_allowed"]["down"] == sum(all(v >= 0 for v in row["height_minus_label"]) for row in seen["rows"])
+    assert seen["rows_allowed"]["up"] == sum(all(v <= 0 for v in row["height_minus_label"]) for row in seen["rows"])
+
+
+def test_figure7a_heights_find_one_model_or_none(data, results):
+    """The tolerance of the search decides nothing: the next model is far away, and so is the nearest to a row without one."""
+    source.check_pdf()
+    with pymupdf.open(source.PDF) as pdf:
+        stream = pdf.xref_stream(1210).decode("latin1")
+        dots11 = figure8._plot(pdf.xref_stream(1248).decode("latin1"), tuple(range(1200, 1451, 50)), data["figure11"])[0]
+    p = results["figure8_plot"]
+    points = figure8._scatter(stream, [row["centre"] for row in p["rows"]])[4]
+    assert len(points) == p["figure7a_positions"] == 73
+    weights = list(keyed.ALIGNMENT_WEIGHTS.values())
+    seen = p["figure7a_heights"]
+    next_nearest = {row["row"]: row["next_nearest"] for row in seen["rows"]}
+    nearest = {row["row"]: row["nearest"] for row in seen["unmatched"]}
+    assert set(next_nearest) == set(seen["matched"]) and not set(next_nearest) & set(nearest)
+    assert len(next_nearest) + len(nearest) == 20
+    for number, dot in enumerate(dots11, start=1):
+        distances = sorted(abs(sum(w * h for w, h in zip(weights, heights, strict=True)) - dot) for _, heights in points)
+        if number in next_nearest:
+            assert distances[0] < F("0.000005") and distances[1] == next_nearest[number] > F(3, 10), number
+        else:
+            assert distances[0] == nearest[number] > 2, number
+    assert seen["next_nearest"] == min(next_nearest.values()) and seen["nearest_unmatched"] == min(nearest.values())
+    assert F("0.3366") < seen["next_nearest"] < F("0.3367") and F("2.6221") < seen["nearest_unmatched"] < F("2.6222")
+
+
+def test_figure8_ranges_under_each_rounding(results):
+    """Rounded down, the mean of the scores lies up to a point above that of the labels; rounded up, below."""
+    p = results["figure8_plot"]
+    rows = p["rows"]
+    gaps = [row["centre"] - row["mean"] for row in rows]
+    lo, hi = p["shift"]
+    down, up = p["other_rounding"]["down"], p["other_rounding"]["up"]
+    assert down["shift"] == (lo - HALF, hi - HALF) == (max(gaps) - 1, min(gaps))
+    assert up["shift"] == (lo + HALF, hi + HALF) == (max(gaps), min(gaps) + 1)
+    assert down["ratio"] == (max(r["centre"] / (r["mean"] + 1) for r in rows), min(r["centre"] / r["mean"] for r in rows))
+    assert up["ratio"] == (max(r["centre"] / r["mean"] for r in rows), min(r["centre"] / (r["mean"] - 1) for r in rows))
+    for way in (down, up):
+        assert way["shift"][0] < way["shift"][1] and way["ratio"][0] < way["ratio"][1]
+    # The dot less an addition, or divided by a multiplier, has to lie where the mean of the scores can:
+    # from the mean of the labels up to one above it, the upper end excluded, when the signals were rounded down.
+    low, high = down["shift"]
+    assert all(0 <= gap - high < 1 for gap in gaps) and max(gap - low for gap in gaps) == 1
+    low, high = down["ratio"]
+    assert all(0 <= r["centre"] / high - r["mean"] < 1 for r in rows)
+    assert max(r["centre"] / low - r["mean"] for r in rows) == 1
+    # Rounded up it is the lower end that is excluded.
+    low, high = up["shift"]
+    assert all(-1 < gap - low <= 0 for gap in gaps) and min(gap - high for gap in gaps) == -1
+    low, high = up["ratio"]
+    assert all(-1 < r["centre"] / low - r["mean"] <= 0 for r in rows)
+    assert min(r["centre"] / high - r["mean"] for r in rows) == -1
+    # The ends as decimals, the excluded ones among them.
+    for found, wanted in ((down["shift"], ("1.783441170", "2.240476647")), (down["ratio"], ("1.001477526", "1.001728273")),
+                          (up["shift"], ("2.783441170", "3.240476647")), (up["ratio"], ("1.002307907", "1.002420799"))):
+        assert [f"{float(value):.9f}" for value in found] == list(wanted)
+
+
 def test_figure8_ranges(results):
     p = results["figure8_plot"]
     lo, hi = p["shift"]
@@ -130,6 +282,65 @@ def test_figure8_allowance(results):
             fitting.append((way, key))
     # With a tenth of a point per dot only nine free weights with signals rounded down fit.
     assert fitting == [("down", "nine")]
+    # No worst error lies on the allowance itself, where one-sided rounding would need a closer look.
+    assert all(_fit(p, way, key)["minimax"] != p["total_allowance"] for way, key, _, _ in FITS)
+
+
+def test_figure8_thresholds_that_must_be_exceeded(results):
+    """Rounded down or up, a row that decides the result lies at the end the scores cannot reach."""
+    p = results["figure8_plot"]
+    for way, key, _, _ in FITS:
+        fit = _fit(p, way, key)
+        excluded = figure8.OPEN_END[way]
+        deciding = [term["row"] for term in fit["dual"]["terms"] if term["multiplier"] > 0 and term["sign"] == excluded]
+        assert fit["tolerance_must_exceed_it"] == bool(deciding) == (way != "nearest"), (way, key)
+    # The rows at the excluded end, by number.
+    at_the_end = {(way, key): sorted(term["row"] for term in _fit(p, way, key)["dual"]["terms"]
+                                     if term["multiplier"] > 0 and term["sign"] == figure8.OPEN_END[way])
+                  for way, key, _, _ in FITS if way != "nearest"}
+    assert 20 in at_the_end["down", "six"] and 20 in at_the_end["down", "nine"]
+    assert 5 in at_the_end["up", "six"] and 2 in at_the_end["up", "nine"]
+
+
+def test_the_count_of_rows_uses_the_printed_index():
+    """A row counts only when one exact index suits the weighted labels, the dot and the printed index together.
+
+    In the paper's 20 rows the printed index never decides the count, so made-up rows are used:
+    one signal with weight one and label 10, whose exact score lies between 9.5 and 10.5.
+    """
+    def count(dot, printed, middle=F(0), signal=10):
+        return figure8._rows_with_index_label([[F(signal)]], [F(1)], [F(dot)], [printed], middle)
+
+    assert figure8.PLOT_ALLOWANCE == F(1, 10)
+    assert count("10.3", 10) == 1               # 10.2 to 10.4 suits all three
+    assert count("10.45", 11) == 0              # the printed index asks for 10.5 or more, the signal for 10.5 or less
+    assert count("10.8", 10) == 0               # the dot lies too far from the weighted label
+    assert count("11.3", 11, signal=12) == 0    # so does this one, with the printed index in reach
+    assert count("10.6", 10) == 0               # the ranges meet in one point only
+    # Signals rounded down move the range of the exact score up by half a point.
+    assert count("10.9", 11, middle=HALF) == 1 and count("10.9", 11) == 0
+    # Two rows are counted one by one.
+    assert figure8._rows_with_index_label([[F(10)], [F(10)]], [F(1)], [F("10.3"), F("10.45")], [10, 11], F(0)) == 1
+
+
+def test_figure8_weights_that_fit_the_dots_against_the_printed_index(data, results):
+    """In how many rows one exact index lies within reach of the weighted labels, of the dot and of the printed index."""
+    p = results["figure8_plot"]
+    printed = [row["cells"]["Index"][0] for row in data["figure8"]]
+    counts = {}
+    for way, key, _, _ in FITS:
+        fit = _fit(p, way, key)
+        middle = {"nearest": 0, "down": HALF, "up": -HALF}[way]
+        count = 0
+        for row, dot, label in zip(data["figure10"], p["rows"], printed, strict=True):
+            mean = sum(row["cells"][s][0] * w for s, w in fit["weights"].items()) + middle
+            low = max(mean - HALF, dot["centre"] - p["plot_allowance"], label - HALF)
+            high = min(mean + HALF, dot["centre"] + p["plot_allowance"], label + HALF)
+            count += low < high
+        assert fit["rows_with_index_label"] == count, (way, key)
+        counts[way, key] = count
+    assert counts == {("nearest", "six"): 11, ("nearest", "nine"): 10, ("down", "six"): 13, ("down", "nine"): 20,
+                      ("up", "six"): 11, ("up", "nine"): 9}
 
 
 @pytest.mark.parametrize("way, key, low, high", FITS, ids=FIT_IDS)

@@ -156,7 +156,11 @@ The ten `agent*` configurations of the leaderboard dataset on 2026-12-24:
 The plot check in `src/figure8.py` reads PDF form 1232 on page 28 for
 Figure 8. It compares horizontal positions with form 1210 on page 15
 (Figure 7a) and checks the Alignment Index against form 1248 on page 30
-(Figure 11). The form identifiers belong to this exact PDF. Tick positions,
+(Figure 11). Since the corrections of 2026-12-25 it also reads the vertical
+interval bars of form 990 on page 3 (Figure 1a) and of form 1276 on page 13
+(the two panels of Figure 6a that draw all models), and the heights in
+form 1210 (the three alignment signals in Figure 7a). The form identifiers
+belong to this exact PDF. Tick positions,
 calibrated values and the optimization certificates are recorded in
 `results/stage_a.json` under `stage_a.figure8_plot`. The 0.10-point
 allowance for drawing error is an assumption of that analysis.

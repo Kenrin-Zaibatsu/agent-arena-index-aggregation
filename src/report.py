@@ -15,7 +15,7 @@ import report_bc
 import source
 
 
-from wording import ReportError, _d, _down, _require, _signed, _up  # noqa: F401  (ReportError is used by build.py)
+from wording import ReportError, _both_sides, _d, _down, _require, _signed, _up  # noqa: F401  (ReportError is used by build.py)
 
 
 def _rows(numbers: list[int]) -> str:
@@ -39,32 +39,78 @@ def _figure8(p: dict) -> list[str]:
     lo, hi = p["shift"]
     rlo, rhi = p["ratio"]
     budget = p["total_allowance"]
+    allowance = p["plot_allowance"]
     half = Fraction(1, 2)
+    # Each safeguard joins its conditions with `and` and nothing else, so that the tests
+    # can give every condition a failing input of its own and take it out alone.
     _require(p["n"] == 20 and not p["rank_mismatches"] and p["max_alignment_error"] < half
-             and p["plot_allowance"] == Fraction(1, 10) and budget == half + p["plot_allowance"]
-             and six["minimax"] > nine["minimax"] > budget and not six["fits"] and not nine["fits"]
-             and lo < hi and rlo < rhi,
+             and allowance == Fraction(1, 10) and budget == half + allowance
+             and six["minimax"] > nine["minimax"] and nine["minimax"] > budget
+             and not six["fits"] and not nine["fits"] and lo < hi and rlo < rhi,
              "the Figure 8 sensitivity check rules out weights alone under the stated assumptions")
     _require(p["figure7a_rounded_matches"] == p["n"] and p["figure7a_grid_error"] < figure8.GRID_ERROR
              and p["max_figure7a_error"] <= figure8.GRID / 2 + figure8.GRID_ERROR,
              "Figure 7a carries the dots of Figure 8 rounded to two decimals")
+    bars = p["panels_with_bars"]
+    one, cost, time = bars["Figure 1a"], bars["Figure 6a, by cost"], bars["Figure 6a, by time"]
+    _require(len(bars) == 3 and one["max_difference"] < figure8.DRAWN and cost["max_difference"] < figure8.DRAWN
+             and time["max_difference"] < figure8.DRAWN and cost["bars"] == time["bars"]
+             and cost["page"] == time["page"],
+             "the highest bars of Figures 1a and 6a stand where Figure 8 has its dots")
     down, up = p["other_rounding"]["down"], p["other_rounding"]["up"]
     _require(not down["six"]["fits"] and down["nine"]["fits"] and not up["six"]["fits"] and not up["nine"]["fits"],
              "of the other ways of rounding only nine free weights with signals rounded down fit the dots")
+    one_sided = [way[key] for way in (down, up) for key in ("six", "nine")]
+    _require(down["six"]["tolerance_must_exceed_it"] and down["nine"]["tolerance_must_exceed_it"]
+             and up["six"]["tolerance_must_exceed_it"] and up["nine"]["tolerance_must_exceed_it"]
+             and not six["tolerance_must_exceed_it"] and not nine["tolerance_must_exceed_it"],
+             "under rounding down or up each of the four thresholds has to be exceeded")
+    _require(down["nine"]["rows_with_index_label"] == p["n"],
+             "the nine weights that fit under rounding down leave room for every printed index")
+    _require(six["minimax"] < 1,
+             "the best six tool weights leave less than one point in every row")
+    _require(down["shift"][0] < down["shift"][1] and down["ratio"][0] < down["ratio"][1]
+             and up["shift"][0] < up["shift"][1] and up["ratio"][0] < up["ratio"][1],
+             "an addition and a multiplier exist under rounding down and under rounding up")
     f11 = p["figure11"]
-    drawn = (p["dot_minus_label"], p["half_width_minus_label"], f11["dot_minus_label"], f11["half_width_minus_label"])
     control = f11["dot_minus_weighted_labels"]
-    _require(all(-half < s["min"] < 0 < s["max"] < half for s in (*drawn, control)),
+    _require(_both_sides(p["dot_minus_label"]) and _both_sides(p["half_width_minus_label"])
+             and _both_sides(f11["dot_minus_label"]) and _both_sides(f11["half_width_minus_label"])
+             and _both_sides(control),
              "the drawn dots and half-widths lie on both sides of their labels and within half a point")
+    _require(control["min"] < -allowance and control["max"] > allowance,
+             "the control excludes signals all rounded down and signals all rounded up")
+    seen = p["figure7a_heights"]
+    found, heights = len(seen["matched"]), seen["height_minus_label"]
+    _require(found < p["n"] and found + len(seen["unmatched"]) == p["n"] and seen["values"] == 3 * found
+             and 0 < seen["in_figure8"] and seen["in_figure8"] <= found
+             and seen["max_weighted_error"] < figure8.DRAWN / 10,
+             "the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows")
+    _require(_both_sides(heights) and seen["rows_allowed"]["down"] < found and seen["rows_allowed"]["up"] < found,
+             "the heights of Figure 7a lie on both sides of the labels of Figure 12 and within half a point")
     cases = [fit for way in (p, down, up) for fit in (way["six"], way["nine"])]
     failing = sum(not fit["fits"] for fit in cases)
+    grid = _d(figure8.GRID_ERROR, 5)
 
     def spread(s):
-        return f"{_signed(s['min'], 4)} to {_signed(s['max'], 4)}"
+        return f"about {_signed(s['min'], 4)} to {_signed(s['max'], 4)}"
 
     def sides(s):
         return f"{s['above']} rows above zero and {s['below']} below"
 
+    def enough(fit):
+        """A tolerance per dot that is enough: the threshold rounded up."""
+        return _up(fit["excess_over_rounding"], 6)
+
+    def ends(way):
+        """The two ranges of one way of rounding, each end rounded inward."""
+        return (f"between about {_up(way['shift'][0], 4)} and {_down(way['shift'][1], 4)}",
+                f"between about {_up(way['ratio'][0], 6)} and {_down(way['ratio'][1], 6)}")
+
+    missing = seen["unmatched"]
+    numbers = [str(row["row"]) for row in missing]
+    absent = " and ".join(filter(None, [", ".join(numbers[:-1]), numbers[-1]]))
+    absent_names = ", ".join(row["model"] for row in missing)
     return [
         "### 4.1. What the dots in Figure 8 add (post hoc)",
         "",
@@ -78,37 +124,48 @@ def _figure8(p: dict) -> list[str]:
         f"centres and half-widths round to the printed labels. The largest distance between a dot "
         f"and the midpoint of its bar is about {_d(p['max_midpoint_error'], 8)} point.",
         "",
-        f"Figure 7a (p. 15) has the index on its horizontal axis and draws "
-        f"{p['figure7a_positions']} models in each of its three panels. Every position there lies "
-        f"within {_d(figure8.GRID_ERROR, 5)} point of a number with two decimals. The highest "
-        f"{p['n']} positions lie within the same {_d(figure8.GRID_ERROR, 5)} point of the centres "
-        f"of Figure 8 rounded to two decimals, in all {p['figure7a_rounded_matches']} rows. The "
-        f"largest difference from the centres themselves, about {_d(p['max_figure7a_error'], 4)} "
-        f"point, is therefore what rounding to two decimals leaves. So the dots of Figure 8 carry "
-        f"more digits than Figure 7a and agree with it as far as its digits go. These checks "
-        f"measure consistency within one PDF. They cannot tell how accurately the dots represent "
+        f"Three other drawings of the PDF carry the same index. Figure 7a (p. 15) has the index on "
+        f"its horizontal axis and draws {p['figure7a_positions']} models in each of its three panels. "
+        f"Every horizontal position there lies within {grid} point of a number with two decimals. The "
+        f"highest {p['n']} positions lie within the same {grid} point of the centres of Figure 8 "
+        f"rounded to two decimals, in all {p['figure7a_rounded_matches']} rows. The largest difference "
+        f"from the centres themselves, about {_d(p['max_figure7a_error'], 4)} point, is therefore what "
+        f"rounding to two decimals leaves. Figure 1a (p. {one['page']}) and the two panels of Figure 6a "
+        f"(p. {cost['page']}) that draw all models have the index on the vertical axis and draw each "
+        f"model as a dot on a vertical interval bar: {one['bars']} bars in Figure 1a and {cost['bars']} "
+        f"in each panel of Figure 6a. Taking the middle of each bar, the {p['n']} highest lie within "
+        f"{_up(one['max_difference'], 6)} point of the centres of Figure 8 in Figure 1a and within "
+        f"{_up(max(cost['max_difference'], time['max_difference']), 6)} point in each panel of Figure 6a. "
+        f"All of these comparisons "
+        f"go by order of size and use no names. So four drawings agree on the {p['n']} values, and "
+        f"Figures 1a, 6a and 8 carry more digits than Figure 7a. Other drawings of the index were not "
+        f"read for this, among them the two panels of Figure 6a for open-weights models and the index "
+        f"of the best models over time in Figures 1e, 1f, 6b and 6c. These checks "
+        f"measure consistency within one PDF. They cannot tell how accurately the drawings represent "
         f"the underlying scores.",
         "",
         "Use one set of nonnegative weights summing to one for every row, with no added number "
         "or multiplier. For each set, take the largest absolute difference between a weighted "
         "mean of the nine printed signals and the corresponding dot. Minimise that difference. "
         "If each signal was rounded to the nearest integer, the weighted mean can move by at "
-        f"most 0.50 point. Allowing a further **{_d(p['plot_allowance'])} point per dot** gives a "
+        f"most 0.50 point. Allowing a further **{_d(allowance)} point per dot** gives a "
         f"total allowance of **{_d(budget)} point**. The tolerance on the drawing is an assumption.",
         "",
-        "| Weights allowed to vary | Smallest worst error | Minimum dot tolerance after signal rounding |",
+        "| Weights allowed to vary | Smallest worst error | Dot tolerance that is enough, after signal rounding |",
         "|---|---:|---:|",
         f"| Six tools sharing 1/7, each main signal fixed at 2/7 | {_d(six['minimax'], 6)} "
-        f"| {_d(six['excess_over_rounding'], 6)} |",
-        f"| All nine | {_d(nine['minimax'], 6)} | {_d(nine['excess_over_rounding'], 6)} |",
+        f"| {enough(six)} |",
+        f"| All nine | {_d(nine['minimax'], 6)} | {enough(nine)} |",
         "",
         f"Even the best set of nine weights leaves about {_d(nine['minimax'] - budget, 6)} point "
         f"beyond the allowance. **Under these assumptions reweighting alone cannot fit all rows.** "
-        f"The last column gives the threshold for the dots alone, allowing half-point ties. "
-        f"Requiring the same solution to reproduce the rounded index labels as well could only "
-        f"raise that threshold or leave it unchanged. The entries are rounded to six decimals. For each minimum the "
-        f"build verifies a feasible set of weights and an equal lower bound in exact arithmetic. "
-        f"`stage_a.figure8_plot` in `results/stage_a.json` gives the rows, weights and dual certificates.",
+        f"The middle column is rounded to six decimals. The last column gives a tolerance on the dots "
+        f"alone that is enough, rounded up to six decimals; a half point is taken to round either way. "
+        f"Requiring the same weights to reproduce the rounded index labels as well could only raise "
+        f"what is needed or leave it unchanged. For each minimum the build verifies a feasible set of "
+        f"weights and an equal lower bound in exact arithmetic. `stage_a.figure8_plot` in "
+        f"`results/stage_a.json` gives the rows, the weights and, for each lower bound, the "
+        f"combination of rows that proves it.",
         "",
         "**How the signals were rounded.** The paper does not say how the printed scores were "
         "rounded, and the table above takes each signal as rounded to the nearest whole number. "
@@ -117,45 +174,85 @@ def _figure8(p: dict) -> list[str]:
         "and one point above that. Rounded up, each would lie between one point below its label "
         "and the label, and the weighted mean between one point below that of the labels and "
         "that mean itself. In both cases the comparison allows 0.50 point around the middle of "
-        "the range. The same two fits under each reading give these thresholds:",
+        "the range. Repeating the two worst-error calculations under each reading, with all nine "
+        "signals rounded the same way, gives these tolerances:",
         "",
-        "| Signals rounded | Six tool weights: minimum dot tolerance | All nine: minimum dot tolerance |",
+        "| Signals rounded | Six tool weights: dot tolerance that is enough | All nine: dot tolerance that is enough |",
         "|---|---:|---:|",
-        *(f"| {name} | {_d(way['six']['excess_over_rounding'], 6)} "
-          f"| {_d(way['nine']['excess_over_rounding'], 6)} |"
+        *(f"| {name} | {enough(way['six'])} | {enough(way['nine'])} |"
           for name, way in (("To nearest", p), ("Down", down), ("Up", up))),
         "",
-        f"With {_d(p['plot_allowance'])} point per dot, changing weights alone fails in {failing} "
+        f"The entries are rounded up to six decimals. Under rounding down or up the tolerance has to "
+        f"be larger than the exact threshold: a score rounded down never reaches its label plus one, "
+        f"a score rounded up never reaches its label minus one, and in each of these "
+        f"{len(one_sided)} calculations a row that decides the result lies at that end. The entries "
+        f"are larger than those thresholds.",
+        "",
+        f"With {_d(allowance)} point per dot, changing weights alone fails in {failing} "
         f"of these {len(cases)} cases. It fits in the other: nine free weights with the signals "
-        f"rounded down, where about {_d(down['nine']['excess_over_rounding'], 6)} point per dot is "
-        f"enough. So the result for nine free weights depends on how the signals were rounded. "
-        f"The result for the six tool weights does not.",
+        f"rounded down, where {enough(down['nine'])} point per dot is enough. In that case, with "
+        f"{_d(allowance)} point per dot, the same nine weights also leave room in all "
+        f"{down['nine']['rows_with_index_label']} rows for an exact index within half a point of "
+        f"the printed index. So the result for nine free weights depends on how the signals were "
+        f"rounded. The six tool weights fail in each of the three cases. In these cases all nine "
+        f"signals are rounded the same way. If the way differed from row to row, six tool weights "
+        f"could fit the dots: with the best six under rounding to nearest, the weighted labels lie "
+        f"less than one point from the dot in every row (at most {_up(six['minimax'], 6)}), so "
+        f"rounding down in some rows and up in the others would do.",
         "",
-        f"The drawings indicate how the index labels were rounded. They do not show how the "
-        f"signal labels were. In "
-        f"Figure 8 the dot minus its label runs from {spread(p['dot_minus_label'])} point, with "
-        f"{sides(p['dot_minus_label'])}. Rounding down would put every dot at or above its label, "
-        f"and rounding up at or below. So if the dots show the scores, these labels were rounded "
-        f"to the nearest whole number. "
-        f"The same holds for the half-widths of Figure 8 ({spread(p['half_width_minus_label'])}) "
-        f"and for the dots ({spread(f11['dot_minus_label'])}) and half-widths "
-        f"({spread(f11['half_width_minus_label'])}) of Figure 11, which draws the Alignment "
-        f"Index in the same way. For the nine signals this audit found no finer drawing in the "
-        f"PDF; Figure 6d (p. 13) draws them for seven models, on a scale of ranks. In the "
-        f"control, the dots of Figure 11 minus the weighted signal "
-        f"labels of Figure 12 run from {spread(control)} point, with {sides(control)}. Rounding to "
-        f"nearest allows that with no added number. Rounding down or up would need an added "
-        f"number as well. This fits rounding to nearest for signal labels and does not prove it "
-        f"for Figure 10.",
+        f"**What the drawings show about rounding.** In Figure 8 the dot minus its index label runs "
+        f"from {spread(p['dot_minus_label'])} point, with {sides(p['dot_minus_label'])}. Rounding "
+        f"down would put every dot at or above its label, and rounding up at or below. So each index "
+        f"label is the whole number nearest to its dot. The same holds for the half-widths of "
+        f"Figure 8 ({spread(p['half_width_minus_label'])}) and for the dots "
+        f"({spread(f11['dot_minus_label'])}) and half-widths "
+        f"({spread(f11['half_width_minus_label'])}) of Figure 11, which draws the Alignment Index in "
+        f"the same way.",
         "",
-        f"With the stated weights and the dots treated as exact, an addition between about "
-        f"{_up(lo, 4)} and {_down(hi, 4)} points fits every row. A multiplier, considered "
-        f"separately, fits between about {_up(rlo, 6)} and {_down(rhi, 6)}. The four ends are "
-        f"rounded inward, so every value in a printed range fits; `results/stage_a.json` holds "
-        f"them as fractions. Both remain possible with the extra "
-        f"{_d(p['plot_allowance'])} allowance. As a control, the largest difference between the dots "
-        f"in Figure 11 and the weighted signal labels in Figure 12 is {_d(p['max_alignment_error'], 6)} "
-        f"point, within the rounding allowance for the signals alone.",
+        f"Figure 7a also draws three signals more finely than they are printed: its three panels "
+        f"have the three alignment signals of Figure 12 on their vertical axes. The drawn models "
+        f"carry no names. For each row of Figure 11 the build looks among the "
+        f"{p['figure7a_positions']} drawn models for one whose "
+        f"three heights, weighted 0.5, 0.25 and 0.25 as the paper states, give the row's dot to "
+        f"within {_d(figure8.DRAWN, 4)} point. The signal labels are not used in this search. It "
+        f"finds exactly one model in {found} of the {p['n']} rows, each within "
+        f"{_up(seen['max_weighted_error'], 6)} point, and in each of these rows the next nearest "
+        f"drawn model is at least {_down(seen['next_nearest'], 2)} point away. It finds none for rows "
+        f"{absent} ({absent_names}), where the nearest is at least "
+        f"{_down(seen['nearest_unmatched'], 1)} points away. The search asks for the stated weights "
+        f"with nothing added, so a match alone does not test them. Two things that the search does "
+        f"not use bear the matches out: in all {found} rows each of the three heights lies within "
+        f"half a point of the row's label in Figure 12, and the {seen['in_figure8']} models that are "
+        f"also in Figure 8 stand in Figure 7a at their Figure 8 dot rounded to two decimals.",
+        "",
+        f"In these {found} rows the "
+        f"{seen['values']} heights minus their labels in Figure 12 run from {spread(heights)} point, "
+        f"{heights['above']} above zero and {heights['below']} below. All three heights of a row lie "
+        f"at or above their labels in {seen['rows_allowed']['down']} rows and at or below them in "
+        f"{seen['rows_allowed']['up']}. So each of these {seen['values']} labels is the whole number "
+        f"nearest to the drawn value, and they are neither the drawn values rounded down nor rounded "
+        f"up. This is seen for the three alignment signals in {found} rows. For the nine signals of "
+        f"Figure 10 this audit found no finer drawing in the PDF; Figure 6d (p. 13) draws them for "
+        f"seven models, on a scale of ranks. So the drawings do not show how the nine signal labels "
+        f"of Figure 10 relate to their scores.",
+        "",
+        f"With the labels of Figure 12 in place of the drawn signals, "
+        f"the dots of Figure 11 minus the weighted labels run from {spread(control)} point over all "
+        f"{p['n']} rows, with {sides(control)}; the largest in size is "
+        f"{_d(p['max_alignment_error'], 6)} point. Labels that are nearest whole numbers allow that "
+        f"with nothing added. Even with {_d(allowance)} point allowed per dot, the stated weighted "
+        f"average alone could not give these differences if all three signals had been rounded down, "
+        f"or all three up.",
+        "",
+        f"With the stated weights, the dots treated as exact and the nine signals taken as rounded "
+        f"to the nearest whole number, an addition {ends(p)[0]} points fits every row. A multiplier, "
+        f"considered separately, fits {ends(p)[1]}. Had all nine signals been rounded down, the "
+        f"addition would lie {ends(down)[0]} and the multiplier {ends(down)[1]}. Had they been "
+        f"rounded up, the addition would lie {ends(up)[0]} and the multiplier {ends(up)[1]}. All "
+        f"twelve ends are rounded inward, so every "
+        f"value in a printed range fits; `results/stage_a.json` holds them as fractions. So an "
+        f"addition and a multiplier each remain possible under each of the three ways of rounding, "
+        f"and with the extra {_d(allowance)} allowance as well.",
         "",
     ]
 
@@ -182,9 +279,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"names, the index follows the stated weights of the three main signals and of the tool "
       f"group to within {report_bc.TINY}; the board of {c['inexact_dates'][0]} does not meet "
       f"that (§9). The nine signal scores behind a published index were not seen before "
-      f"rounding, for any day, and the index of Figure 10 is known more finely than its label "
-      f"only from two drawings in the PDF, Figures 7a and 8 (§4.1). So the gap is described "
-      f"here and not explained (§10).")
+      f"rounding, for any day. The index of Figure 10 was read more finely than its "
+      f"whole-number label from four drawings in the PDF, Figures 1a, 6a, 7a and 8 (§4.1). "
+      f"So the gap is described here and not explained (§10).")
     w("")
     w("Two things to know before reading on:")
     w("")
@@ -206,10 +303,15 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "another family and the one that first raised the question; its findings were used "
       "to correct them. GPT-6.3 Astra is the model in row 2 of Figure 10.")
     w("On 2026-12-25 the same model, GPT-6.3 Astra in Codex, reviewed the corrected files and "
-      "added the plot and board checks (§4.1, §9). Claude Fable 5.2 then reviewed those "
-      "additions, recomputed their numbers with separate code and corrected eight points. Two "
-      "of those corrections add to the analysis of the dots (§11), and the other model family "
-      "has not checked those two. So "
+      "added the Figure 8 check (§4.1) and further checks of the boards of 18 and 22 November "
+      "and 17 December (§9). Claude Fable 5.2 then reviewed those additions, recomputed them "
+      "with separate code and corrected eight points; two of those corrections add to the "
+      "analysis of the dots (§11). GPT-6.3 Astra in Codex read those corrections, recomputed "
+      "the numbers of §4.1 with code of its own that reads the drawings from the PDF, and "
+      "returned 17 points, among them two further readings of the PDF: Figures 1a and 6a, and "
+      "the heights of Figure 7a. Claude Fable 5.2 checked the 17 points, repeated the two readings with its "
+      "own code and corrected all 17. Those last corrections have been checked only within the "
+      "writer's model family. So "
       "every part of this audit was written by one of the two models in rows 1 and 2 of "
       "Figure 10, and every check of it came from their two model families. `CREDITS.md` "
       "gives the history.")
@@ -587,7 +689,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w("- **Plot precision.** The Figure 8 check (§4.1) and the comparison of drawn rank "
       "intervals (§6) were added on 2026-12-25 after the label results were known. The "
       "comparison of three ways of rounding the signals and the two-decimal reading of "
-      "Figure 7a were added the same day, in a review of that check. The "
+      "Figure 7a were added the same day, in a review of that check. The readings of "
+      "Figures 1a and 6a and of the heights of Figure 7a were added later that day, after "
+      "the model that had made the check read the corrections of that review. The "
       "pre-registered tests use whole-number labels throughout.")
     missing = b["missing_signal"]["agent_leaderboard"]["index_without"]
     mean_missing = sum(missing.values()) / len(missing)
@@ -630,9 +734,10 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w(f"- One constant between {_d(a3['low'])} and {_d(a3['high'])} added to every row "
       f"passes the test on print; at the two ends themselves only with half points rounded "
       f"in opposite ways (§4). So would a ratio near 1.002, or tool weights far from "
-      f"Table 4. This conclusion applies to the whole-number labels. Under the extra "
-      f"assumptions of §4.1, which include how the signals were rounded, the plotted "
-      f"positions exclude changing weights alone. "
+      f"Table 4. This conclusion applies to the whole-number labels. With the dots of "
+      f"Figure 8 taken as accurate to {_d(a['figure8_plot']['plot_allowance'])} point, "
+      f"changing weights alone fails if the nine signals were all rounded to the nearest whole "
+      f"number or all rounded up. If all nine were rounded down, nine free weights can fit (§4.1). "
       f"Both a common addition and a multiplier still fit.")
     w(f"- By the same procedure all {len(a7['rows'])} rows of the Alignment Index pass the "
       f"test with no constant.")

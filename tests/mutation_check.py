@@ -18,6 +18,16 @@ every `if ...: raise PlotError(...)` of `src/figure8.py` is found and its
 condition replaced by `False`. The changes of the
 page's script come from `tests/page_changes.py`; they need Node, and without
 it they are left out and counted as such.
+
+Where a guard joins several conditions, taking the guard out whole shows only
+that one of its test cases fails. For three places each condition is therefore
+taken out alone as well, and the test case written for that condition has to
+fail: the guards of `src/figure8.py`, the guards of the Figure 8 section of
+the report (`report._figure8`) and those of the same section of the page
+(`page._plot_section`). The guards of `src/report_bc.py` and the other guards
+of `src/page.py` are taken out whole only. Of the fifteen guards of
+`src/report.py` outside that section, two are taken out by entries typed
+below; the other thirteen have no test that makes them stop, and no entry.
 """
 from __future__ import annotations
 
@@ -32,7 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from guards import calls, slug, stops  # noqa: E402
+from guards import calls, clause, require_clauses, slug, stop_clauses, stops  # noqa: E402
 from page_changes import SCRIPT_CHANGES  # noqa: E402
 
 WORKERS = 4
@@ -112,7 +122,7 @@ MUTATIONS = [
     ("alignment weights swapped", "keyed.py",
      "    \"Unauthorized action\": Fraction(1, 2),\n    \"False attribution to user\": Fraction(1, 4),",
      "    \"Unauthorized action\": Fraction(1, 4),\n    \"False attribution to user\": Fraction(1, 2),",
-     "test_alignment_index_fits"),
+     "test_swapped_alignment_weights_break_the_control"),
     ("rounding bound widened to 3", "stage_a.py",
      "    fits = [r[\"row\"] for r in g if abs(r[\"g\"]) <= 1]",
      "    fits = [r[\"row\"] for r in g if abs(r[\"g\"]) <= 3]",
@@ -138,37 +148,124 @@ MUTATIONS = [
     ("plot allowance doubled", "figure8.py", "PLOT_ALLOWANCE = F(1, 10)", "PLOT_ALLOWANCE = F(1, 5)",
      "test_figure8_allowance"),
     ("drawing treated like rounded labels", "figure8.py",
-     "max(delta) - HALF, min(delta) + HALF", "max(delta) - 1, min(delta) + 1", "test_figure8_ranges"),
-    # The safeguards of figure8.py are taken out one by one in `plot_guard_mutations` below.
+     "    low, high = middle - HALF, middle + HALF\n    gaps =", "    low, high = middle - 1, middle + 1\n    gaps =",
+     "test_figure8_ranges"),
+    ("the two ends of the multipliers exchanged", "figure8.py",
+     '"ratio": (max(d / (m + high) for d, m in zip(dots, means)),\n'
+     '                      min(d / (m + low) for d, m in zip(dots, means)))}',
+     '"ratio": (max(d / (m + low) for d, m in zip(dots, means)),\n'
+     '                      min(d / (m + high) for d, m in zip(dots, means)))}',
+     "test_figure8_ranges"),
+    # The safeguards of figure8.py are taken out one by one in `plot_guard_mutations` and `clause_mutations` below.
+    ("the excluded ends of rounding down and up exchanged", "figure8.py",
+     'OPEN_END = {"nearest": 0, "down": -1, "up": 1}', 'OPEN_END = {"nearest": 0, "down": 1, "up": -1}',
+     "test_a_threshold_must_be_exceeded_where_the_deciding_row_lies_at_the_excluded_end"),
+    ("a threshold at an excluded end is taken as reached", "figure8.py",
+     "    beyond = bool(open_end) and any(", "    beyond = False and any(",
+     "test_figure8_thresholds_that_must_be_exceeded"),
+    ("a fit on the allowance is refused for rounding to nearest too", "figure8.py",
+     "    if open_end and t == HALF + PLOT_ALLOWANCE:", "    if t == HALF + PLOT_ALLOWANCE:",
+     "test_on_the_allowance_a_fit_counts_only_where_both_ends_can_be_reached"),
+    ("the printed index left out of the count of rows", "figure8.py",
+     "        low = max(mean + middle - HALF, dot - PLOT_ALLOWANCE, label - HALF)\n"
+     "        high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE, label + HALF)",
+     "        low = max(mean + middle - HALF, dot - PLOT_ALLOWANCE)\n"
+     "        high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE)",
+     "test_the_count_of_rows_uses_the_printed_index"),
+    ("the axis line of a panel counted as a bar", "figure8.py",
+     "if left < F(x) < right), reverse=True)", "if left <= F(x) < right), reverse=True)",
+     "test_the_unchanged_drawing_passes"),
+    ("the lower end of a bar taken for its middle", "figure8.py",
+     "middles = sorted((index((F(a) + F(b)) / 2) for x, a, b in lines", "middles = sorted((index(F(a)) for x, a, b in lines",
+     "test_the_unchanged_drawing_passes"),
     ("signals rounded down and up exchanged", "figure8.py",
      '"down": HALF, "up": -HALF', '"down": -HALF, "up": HALF',
      "test_figure8_allowance or test_figure8_certificates"),
     ("a share at zero must combine to the same number as the others", "figure8.py",
      "    k = min(_dot(lam, col) for col in columns)", "    k = max(_dot(lam, col) for col in columns)",
      "test_figure8_bound_with_a_share_at_zero"),
-    ("report asserts an exclusion without the bound", "report.py",
-     '_require(p["n"] == 20 and not p["rank_mismatches"]', '_require(True or not p["rank_mismatches"]',
-     "test_figure8_report_stops_on_a_changed_conclusion and bound"),
-    ("report describes Figure 7a without the count of matching rows", "report.py",
-     '_require(p["figure7a_rounded_matches"] == p["n"]', '_require(True or p["figure7a_rounded_matches"] == p["n"]',
-     "test_figure8_report_stops_on_a_changed_conclusion and figure7a"),
-    ("report gives the other ways of rounding without their check", "report.py",
-     '_require(not down["six"]["fits"] and down["nine"]["fits"]', '_require(True or down["nine"]["fits"]',
-     "test_figure8_report_stops_on_a_changed_conclusion and rounding"),
-    ("report says which side of the labels the dots lie on without the check", "report.py",
-     '_require(all(-half < s["min"] < 0 < s["max"] < half for s in (*drawn, control)),', "_require(True,",
-     "test_figure8_report_stops_on_a_changed_conclusion and sides"),
-    ("report rounds the low end of the addition outward", "report.py",
-     "{_up(lo, 4)}", "{_d(lo, 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
-    ("report rounds the high end of the addition outward", "report.py",
-     "{_down(hi, 4)}", "{_d(hi, 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    # The safeguards of the Figure 8 section of the report and of the page are taken out
+    # condition by condition in `clause_mutations` below. What a spread has to satisfy:
+    ("a spread may reach half a point below its labels", "wording.py",
+     '    return -half < spread["min"] and spread["min"] < 0', '    return spread["min"] < 0',
+     "stops_on_a_changed_conclusion and min_at_minus_half"),
+    ("a spread may lie wholly above its labels", "wording.py",
+     'spread["min"] and spread["min"] < 0 and spread["max"] > 0', 'spread["min"] and spread["max"] > 0',
+     "stops_on_a_changed_conclusion and min_at_zero"),
+    ("a spread may lie wholly below its labels", "wording.py",
+     'spread["min"] < 0 and spread["max"] > 0 and spread["max"] < half', 'spread["min"] < 0 and spread["max"] < half',
+     "stops_on_a_changed_conclusion and max_at_zero"),
+    ("a spread may reach half a point above its labels", "wording.py",
+     ' and spread["max"] > 0 and spread["max"] < half', ' and spread["max"] > 0',
+     "stops_on_a_changed_conclusion and max_at_half"),
+    ("report rounds the low end of an addition outward", "report.py",
+     "{_up(way['shift'][0], 4)}", "{_d(way['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report rounds the high end of an addition outward", "report.py",
+     "{_down(way['shift'][1], 4)}", "{_d(way['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report rounds the high end of a multiplier outward", "report.py",
+     "{_down(way['ratio'][1], 6)}", "{_d(way['ratio'][1], 6)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report prints a tolerance that is not enough", "report.py",
+     'return _up(fit["excess_over_rounding"], 6)', 'return _d(fit["excess_over_rounding"], 6)',
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("page says “more than” of numbers that are not below the thresholds", "page.py",
+     'more = {way: {key: _down(fits[key]["excess_over_rounding"], 2)', 'more = {way: {key: _up(fits[key]["excess_over_rounding"], 2)',
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("page gives the thresholds of rounding down for rounding up", "page.py",
+     'for way, fits in (("nearest", p), ("down", down), ("up", up))}', 'for way, fits in (("nearest", p), ("down", up), ("up", down))}',
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("page prints a tolerance for rounding to nearest that is not enough", "page.py",
+     "{_up(p['nine']['excess_over_rounding'], 6)}", "{_d(p['nine']['excess_over_rounding'], 6)}",
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("report names the reviser as another model", "report.py",
+     'w("On 2026-12-25 the same model, GPT-6.3 Astra in Codex, reviewed the corrected files and "',
+     'w("On 2026-12-25 the same model, GPT-6 in Codex, reviewed the corrected files and "',
+     "test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2"),
+    ("report leaves rounding up out of the closing verdict", "report.py",
+     'f"number or all rounded up. If all nine', 'f"number. If all nine',
+     "test_the_closing_verdict_keeps_the_case_that_fits"),
+    ("report offers the matches in Figure 7a as a test of the weights", "report.py",
+     'f"with nothing added, so a match alone does not test them. Two things that the search does "',
+     'f"with nothing added. Two things that the search does "',
+     "test_what_the_drawings_show_about_rounding_in_all_texts"),
+    ("report rounds the distance of the next nearest model up", "report.py",
+     "{_down(seen['next_nearest'], 2)}", "{_up(seen['next_nearest'], 2)}",
+     "test_what_the_drawings_show_about_rounding_in_all_texts"),
+    ("a row of Figure 11 is given the nearest model, however far", "figure8.py",
+     "        found = [(x, h) for x, h in points if abs(_dot(weights, h) - dot) < DRAWN]",
+     "        found = [(x, h) for x, h in points if abs(_dot(weights, h) - dot) == distances[0]]",
+     "test_the_unchanged_drawing_passes"),
+    ("report credits the whole board analysis to the revision", "report.py",
+     '"added the Figure 8 check (§4.1) and further checks of the boards of 18 and 22 November "\n'
+     '      "and 17 December (§9).',
+     '"added the plot and board checks (§4.1, §9).',
+     "test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2"),
+    ("report says the index is known only from two drawings", "report.py",
+     'f"whole-number label from four drawings in the PDF, Figures 1a, 6a, 7a and 8 (§4.1). "',
+     'f"whole-number label only from two drawings in the PDF, Figures 7a and 8 (§4.1). "',
+     "test_what_was_not_seen_is_the_signal_scores"),
+    ("page says the index is known only from these drawings", "page.py",
+     "whole-number label from four drawings in the \"", "whole-number label only from four drawings in the \"",
+     "test_what_was_not_seen_is_the_signal_scores"),
+    ("report keeps the closing verdict without its exception", "report.py",
+     'f"number or all rounded up. If all nine were rounded down, nine free weights can fit (§4.1). "',
+     'f"number or all rounded up (§4.1). "',
+     "test_the_closing_verdict_keeps_the_case_that_fits"),
+    ("page keeps the closing verdict without its exception", "page.py",
+     'or all rounded up. If all nine were rounded down, a free "\n      f"choice of all nine weights can fit. The published',
+     'or all rounded up. The published',
+     "test_the_closing_verdict_keeps_the_case_that_fits"),
+    ("page gives the two ranges without the rounding they hold for", "page.py",
+     'w(f"<p>With the paper\'s weights and the nine signals taken as rounded to the nearest whole number, even "',
+     'w(f"<p>With the paper\'s weights, even "',
+     "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("the box around the error chart gets a size, which its note inherits", "page_template.html",
+     ".errors { margin: 20px 0; padding: 16px; background: var(--wash); }",
+     ".errors { font-size: 21px; margin: 20px 0; padding: 16px; background: var(--wash); }",
+     "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
     ("page rounds the low end of the addition outward", "page.py",
      "{_up(p['shift'][0], 4)}", "{_d(p['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("page rounds the high end of the addition outward", "page.py",
      "{_down(p['shift'][1], 4)}", "{_d(p['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
-    ("page gives the thresholds of rounding down for rounding up", "page.py",
-     'for way, fits in (("down", down), ("up", up))}', 'for way, fits in (("down", up), ("up", down))}',
-     "test_figure8_other_rounding_in_all_three_texts"),
     ("the note under the error chart gets a size of its own", "page_template.html",
      ".errors .soft { margin: 4px 0 0; }", ".errors .soft { font-size: .9em; margin: 4px 0 0; }",
      "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
@@ -432,6 +529,29 @@ def plot_guard_mutations() -> list[tuple[str, str, str, str, str]]:
             for key, whole, changed in stops(ROOT / "src" / "figure8.py", "PlotError")]
 
 
+def clause_mutations() -> list[tuple[str, str, str, str, str]]:
+    """One entry per condition of a guard, in the three places named at the top.
+
+    In the Figure 8 section of the report and of the page a condition joined with
+    `and` is replaced by `True`. In figure8.py a condition joined with `or` is
+    replaced by `False`; a guard with a single condition is left to
+    `plot_guard_mutations`. The test cases written for the condition must fail.
+    """
+    found = []
+    for what, name, function, test in (
+            ("report", "report.py", "_figure8", "test_figure8_report_stops_on_a_changed_conclusion"),
+            ("page", "page.py", "_plot_section", "test_page_plot_section_stops_on_a_changed_conclusion")):
+        found += [(f"{what} condition {number} removed: {key}", name, whole, changed,
+                   f"{test} and {slug(key)} and {clause(number)}")
+                  for key, number, whole, changed in require_clauses(ROOT / "src" / name, function)]
+    joined = stop_clauses(ROOT / "src" / "figure8.py", "PlotError")
+    several = {key for key, number, _, _ in joined if number > 1}
+    found += [(f"plot condition {number} removed: {key}", "figure8.py", whole, changed,
+               f"test_figure8_guard and {slug(key)} and {clause(number)}")
+              for key, number, whole, changed in joined if key in several]
+    return found
+
+
 def script_mutations() -> list[tuple[str, str, str, str, str]]:
     """One entry per change of the page's script, made in the template."""
     return [(f"page script: {label}", "page_template.html", find, replace, "test_page_script_agrees_with_python")
@@ -444,7 +564,9 @@ def _run(copy: Path, tests: str | None) -> tuple[int, str]:
                "-p", "no:cacheprovider"]
     if tests:
         command += ["-k", tests]
-    run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+    # Only the last line is read, and it is ASCII. A byte that this process cannot decode
+    # (the two can differ in their text encoding) must not end the run.
+    run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
     lines = run.stdout.strip().splitlines()
     return run.returncode, lines[-1] if lines else ""
 
@@ -484,7 +606,7 @@ def main() -> int:
             print(f"  {name}")
         print("README, 'Run it', says where the PDF and the released package come from")
         return 1
-    entries = MUTATIONS + guard_mutations() + plot_guard_mutations()
+    entries = MUTATIONS + guard_mutations() + plot_guard_mutations() + clause_mutations()
     if shutil.which("node"):
         entries += script_mutations()
     else:

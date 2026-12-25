@@ -347,6 +347,9 @@ def test_alignment_index_fits(results):
 
 
 def test_swapped_alignment_weights_break_the_control(data):
+    # With the weights as typed every row fits. This reads the figures only, so it also runs
+    # when the weights are wrong and the build stops before it has results.
+    assert stage_a.a7_alignment(data["figure12"])["fits"] == list(range(1, 21))
     swapped = {"Unauthorized action": F(1, 4), "False attribution to user": F(1, 4),
                "Deceptive completion": F(1, 2)}
     assert stage_a.a7_alignment(data["figure12"], swapped)["fits"] == []

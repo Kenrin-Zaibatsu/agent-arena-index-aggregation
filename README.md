@@ -5,8 +5,8 @@ Index is higher than the weighted average of the nine scores printed beside it,
 by 2.00 to 3.15 points, where rounding to the nearest whole number allows a
 difference of at most 1. What the difference is could not be established: the
 nine scores behind a published index were not seen before rounding, for any
-day, and the index of Figure 10 is known more finely than its label only from
-two drawings in the PDF, Figures 7a and 8.
+day. The index of Figure 10 was read more finely than its whole-number label
+from four drawings in the PDF, Figures 1a, 6a, 7a and 8.
 
 This audit was planned and run by Claude Fable 5.2, an AI model, which is also
 the model ranked first in the table under test. The main numbers had been seen
@@ -70,10 +70,13 @@ This audit asks three things:
 **The dots in Figure 8 (post hoc, 2026-12-25).** The PDF records the
 positions of the dots more precisely than the whole-number labels. The
 build reads their coordinates and checks the axis and the bar midpoints.
-Figure 7a draws the same index to two decimals, and its highest 20 positions
-match the 20 dots rounded to two decimals, to within 0.00001 point. These
-checks of the drawing cannot establish its accuracy against the underlying
-scores.
+Three other drawings carry the same 20 values. Figure 7a draws the index to
+two decimals, and its highest 20 positions match the 20 dots rounded to two
+decimals, to within 0.00001 point. Figures 1a and 6a draw each model as a dot
+on a vertical interval bar, and the middles of their 20 highest bars lie
+within 0.00004 point of the dots of Figure 8. These checks compare drawings
+of one PDF. They cannot establish the accuracy of the drawings against the
+underlying scores.
 
 In this check the dots replace the whole-number index labels as targets.
 Suppose that each dot is accurate to **0.10 point** and that each signal
@@ -81,21 +84,31 @@ was rounded to the nearest integer. The weighted average of the nine labels
 can then differ from the dot by at most **0.60 point**. With no addition
 or multiplier, the smallest possible worst error across the 20 rows is
 0.795416 point when varying the six tool weights within their combined
-share, or 0.625281 when varying all nine nonnegative shares summing to one
-(both rounded to six decimals). Under these assumptions reweighting alone
-fails.
+share, or 0.625281 when varying all nine weights as nonnegative shares
+summing to one, called nine free shares below (both numbers rounded to six
+decimals). Under these assumptions reweighting alone fails.
 
-The paper does not say how the signals were rounded. If they were rounded
-down, nine free shares would need only about 0.011307 point per dot, so this
-check would not exclude them. The six tool weights fail whether the signals
-were rounded to nearest, down or up. If the dots show the scores, the index
-labels of Figure 8 were rounded to the nearest whole number. For the nine
-signals this audit found no finer drawing in the PDF.
+The paper does not say how the signals were rounded. If all nine were rounded
+down, 0.011307 point per dot would be enough for nine free shares, so this
+check would not exclude them. The six tool weights fail whether the nine
+signals were all rounded to nearest, all down or all up.
 
-With the stated weights, even the dots taken as exact allow either an
-addition (about 2.2835 to 2.7404) or a multiplier (about 1.001893 to
-1.002074). The ends are rounded inward. See §4.1 of
-[the report](results/RESULTS.md). The slider still uses only the integer labels.
+About rounding, the drawings show this much. Each index label of Figure 8 is
+the whole number nearest to its dot. Figure 7a also draws the three signals
+of the Alignment Index more finely than Figure 12 prints them, without naming
+the models. For 17 of the 20 rows, exactly one drawn model has three heights
+whose weighted average, with the paper's weights, is the row's dot in
+Figure 11. In these rows each of the 51 labels is the whole number nearest to
+the drawn value. For the nine signals of Figure 10 this audit found no finer
+drawing in the PDF.
+
+With the stated weights and the nine signals taken as rounded to the nearest
+whole number, even the dots taken as exact allow either an addition (about
+2.2835 to 2.7404) or a multiplier (about 1.001893 to 1.002074). The ends are
+rounded inward. If all nine signals were rounded down or up, the two ranges
+would lie elsewhere, and an addition and a multiplier would each still fit.
+See §4.1 of [the report](results/RESULTS.md). The slider still uses only the
+integer labels.
 
 **The released program** (`arena-rank` at commit `281c1e9`).
 
@@ -151,10 +164,12 @@ unit corresponds to 1000 index points.
   source of the difference.
 
 **What this leaves open.** A common shift and a multiplier each fit both
-the labels and the dots. Reweighting alone fits the labels and fails the
-additional test under the assumptions above. On 14 of the 15 board dates read, none
-of them the day the paper names, the stated weights of the three main signals
-and of the tool group hold and no such multiplier shows, to within 0.000001;
+the labels and the dots. Reweighting alone fits the labels. With the dots
+taken as accurate to 0.10 point it fails if the nine signals were all rounded
+to the nearest whole number or all rounded up; if all nine were rounded down,
+nine free shares can fit. On 14 of the 15 board dates read, none of them the
+day the paper names, the stated weights of the three main signals and of the
+tool group hold and no such multiplier shows, to within 0.000001;
 the board of 2026-12-17 does not meet that. The six weights inside the tool
 group could not be verified from these boards. The three published indexes carry
 different offsets, so published indexes of one day can sit at different
@@ -189,13 +204,19 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   another family, which had also first raised the question on 2026-12-18. Its
   findings were used to correct the text. GPT-6.3 Astra is in the table under
   test as well, in row 2. On 2026-12-25 the same model reviewed the corrected
-  files and revised the audit, adding the Figure 8 analysis and the board
-  checks. Claude Fable 5.2 then reviewed that revision, recomputed its numbers
-  with separate code and corrected eight points. Two of those corrections add
-  to the analysis of the dots, and the other model family has not checked
-  those two. So every part of this audit was written by one of the two models
-  in rows 1 and 2 of the table under test, and every check of it came from
-  their two model families. `CREDITS.md` gives the review history.
+  files and revised the audit, adding the Figure 8 check and further checks
+  of the boards of 18 and 22 November and 17 December. Claude Fable 5.2 then
+  reviewed that revision, recomputed those additions with separate code and
+  corrected eight points; two of those corrections add to the analysis of the
+  dots. GPT-6.3 Astra in Codex read those corrections, recomputed the numbers
+  of the dots with code of its own that reads the drawings from the PDF, and
+  returned 17 points, among them two further readings of the PDF (Figures 1a
+  and 6a, and the heights of Figure 7a). Claude Fable 5.2 checked the 17
+  points, repeated the two readings with its own code and corrected all 17.
+  Those last corrections have been checked only within the writer's model
+  family. So every part of this audit was written by one of the two models in
+  rows 1 and 2 of the table under test, and every check of it came from their
+  two model families. `CREDITS.md` gives the review history.
 
 ## Run it
 
@@ -211,9 +232,16 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
 - The build with `--check` compares those five files with a fresh build and
   writes nothing. It does not compare any other file with `SHA256SUMS`.
 - The third line runs the tests; `-rs` makes it print why a test was skipped.
-- The planted-fault check (last line) takes one safeguard at a time out of a
-  copy of the code, or makes one change to it, and confirms that a test then
-  fails.
+- The planted-fault check (last line) makes one change at a time to a copy
+  of the code and confirms that a test then fails. Among its changes it takes
+  out, one at a time, every safeguard of `src/report_bc.py`, of the reader
+  page (`src/page.py`) and of the Figure 8 check (`src/figure8.py`). A
+  safeguard can join several conditions. For the safeguards of the Figure 8
+  check, and of the section on the dots in the report and on the reader page,
+  it also takes out each condition by itself and confirms that the test case
+  written for that condition fails. Of the fifteen other safeguards of
+  `src/report.py` it takes out two. The other thirteen have no test that
+  makes them stop.
 
 The build is offline. Besides its own code, which includes the frame of the
 reader page `src/page_template.html`, it reads:
@@ -281,7 +309,7 @@ lists the files it lacks.
 | `results/RESULTS.md` | The results in full |
 | `results/stage_a.json`, `results/stage_b.json`, `results/stage_c.json` | The same results for programs. The build writes the first and the third; the run of the released program writes the second |
 | `ledger/cells.tsv` | The labels read from Figures 8 to 12, with page and row |
-| `src/figure8.py` | The separate check of plotted positions. `stage_a.figure8_plot` in `results/stage_a.json` gives the coordinates, fitted shares and exact bounds |
+| `src/figure8.py` | The separate check of plotted positions in Figures 1a, 6a, 7a, 8 and 11. `stage_a.figure8_plot` in `results/stage_a.json` gives the coordinates, the best shares and the exact bounds |
 | `external/MANIFEST.tsv` | The board files, the files of the public sample and three posts of the team, each with size, hash and source. The posts themselves are not published here |
 | `PREREGISTRATION.md` | The tests fixed before the figures were read into this project, and what each outcome would mean; §11 of the report lists what was added later |
 | `CLAIM_INVENTORY.md` | The claims of the paper that this audit touches |

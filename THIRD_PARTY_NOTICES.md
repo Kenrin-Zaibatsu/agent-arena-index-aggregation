@@ -24,9 +24,11 @@ methodology on the team's behalf.
   [`CLAIM_INVENTORY.md`](CLAIM_INVENTORY.md) quotes one sentence of p. 7. The
   reader page quotes the paper's title and uses its names for models and
   signals.
-- [The Figure 8 check](src/figure8.py) reads vector positions in Figures 7a,
-  8 and 11. `results/stage_a.json` records calibrated positions and derived
-  quantities. The reader page plots the two minimum errors from this analysis.
+- [The Figure 8 check](src/figure8.py) reads vector positions in Figures 1a,
+  6a, 7a, 8 and 11; in Figure 7a both the horizontal positions and the
+  heights. `results/stage_a.json` records calibrated positions and derived
+  quantities, among them the three drawn heights of 17 models that Figure 12
+  names. The reader page plots the two minimum errors from this analysis.
 - The first table of the reader page shows the printed index of each of the
   20 rows of Figure 10 beside this audit's weighted average. The second shows
   the index and the nine scores of each row again, without their ± values.

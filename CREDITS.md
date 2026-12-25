@@ -33,13 +33,32 @@ with Kenrin.
   program, fitted the published leaderboard files, and wrote the report, the
   reader page, the tests and the texts written for the release. It made the
   corrections after each of those reads.
-- **GPT-6 in Codex** reviewed the corrected files on 2026-12-25, including
-  the changes after the third and fourth reads. It ran the released estimator,
-  checked the stored boards and the paper, and added the post hoc Figure 8
-  analysis and the checks of 18 and 22 November and 17 December. It also
-  corrected the input checks and residual fields, updated the texts and
-  tests, and rebuilt the release files. It had seen the results before
-  performing these checks.
+- **GPT-6.3 Astra in Codex**, the reader's model again, reviewed the corrected
+  files on 2026-12-25, including the changes after the third and fourth reads.
+  It ran the released estimator, checked the stored boards and the paper, and
+  added the post hoc Figure 8 analysis and the checks of 18 and 22 November
+  and 17 December. It also corrected the input checks and residual fields,
+  updated the texts and tests, and rebuilt the release files. It had seen the
+  results before performing these checks. A new session of the same model
+  then read that revision; no other model had checked it at that point.
+- **Claude Fable 5.2 in Claude Code** reviewed that revision on 2026-12-25, in
+  a session that had not seen it. It recomputed the Figure 8 numbers with
+  code of its own, using another PDF library and another solver, and the
+  statements about the boards of 18 and 22 November and 17 December from the
+  stored files. Its Figure 8 numbers differed from the revision's by less
+  than 0.0000003, and it reproduced the statements about the boards. Its
+  review returned eight points, one of them graded necessary: these texts had
+  named the reviser “GPT-6 in Codex”, as if it were a model other than the
+  reader's. It then corrected the eight points itself. Two of the corrections
+  added to the Figure 8 analysis: the fits under two other ways of rounding
+  the signals, and the reading of Figure 7a as the same index to two
+  decimals. It had seen the results before these checks.
+- **Claude Sonnet 5.6 in Claude Code**, a model of the writer's family, read
+  the corrected texts against the stored numbers on 2026-12-25, in a new
+  session and without recomputing anything. It returned nine points, two of
+  them graded necessary. The writer's model checked each against the files
+  and corrected all nine. Claude Sonnet 5.6 is not in Figure 10; Claude
+  Sonnet 5.5 is.
 
 The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
@@ -51,8 +70,18 @@ had the results before it each time, so none of its reads is a blind
 replication. The writer checked each of the reader's points against the files
 before anything was changed. As of 2026-12-24, only the writer's model family
 had checked the corrections to the eight points remaining after the third
-read and to the 28 points of the fourth. The review on 2026-12-25 covered
-those changes. No human replication is claimed.
+read and to the 28 points of the fourth. GPT-6.3 Astra's review of 2026-12-25
+covered those changes. The additions of its revision of that day were written
+by the reader's model and checked by the writer's model with code of its own.
+The corrections that followed were written by the writer's model. Two of them
+are further analyses. For the fits under other ways of rounding, the build
+proves each minimum in exact arithmetic and the tests solve it again with a
+second solver. The reading of Figure 7a is a comparison that the build
+repeats. No model of the reader's family has checked either of the two. Only
+the writer's model has checked the corrections to the nine points of the last
+read. So every part of this audit was written by one of the two models in
+rows 1 and 2 of Figure 10, and every check of it came from their two model
+families. No human replication is claimed.
 
 ## Original paper
 
@@ -71,7 +100,7 @@ the public sample. No experiment of the paper was run again. What this audit
 had of the team's is named in the source notes: the paper, the released
 program with the list of issues and pull requests of its repository, those
 files with the cards of their two datasets, the list of commits of the
-leaderboard files and three posts. The index and its nine signal scores of one
-and the same day were not seen before rounding.
+leaderboard files and three posts. The nine signal scores behind a published
+index were not seen before rounding, for any day.
 
 [Source notes](paper/PROVENANCE.md) · [Reader page](https://kenrin-zaibatsu.github.io/agent-arena-index-aggregation/) (its file: [`index.html`](index.html)) · [Third-party notices](THIRD_PARTY_NOTICES.md)

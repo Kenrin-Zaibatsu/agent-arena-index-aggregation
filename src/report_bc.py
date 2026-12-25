@@ -647,7 +647,8 @@ def verdict(a: dict, b: dict, c: dict, n_rows: int) -> list[str]:
       f"fit to the full-precision values on that date that matches to within {TINY} (§9). "
       "No such board was available for the date the paper names. The whole-number labels "
       "of Figure 10 alone permit all three explanations. The separate check of the plotted "
-      "positions in Figure 8 depends on assumptions about drawing accuracy.")
+      "positions in Figure 8 depends on assumptions about drawing accuracy and about how "
+      "the signals were rounded (§4.1).")
     w("")
     w(f"**Other weights.** For the boards of the {len(exact)} matching dates, the fitted "
       f"coefficients of the three main signals and of the tool group as a whole equal those "

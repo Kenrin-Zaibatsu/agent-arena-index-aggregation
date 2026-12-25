@@ -23,6 +23,7 @@ from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 
+import figure8
 import keyed
 import stage_c
 from wording import ReportError, _d, _down, _require, _signed, _up
@@ -54,8 +55,13 @@ OFFSETS = (("offset_index", "the index"), ("offset_task_outcome", "Task Outcome"
 READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the report were read against the PDF and the "
                "stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised "
                "the question. Its findings were used to correct the text. GPT-6.3 Astra is the model in row 2 "
-               "of Figure 10. GPT-6 in Codex reviewed the corrected files and added the checks of the "
-               "plotted positions and the unusual board dates on 2026-12-25.")
+               "of Figure 10. On 2026-12-25 the same model reviewed the corrected files and added the checks "
+               "of the plotted positions and the unusual board dates. Claude Fable 5.2 then reviewed those "
+               "additions, recomputed their numbers with separate code and corrected eight points. Two of those "
+               "corrections add to the analysis of the dots, and the other model family has not checked those "
+               "two. So every "
+               "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
+               "every check of it came from their two model families.")
 LICENCE = "https://creativecommons.org/licenses/by/4.0/"   # the paper's licence
 
 
@@ -173,7 +179,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"below 2. Adding one number between {low} and {high} to every weighted average lets all {n} rows "
       f"pass the test on whole-number labels. A multiplier or different tool weights can pass it too. "
       f'<a href="#h-plot">The dots in Figure 8</a> put a tighter limit on changing weights alone if their '
-      f"positions are accurate enough. A shift common to all rows changes no model's rank, and "
+      f"positions are accurate enough; how tight depends on how the signal scores were rounded. A shift "
+      f"common to all rows changes no model's rank, and "
       f"the estimates behind the scores were not tested here.</p>")
     w("<p>Claude Fable 5.2, an AI model, wrote the original audit at the direction of Kenrin. Claude Fable 5.2 "
       "is also the model in row 1 of Figure 10, the table examined here. The main checks were written down on "
@@ -327,12 +334,22 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     _require(Fraction(1) > six > nine > cap == Fraction(1, 2) + p["plot_allowance"]
              and p["shift"][0] < p["shift"][1] and p["ratio"][0] < p["ratio"][1],
              "changing weights alone exceeds the assumed allowance of the plot check")
+    _require(p["figure7a_rounded_matches"] == n and p["figure7a_grid_error"] < figure8.GRID_ERROR,
+             "the highest positions of Figure 7a are the dots of the page rounded to two decimals")
+    down, up = p["other_rounding"]["down"], p["other_rounding"]["up"]
+    _require(not down["six"]["fits"] and down["nine"]["fits"] and not up["six"]["fits"] and not up["nine"]["fits"],
+             "with signals rounded down or up only nine free weights rounded down fit the dots of the page")
+    drawn = (p["dot_minus_label"], p["half_width_minus_label"],
+             p["figure11"]["dot_minus_label"], p["figure11"]["half_width_minus_label"])
+    _require(all(-Fraction(1, 2) < s["min"] < 0 < s["max"] < Fraction(1, 2) for s in drawn),
+             "the drawn index values of the page lie on both sides of their labels and within half a point")
     w('<h2 id="h-plot">How much do the dots in Figure 8 tell us?</h2>')
     w(f"<p><strong>Added after the original checks.</strong> The slider uses whole numbers. Figure 8 "
       f"draws the same index with finer spacing. Its dots and interval half-widths round to the printed values. "
-      f"All {n} dot positions also agree within {_up(p['max_figure7a_error'], 4)} point with the highest "
-      f"{n} horizontal positions in Figure 7a. This checks consistency within the PDF. It cannot tell us "
-      f"how close the dots are to the underlying data.</p>")
+      f"Figure 7a draws the index to two decimals. Its highest {n} positions are the {n} dots of Figure 8 "
+      f"rounded to two decimals, to within {_d(figure8.GRID_ERROR, 5)} point. So the dots carry more digits "
+      f"than Figure 7a and agree with it as far as its digits go. This checks consistency within the PDF. "
+      f"It cannot tell us how close the dots are to the underlying data.</p>")
     w("<p>For this check the dots replace the whole-number index labels as targets. We keep the nine "
       "signal labels from Figure 10.</p>")
     w(f"<p>Suppose each dot is accurate to <strong>{_d(p['plot_allowance'])} point</strong>. If the nine "
@@ -340,7 +357,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"That allows a difference of {_d(cap)} point between the weighted labels and a dot.</p>")
     w('<figure class="errors"><figcaption>Smallest possible worst error across all rows, in index points'
       '</figcaption>')
-    w(f'<p class="soft">The dashed line marks the assumed limit of {_d(cap)}. The scale runs from 0 to 1.</p>')
+    w(f'<p class="soft">The dashed line marks the assumed limit of {_d(cap)}. The scale runs from 0 to 1. '
+      f'The two values are rounded to six decimals.</p>')
     for label, amount in (("Vary the six tool weights, keeping their total", six), ("Vary all nine weights", nine)):
         w(f'<div class="error-row"><span>{label}</span><strong>{_d(amount, 6)}</strong>'
           f'<span class="track" aria-hidden="true" style="--limit:{_d(100 * cap, 4)}%">'
@@ -350,9 +368,19 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"shift or multiplier. Even the best nine weights miss the limit by about {_d(nine - cap, 6)} point. "
       f"The nine weights would need about {_d(p['nine']['excess_over_rounding'], 6)} point of uncertainty "
       f"per dot to fit the dots alone. Fitting the rounded index labels at the same time could require more.</p>")
+    need = {way: {key: _d(fits[key]["excess_over_rounding"], 6) for key in ("six", "nine")}
+            for way, fits in (("down", down), ("up", up))}
+    w(f"<p>The paper does not say how the signal scores were rounded, and the chart takes them as rounded to "
+      f"the nearest whole number. If they were rounded down, the best nine weights would need only about "
+      f"{need['down']['nine']} point per dot, so this check would not exclude them. The six tool weights would "
+      f"still need about {need['down']['six']}. If they were rounded up, the six tool weights would need about "
+      f"{need['up']['six']} point and all nine about {need['up']['nine']}. If the dots show the scores, the "
+      f"index labels of Figure 8 were rounded to the nearest whole number: the dots lie on both sides of the "
+      f"labels and within half a point of them. The same holds in Figure 11, which draws the Alignment Index "
+      f"in the same way. For the nine signal scores this audit found no finer drawing in the PDF.</p>")
     w(f"<p>With the paper's weights, even taking the dots as exact leaves room for either a common addition "
-      f"(about {_d(p['shift'][0], 4)} to {_d(p['shift'][1], 4)} points) or a common multiplier "
-      f"(about {_d(p['ratio'][0], 6)} to {_d(p['ratio'][1], 6)}). See §4.1 of the "
+      f"(about {_up(p['shift'][0], 4)} to {_down(p['shift'][1], 4)} points) or a common multiplier "
+      f"(about {_up(p['ratio'][0], 6)} to {_down(p['ratio'][1], 6)}). The ends are rounded inward. See §4.1 of the "
       f"{_file('results/RESULTS.md', 'full report')} for the calculation.</p>")
 
     # ---- the released code ----
@@ -533,8 +561,10 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"levels were on the day of the paper's figures, and the offsets of three combined indexes do not "
       f"measure the levels of the nine signal scores that Figure 10 prints.</li>")
     w("</ul>")
-    w("<p>What was not seen is the index and its nine signal scores for one and the same day before rounding. "
-      "Without that, this audit describes the gap of Figure 10 and does not explain it.</p>")
+    w("<p>What was not seen is the nine signal scores behind a published index before rounding, for any day. "
+      "The index of Figure 10 is known more finely than its label only from two drawings in the PDF, "
+      '<a href="#h-plot">Figures 7a and 8</a>. '
+      "Without the signal scores, this audit describes the gap of Figure 10 and does not explain it.</p>")
 
     # ---- limits ----
     w('<h2 id="h-limits">Limits</h2>')
@@ -575,7 +605,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     w("</ul>")
     w("<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit and this page: Claude Fable 5.2 in Claude "
       "Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. "
-      "GPT-6 in Codex reviewed and revised the audit on 2026-12-25. The numbers "
+      "Revision with the checks of the dots and of the board dates: GPT-6.3 Astra in Codex, 2026-12-25. "
+      "Review and correction of that revision: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
       "</p></footer>")

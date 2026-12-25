@@ -13,7 +13,9 @@ Nothing in the project folder is changed.
 
 Besides the entries typed below, every `_require(...)` call of
 `src/report_bc.py` and of `src/page.py` is found by reading the file and taken
-out in turn, so a new guard there cannot be forgotten here. The changes of the
+out in turn, so a new guard there cannot be forgotten here. In the same way
+every `if ...: raise PlotError(...)` of `src/figure8.py` is found and its
+condition replaced by `False`. The changes of the
 page's script come from `tests/page_changes.py`; they need Node, and without
 it they are left out and counted as such.
 """
@@ -30,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from guards import calls, slug  # noqa: E402
+from guards import calls, slug, stops  # noqa: E402
 from page_changes import SCRIPT_CHANGES  # noqa: E402
 
 WORKERS = 4
@@ -137,19 +139,39 @@ MUTATIONS = [
      "test_figure8_allowance"),
     ("drawing treated like rounded labels", "figure8.py",
      "max(delta) - HALF, min(delta) + HALF", "max(delta) - 1, min(delta) + 1", "test_figure8_ranges"),
-    ("dot or bar can disagree with labels", "figure8.py",
-     "if max_label >= HALF or max_width >= HALF:", "if False:", "test_figure8_bad_labels"),
-    ("bar midpoint can disagree with dot", "figure8.py",
-     "if max_midpoint >= F(1, 500000):", "if False:", "test_figure8_bad_midpoint"),
-    ("tick spacing can be inconsistent", "figure8.py",
-     "if error >= F(1, 100000):", "if False:", "test_figure8_bad_drawing"),
-    ("other panels can disagree with dots", "figure8.py",
-     "if err >= F(48, 10000):", "if False:", "test_figure8_bad_scatter"),
-    ("wrong lower bound accepted", "figure8.py",
-     "if lower_bound != t:", "if False:", "test_figure8_bad_certificate"),
+    # The safeguards of figure8.py are taken out one by one in `plot_guard_mutations` below.
+    ("signals rounded down and up exchanged", "figure8.py",
+     '"down": HALF, "up": -HALF', '"down": -HALF, "up": HALF',
+     "test_figure8_allowance or test_figure8_certificates"),
+    ("a share at zero must combine to the same number as the others", "figure8.py",
+     "    k = min(_dot(lam, col) for col in columns)", "    k = max(_dot(lam, col) for col in columns)",
+     "test_figure8_bound_with_a_share_at_zero"),
     ("report asserts an exclusion without the bound", "report.py",
      '_require(p["n"] == 20 and not p["rank_mismatches"]', '_require(True or not p["rank_mismatches"]',
-     "test_figure8_report_stops_on_a_changed_conclusion"),
+     "test_figure8_report_stops_on_a_changed_conclusion and bound"),
+    ("report describes Figure 7a without the count of matching rows", "report.py",
+     '_require(p["figure7a_rounded_matches"] == p["n"]', '_require(True or p["figure7a_rounded_matches"] == p["n"]',
+     "test_figure8_report_stops_on_a_changed_conclusion and figure7a"),
+    ("report gives the other ways of rounding without their check", "report.py",
+     '_require(not down["six"]["fits"] and down["nine"]["fits"]', '_require(True or down["nine"]["fits"]',
+     "test_figure8_report_stops_on_a_changed_conclusion and rounding"),
+    ("report says which side of the labels the dots lie on without the check", "report.py",
+     '_require(all(-half < s["min"] < 0 < s["max"] < half for s in (*drawn, control)),', "_require(True,",
+     "test_figure8_report_stops_on_a_changed_conclusion and sides"),
+    ("report rounds the low end of the addition outward", "report.py",
+     "{_up(lo, 4)}", "{_d(lo, 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report rounds the high end of the addition outward", "report.py",
+     "{_down(hi, 4)}", "{_d(hi, 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("page rounds the low end of the addition outward", "page.py",
+     "{_up(p['shift'][0], 4)}", "{_d(p['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("page rounds the high end of the addition outward", "page.py",
+     "{_down(p['shift'][1], 4)}", "{_d(p['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("page gives the thresholds of rounding down for rounding up", "page.py",
+     'for way, fits in (("down", down), ("up", up))}', 'for way, fits in (("down", up), ("up", down))}',
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("the note under the error chart gets a size of its own", "page_template.html",
+     ".errors .soft { margin: 4px 0 0; }", ".errors .soft { font-size: .9em; margin: 4px 0 0; }",
+     "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
     ("page draws an error bar in the wrong units", "page.py",
      "_d(100 * amount, 4)", "_d(amount, 4)", "test_figure8_visual_and_report"),
     ("C4 remainder reported as C1 residual", "stage_c.py",
@@ -404,6 +426,12 @@ def guard_mutations() -> list[tuple[str, str, str, str, str]]:
             for key, segment in calls(ROOT / "src" / name)]
 
 
+def plot_guard_mutations() -> list[tuple[str, str, str, str, str]]:
+    """One entry per `if ...: raise PlotError(...)` of figure8.py: its condition is replaced by `False`."""
+    return [(f"plot guard removed: {key}", "figure8.py", whole, changed, f"test_figure8_guard and {slug(key)}")
+            for key, whole, changed in stops(ROOT / "src" / "figure8.py", "PlotError")]
+
+
 def script_mutations() -> list[tuple[str, str, str, str, str]]:
     """One entry per change of the page's script, made in the template."""
     return [(f"page script: {label}", "page_template.html", find, replace, "test_page_script_agrees_with_python")
@@ -456,7 +484,7 @@ def main() -> int:
             print(f"  {name}")
         print("README, 'Run it', says where the PDF and the released package come from")
         return 1
-    entries = MUTATIONS + guard_mutations()
+    entries = MUTATIONS + guard_mutations() + plot_guard_mutations()
     if shutil.which("node"):
         entries += script_mutations()
     else:

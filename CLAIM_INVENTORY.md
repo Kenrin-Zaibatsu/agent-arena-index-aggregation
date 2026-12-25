@@ -17,7 +17,7 @@ the rest needs something that it did not have or that lies outside its scope.
 
 | # | Claim | Where | How it can be checked | State on 2026-12-24, after the three stages |
 |---|---|---|---|---|
-| C1 | The Agent Arena Index is a weighted average of the per-signal index scores | §3.2, p. 7 | Deterministic: print (Stage A), released code (Stage B), published boards (Stage C) | Print: in none of the 20 rows of Figure 10 is the printed index the stated weighted average of the printed scores within rounding; it is 2.00 to 3.15 higher. Program: the released program returns the weighted average and adds nothing to the index (on the public sample, to within a trillionth of a point). Boards: on 14 of 15 published board dates the index follows its published groups with the stated weights of the three main signals and of the tool group, to within 0.000001; on 12 of them it is 1000 × the raw headline score plus a fitted offset of its own. Not seen: the index and its nine signal scores of one day before rounding. The gap is described, not explained |
+| C1 | The Agent Arena Index is a weighted average of the per-signal index scores | §3.2, p. 7 | Deterministic: print (Stage A), released code (Stage B), published boards (Stage C) | Print: in none of the 20 rows of Figure 10 is the printed index the stated weighted average of the printed scores within rounding; it is 2.00 to 3.15 higher. Program: the released program returns the weighted average and adds nothing to the index (on the public sample, to within a trillionth of a point). Boards: on 14 of 15 published board dates the index follows its published groups with the stated weights of the three main signals and of the tool group, to within 0.000001; on 12 of them it is 1000 × the raw headline score plus a fitted offset of its own. Not seen: the nine signal scores behind a published index before rounding, for any day. The gap is described, not explained |
 | C2 | The weights are 1, 1, 1 and six tool weights that add to 0.5 | Appendix C and Table 4, p. 27 | Deterministic | The six printed weights add to 0.500 and equal the weights of the released code by name. On 14 of the 15 published board dates the fitted multipliers of the three main signals and of the tool group equal the ones that the stated weights imply, to within 0.000001 and no finer. The board of 2026-12-17 does not meet that tolerance. The six tool weights could not be checked on the published boards because the six individual tool scores are absent |
 | C3 | The Alignment Index uses 0.5, 0.25 and 0.25 | Appendix C, p. 27 | Deterministic | All 20 rows of Figure 12 pass the test with no constant (differences −0.75 to +0.75) |
 | C4 | `arena-rank` implements the estimator behind the index | §5, p. 16 | Deterministic: read and run the code | Read and run. The program holds the weights of Table 4 and keeps the mean score of each signal's anchors, as §3.2 describes; it also takes a model exactly at the median, where the paper says above the median. For a model that has all nine signal scores, its index is their weighted mean with nothing added |
@@ -40,8 +40,12 @@ comparisons were added after seeing those results.
   represent the index to within 0.10 point and the signals were rounded
   to the nearest integer, even the best common set of nine nonnegative
   shares misses by 0.625281 point in the worst row, more than the 0.60
-  allowed. An addition and a multiplier each remain possible. Drawing
-  accuracy is an assumption. See §4.1 of the report.
+  allowed. If the signals were rounded down, nine free shares would need
+  only about 0.011307 point per dot and are not excluded; six tool weights
+  alone fail whether the signals were rounded to nearest, down or up. An
+  addition and a multiplier each remain possible. Drawing accuracy is an
+  assumption, and the paper does not say how the signals were rounded. See
+  §4.1 of the report.
 - **C2.** On 17 December, 74 of 75 models share the same offset within
   0.000001 point at the stated slopes. MiniMax-M4 is the exception.
   The original fits keep all rows. On 18 and 22 November, the raw series

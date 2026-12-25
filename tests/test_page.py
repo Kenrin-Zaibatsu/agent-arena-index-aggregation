@@ -50,7 +50,7 @@ LEAD = ("In short. The paper describes its headline score, the Agent Arena Index
         "Rounding down or up keeps it below 2. Adding one number between 2.15 and 3.00 to every weighted average "
         "lets all 20 rows pass the test on whole-number labels. A multiplier or different tool weights can pass "
         "it too. The dots in Figure 8 put a tighter limit on changing weights alone if their positions are "
-        "accurate enough. A shift common to all rows "
+        "accurate enough; how tight depends on how the signal scores were rounded. A shift common to all rows "
         "changes no model's rank, and the estimates behind the scores were not tested here.")
 
 
@@ -215,11 +215,158 @@ def test_figure8_visual_and_report(read, text, results):
     assert "could not be checked beyond print" not in inventory
 
 
-def test_figure8_report_stops_on_a_changed_conclusion(results):
+@pytest.mark.parametrize("path, value, message", [
+    (("nine", "minimax"), F(59, 100), "the Figure 8 sensitivity check"),
+    (("figure7a_rounded_matches",), 19, "Figure 7a carries the dots of Figure 8 rounded to two decimals"),
+    (("other_rounding", "down", "nine", "fits"), False,
+     "of the other ways of rounding only nine free weights with signals rounded down fit the dots"),
+    (("figure11", "dot_minus_weighted_labels", "min"), F(1, 100),
+     "the drawn dots and half-widths lie on both sides of their labels and within half a point"),
+], ids=["bound", "figure7a", "rounding", "sides"])
+def test_figure8_report_stops_on_a_changed_conclusion(path, value, message, results):
     changed = copy.deepcopy(results["figure8_plot"])
-    changed["nine"]["minimax"] = F(59, 100)
-    with pytest.raises(report.ReportError, match="the Figure 8 sensitivity check"):
+    assert report._figure8(changed)          # unchanged, the section is written
+    x = changed
+    for key in path[:-1]:
+        x = x[key]
+    x[path[-1]] = value
+    with pytest.raises(report.ReportError, match=re.escape(message)):
         report._figure8(changed)
+
+
+def test_figure8_other_rounding_in_all_three_texts(read, results):
+    """The page, the report and the README give the same thresholds for the other ways of rounding."""
+    p = results["figure8_plot"]
+    need = {(way, key): f"{float(p['other_rounding'][way][key]['excess_over_rounding']):.6f}"
+            for way in ("down", "up") for key in ("six", "nine")}
+    assert need == {("down", "six"): "0.143457", ("down", "nine"): "0.011307",
+                    ("up", "six"): "0.564958", ("up", "nine"): "0.239636"}
+    report_text = tidy(" ".join(report._figure8(p)))
+    readme = tidy((ROOT / "README.md").read_text(encoding="utf-8"))
+    inventory = tidy((ROOT / "CLAIM_INVENTORY.md").read_text(encoding="utf-8"))
+    for number in need.values():
+        assert number in read.text and number in report_text, number
+    for surface in (read.text, report_text, readme, inventory):
+        assert need["down", "nine"] in surface
+    assert "| Down | 0.143457 | 0.011307 |" in report_text and "| Up | 0.564958 | 0.239636 |" in report_text
+    assert "fails in 5 of these 6 cases" in report_text
+    assert "so this check would not exclude them" in read.text and "so this check would not exclude them" in readme
+    # Each threshold stands with its own way of rounding and its own set of weights.
+    for sentence in (f"If they were rounded down, the best nine weights would need only about {need['down', 'nine']} point per dot",
+                     f"The six tool weights would still need about {need['down', 'six']}.",
+                     f"If they were rounded up, the six tool weights would need about {need['up', 'six']} point and all "
+                     f"nine about {need['up', 'nine']}."):
+        assert sentence in read.text, sentence
+    assert f"nine free shares would need only about {need['down', 'nine']} point per dot" in readme
+    assert f"nine free weights with the signals rounded down, where about {need['down', 'nine']} point per dot is enough" \
+        in report_text
+    assert "The paper does not say how the signal scores were rounded" in read.text
+    assert "The paper does not say how the signals were rounded" in readme
+    assert "The paper does not say how the printed scores were rounded" in report_text
+    # What the drawings show about rounding, with the ends as the results have them.
+    assert "runs from −0.4962 to +0.3829 point, with 10 rows above zero and 10 below" in report_text
+    assert "run from −0.3152 to +0.2573 point, with 14 rows above zero and 6 below" in report_text
+    # What this audit found, not what the PDF lacks; and the rounding of the index labels only if the dots show the scores.
+    assert "For the nine signals this audit found no finer drawing in the PDF; Figure 6d (p. 13)" in report_text
+    assert "For the nine signal scores this audit found no finer drawing in the PDF." in read.text
+    assert "For the nine signals this audit found no finer drawing in the PDF." in readme
+    assert "So if the dots show the scores, these labels were rounded to the nearest whole number." in report_text
+    assert "If the dots show the scores, the index labels of Figure 8 were rounded to the nearest whole number" in read.text
+    assert "If the dots show the scores, the index labels of Figure 8 were rounded to the nearest whole number." in readme
+    assert "Figure 11, which draws the Alignment Index in the same way" in read.text
+    assert "Figure 11, which draws the Alignment Index in the same way" in report_text
+    for surface in (read.text, report_text, readme):
+        assert "has no finer drawing" not in surface and "The PDF shows" not in surface
+    for surface in (readme, inventory):
+        assert "whether the signals were rounded to nearest, down or up" in surface
+        assert "three ways of rounding" not in surface
+    # Figure 7a is described as the same index to two decimals, not as an agreement within a tolerance.
+    for surface in (read.text, report_text, readme):
+        assert "rounded to two decimals" in surface
+        assert "agree within" not in surface and "agree with these centres within" not in surface
+
+
+def test_figure8_printed_ranges_lie_inside_the_exact_ones(read, results):
+    """An end of a range said to fit is rounded inward, and the three texts print the same ends."""
+    p = results["figure8_plot"]
+    (lo, hi), (rlo, rhi) = p["shift"], p["ratio"]
+    surfaces = {"page": read.text, "report": tidy(" ".join(report._figure8(p))),
+                "README": tidy((ROOT / "README.md").read_text(encoding="utf-8"))}
+    found = {}
+    for name, words in surfaces.items():
+        shift = re.search(r"addition \(?(?:between )?about (\d\.\d+) (?:to|and) (\d\.\d+)", words)
+        ratio = re.search(r"multiplier(?:, considered separately, fits between| \()? ?about (\d\.\d+) (?:to|and) (\d\.\d+)",
+                          words)
+        assert shift and ratio, name
+        found[name] = (*shift.groups(), *ratio.groups())
+        a, b, c, d = map(F, found[name])
+        assert lo <= a < lo + F(1, 10 ** 4) and hi - F(1, 10 ** 4) < b <= hi, name
+        assert rlo <= c < rlo + F(1, 10 ** 6) and rhi - F(1, 10 ** 6) < d <= rhi, name
+        assert "rounded inward" in words, name
+    assert found["page"] == found["report"] == found["README"] == ("2.2835", "2.7404", "1.001893", "1.002074")
+
+
+def test_what_was_not_seen_is_the_signal_scores(read):
+    """After the reading of the dots, the texts no longer say that the index was not seen before rounding."""
+    texts = {name: tidy((ROOT / name).read_text(encoding="utf-8"))
+             for name in ("README.md", "CREDITS.md", "CLAIM_INVENTORY.md", "results/RESULTS.md")}
+    texts["page"] = read.text
+    for name, words in texts.items():
+        assert "index and its nine" not in words, name
+        assert "one and the same day" not in words, name
+    # The run of the released program gives unrounded scores for the public sample, so the sentence says “published”.
+    for name in ("README.md", "CREDITS.md", "results/RESULTS.md"):
+        assert "nine signal scores behind a published index were not seen before rounding, for any day" in texts[name] \
+            or "nine scores behind a published index were not seen before rounding, for any day" in texts[name], name
+    assert "the nine signal scores behind a published index before rounding, for any day" in texts["CLAIM_INVENTORY.md"]
+    assert "What was not seen is the nine signal scores behind a published index before rounding, for any day." in read.text
+    # Figure 7a also draws the index more finely than the label.
+    for name in ("README.md", "results/RESULTS.md", "page"):
+        assert "is known more finely than its label only from two drawings in the PDF, Figures 7a and 8" in texts[name], name
+        assert "behind an index" not in texts[name] and "only from the dots of Figure 8" not in texts[name], name
+
+
+def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, data):
+    assert data["figure10"][1]["model"] == "GPT-6.3 Astra (Max)"
+    texts = {name: tidy((ROOT / name).read_text(encoding="utf-8"))
+             for name in ("README.md", "CREDITS.md", "CLAIM_INVENTORY.md", "results/RESULTS.md",
+                          "THIRD_PARTY_NOTICES.md", "paper/PROVENANCE.md")}
+    texts["page"] = read.text
+    for name, words in texts.items():
+        # Figure 10 has rows named “GPT-6 Astra” and “GPT-6 Sol”; the tool that revised the audit ran GPT-6.3 Astra.
+        assert "GPT-6 in Codex" not in words.replace("“GPT-6 in Codex”", ""), name
+    assert "On 2026-12-25 the same model reviewed the corrected files" in texts["README.md"]
+    assert "On 2026-12-25 the same model reviewed the corrected files" in read.text
+    assert "On 2026-12-25 the same model, GPT-6.3 Astra in Codex, reviewed the corrected files" in texts["results/RESULTS.md"]
+    assert "**GPT-6.3 Astra in Codex**, the reader's model again, reviewed the corrected files on 2026-12-25" \
+        in texts["CREDITS.md"]
+    assert "Revision with the checks of the dots and of the board dates: GPT-6.3 Astra in Codex, 2026-12-25." in read.text
+    for name in ("README.md", "results/RESULTS.md", "page", "CREDITS.md"):
+        assert "every part of this audit was written by one of the two models in rows 1 and 2 of" in texts[name], name
+        assert "every check of it came from their two model families" in texts[name], name
+    # How the additions of that day were checked.
+    for phrase in ("using another PDF library and another solver", "Its review returned eight points, one of them graded necessary",
+                   "A new session of the same model then read that revision",
+                   "**Claude Sonnet 5.6 in Claude Code**, a model of the writer's family, read the corrected texts",
+                   "It returned nine points, two of them graded necessary",
+                   "No model of the reader's family has checked either of the two",
+                   "Only the writer's model has checked the corrections to the nine points of the last read",
+                   "GPT-6.3 Astra's review of 2026-12-25 covered those changes"):
+        assert phrase in texts["CREDITS.md"], phrase
+    assert "Claude Sonnet 5.6" not in " ".join(row["model"] for row in data["figure10"])
+    assert any(row["model"].startswith("Claude Sonnet 5.5") for row in data["figure10"])
+    for name in ("README.md", "results/RESULTS.md", "page"):
+        assert "the other model family has not checked those two" in texts[name], name
+
+
+def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
+    """One text size for running text: the chart's note sets none of its own."""
+    style = text[text.index("<style>"):text.index("</style>")]
+    assert ".errors .soft { margin: 4px 0 0; }" in style
+    sizes = sorted(set(re.findall(r"font(?:-size)?:\s*([^;}]+)", style)))
+    assert sizes == ["0.92em ui-monospace, Consolas, monospace", "12px system-ui, sans-serif",
+                     '16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif', "21px", "clamp(26px, 5vw, 34px)",
+                     "inherit"]
 
 
 def test_page_carries_the_disclosure_and_the_limits(read):
@@ -780,6 +927,12 @@ PAGE_GUARDS = [
      _an_old_tool_board_runs_past_the_change),
     ("changing weights alone exceeds the assumed allowance of the plot check",
      _a("figure8_plot", "nine", "minimax", value=F(3, 5))),
+    ("the highest positions of Figure 7a are the dots of the page rounded to two decimals",
+     _a("figure8_plot", "figure7a_rounded_matches", value=19)),
+    ("with signals rounded down or up only nine free weights rounded down fit the dots of the page",
+     _a("figure8_plot", "other_rounding", "down", "nine", "fits", value=False)),
+    ("the drawn index values of the page lie on both sides of their labels and within half a point",
+     _a("figure8_plot", "dot_minus_label", "min", value=F(1, 100))),
     ("the extra board checks cover the first two dates and one exception on the unmatched date",
      _no_exception_to_the_stated_slopes),
     ("the gap is smaller than every printed half-width of the index", _narrow_interval),

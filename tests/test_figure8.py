@@ -1,7 +1,10 @@
-"""Independent checks for the post hoc Figure 8 analysis."""
+"""Independent checks for the post hoc Figure 8 analysis.
+
+The cases that make each safeguard of `src/figure8.py` stop are in
+`test_figure8_guards.py`.
+"""
 from __future__ import annotations
 
-import copy
 from fractions import Fraction as F
 
 import pymupdf
@@ -10,6 +13,17 @@ import pytest
 import figure8
 import keyed
 import source
+
+HALF = F(1, 2)
+# The two fits under each way of rounding the signals: (rounding, weights, lower and upper bound of the minimum).
+FITS = [("nearest", "six", "0.7954156", "0.7954157"), ("nearest", "nine", "0.6252814", "0.6252815"),
+        ("down", "six", "0.6434574", "0.6434575"), ("down", "nine", "0.5113069", "0.5113070"),
+        ("up", "six", "1.0649576", "1.0649577"), ("up", "nine", "0.7396360", "0.7396361")]
+FIT_IDS = [f"{way}-{key}" for way, key, _, _ in FITS]
+
+
+def _fit(p, way, key):
+    return p[key] if way == "nearest" else p["other_rounding"][way][key]
 
 
 def test_figure8_drawing(results):
@@ -23,6 +37,9 @@ def test_figure8_drawing(results):
     assert F("0.469") < p["max_half_width_error"] < F("0.470")
     assert F("0.00479") < p["max_figure7a_error"] < F("0.00480")
     assert F("0.31520") < p["max_alignment_error"] < F("0.31522")
+    assert p["max_label_error"] == max(-p["dot_minus_label"]["min"], p["dot_minus_label"]["max"])
+    assert p["max_alignment_error"] == max(-p["figure11"]["dot_minus_weighted_labels"]["min"],
+                                           p["figure11"]["dot_minus_weighted_labels"]["max"])
     assert p["rank_mismatches"] == []
     # The integer intervals overlap. Their plotted ends appear in the reverse order.
     assert F("1220.619") < p["rows"][13]["low"] < F("1220.620")
@@ -67,64 +84,116 @@ def test_figure8_ranges(results):
     assert results["a6"]["feasible"] and results["a9"]["feasible"]
 
 
+def test_figure8_signed_differences(results):
+    """Which way the labels were rounded: a drawn value on both sides of its label means to nearest."""
+    p = results["figure8_plot"]
+    f11 = p["figure11"]
+    for spread, low, high, above, below in (
+            (p["dot_minus_label"], "-0.49625", "0.38294", 10, 10),
+            (p["half_width_minus_label"], "-0.46951", "0.34734", 7, 13),
+            (f11["dot_minus_label"], "-0.49272", "0.47571", 6, 14),
+            (f11["half_width_minus_label"], "-0.49568", "0.48408", 16, 4),
+            (f11["dot_minus_weighted_labels"], "-0.31521", "0.25728", 14, 6)):
+        assert F(low) - F("0.00001") < spread["min"] < F(low) + F("0.00001")
+        assert F(high) - F("0.00001") < spread["max"] < F(high) + F("0.00001")
+        assert (spread["above"], spread["below"]) == (above, below)
+        assert -HALF < spread["min"] < 0 < spread["max"] < HALF
+    # The same differences from the rows, without the helper that counts them.
+    labels = [row["centre"] - round(row["centre"]) for row in p["rows"]]
+    assert (min(labels), max(labels)) == (p["dot_minus_label"]["min"], p["dot_minus_label"]["max"])
+    assert sum(v > 0 for v in labels) == 10
+
+
+def test_figure7a_is_figure8_to_two_decimals(results):
+    p = results["figure8_plot"]
+    assert p["figure7a_positions"] == 73 and p["figure7a_rounded_matches"] == p["n"] == 20
+    assert 0 < p["figure7a_grid_error"] < F("0.000002")
+    for row in p["rows"]:
+        # Python rounds the fraction itself to two decimals; no dot lies on a half hundredth.
+        assert abs(row["figure7a_by_position"] - round(row["centre"], 2)) < F("0.000002")
+        assert abs(row["figure7a_by_position"] - row["centre"]) < F("0.005002")
+    # The dots carry more than two decimals: most lie well away from a two-decimal number.
+    assert sum(abs(row["centre"] - round(row["centre"], 2)) > F("0.001") for row in p["rows"]) >= 15
+
+
 def test_figure8_allowance(results):
     p = results["figure8_plot"]
     assert p["plot_allowance"] == F("0.1") and p["total_allowance"] == F("0.6")
-    for key, low, high in (("six", "0.7954156", "0.7954157"), ("nine", "0.6252814", "0.6252815")):
-        fit = p[key]
-        assert F(low) < fit["minimax"] < F(high)
-        assert not fit["fits"] and fit["minimax"] > p["total_allowance"]
-        assert fit["excess_over_rounding"] == fit["minimax"] - F("0.5")
+    assert set(p["other_rounding"]) == {"down", "up"}
+    fitting = []
+    for way, key, low, high in FITS:
+        fit = _fit(p, way, key)
+        assert F(low) < fit["minimax"] < F(high), (way, key)
+        assert fit["fits"] == (fit["minimax"] <= p["total_allowance"])
+        assert fit["excess_over_rounding"] == fit["minimax"] - HALF
+        if fit["fits"]:
+            fitting.append((way, key))
+    # With a tenth of a point per dot only nine free weights with signals rounded down fit.
+    assert fitting == [("down", "nine")]
 
 
-@pytest.mark.parametrize("key", ["six", "nine"])
-def test_figure8_certificates(key, results, data):
-    """Recover both bounds using all nine columns in their keyed form."""
+@pytest.mark.parametrize("way, key, low, high", FITS, ids=FIT_IDS)
+def test_figure8_certificates(way, key, low, high, results, data):
+    """Recover the bound of each of the six fits from the rows named in its certificate."""
     p = results["figure8_plot"]
-    fit = p[key]
+    fit = _fit(p, way, key)
     shares, dual = fit["weights"], fit["dual"]
     assert set(shares) == set(keyed.capability_weights())
     assert sum(shares.values()) == 1 and min(shares.values()) >= 0
     if key == "six":
         assert all(shares[s] == F(2, 7) for s in keyed.MAIN_SIGNALS)
+    # The target is the dot moved to the middle of where the exact scores can lie.
+    middle = figure8.ROUNDING[way]
+    assert middle == {"nearest": 0, "down": HALF, "up": -HALF}[way]
+    targets = [dot["centre"] - middle for dot in p["rows"]]
     errors = []
-    for row, dot in zip(data["figure10"], p["rows"], strict=True):
-        errors.append(sum(row["cells"][s][0] * w for s, w in shares.items()) - dot["centre"])
+    for row, target in zip(data["figure10"], targets, strict=True):
+        errors.append(sum(row["cells"][s][0] * w for s, w in shares.items()) - target)
     assert max(map(abs, errors)) == fit["minimax"]
     terms = dual["terms"]
     assert all(term["sign"] in (-1, 1) and term["multiplier"] >= 0 for term in terms)
     assert sum(term["multiplier"] for term in terms) == 1
     assert all(1 <= term["row"] <= 20 for term in terms)
     assert all(term["sign"] * errors[term["row"] - 1] == fit["minimax"] for term in terms)
-    # This signed combination is invariant across all admissible weights
-    # because the coefficient on every free share has the same value.
+
     def combine(values):
         return sum(t["sign"] * t["multiplier"] * values[t["row"] - 1] for t in terms)
 
-    free = keyed.TOOL_SIGNALS if key == "six" else shares
-    for s in free:
-        assert combine([row["cells"][s][0] for row in data["figure10"]]) == dual["k"]
-    assert combine(errors) == dual["lower_bound"] == fit["minimax"]
+    # For any admissible weights the worst error is at least the combined error, and that is
+    # at least k times the free share minus the combined target, because no free column
+    # combines to less than k. A share above zero in the best fit combines to exactly k.
+    free = keyed.TOOL_SIGNALS if key == "six" else tuple(shares)
+    fixed = [s for s in shares if s not in free]
+    column = {s: combine([row["cells"][s][0] for row in data["figure10"]]) for s in shares}
+    assert min(column[s] for s in free) == dual["k"]
+    assert all(column[s] == dual["k"] for s in free if shares[s] > 0)
+    z = 1 - sum(shares[s] for s in fixed)
+    bound = dual["k"] * z + sum(shares[s] * column[s] for s in fixed) - combine(targets)
+    assert bound == dual["lower_bound"] == fit["minimax"] == combine(errors)
+    if (way, key) == ("up", "six"):
+        # The one fit with a share at zero, where the columns need not all combine to k.
+        assert [s for s in free if shares[s] == 0] == ["Web retrieval"]
 
 
-@pytest.mark.parametrize("key", ["six", "nine"])
-def test_figure8_scipy(key, data, results):
-    """Solve both problems with a second LP solver and explicit nine-share bounds."""
+@pytest.mark.parametrize("way, key, low, high", FITS, ids=FIT_IDS)
+def test_figure8_scipy(way, key, low, high, data, results):
+    """Solve each of the six problems with a second LP solver and explicit nine-share bounds."""
     scipy = pytest.importorskip("scipy.optimize")
     p = results["figure8_plot"]
     names = (*keyed.MAIN_SIGNALS, *keyed.TOOL_SIGNALS)
+    middle = {"nearest": 0.0, "down": 0.5, "up": -0.5}[way]
     a, b = [], []
     for row, dot in zip(data["figure10"], p["rows"], strict=True):
         x = [row["cells"][s][0] for s in names]
         a.extend((x + [-1], [-v for v in x] + [-1]))
-        b.extend((float(dot["centre"]), -float(dot["centre"])))
+        b.extend((float(dot["centre"]) - middle, -(float(dot["centre"]) - middle)))
     bounds = [(0, None)] * 10
     if key == "six":
         bounds[:3] = [(2 / 7, 2 / 7)] * 3
     alt = scipy.linprog([0] * 9 + [1], A_ub=a, b_ub=b, A_eq=[[1] * 9 + [0]], b_eq=[1],
                         bounds=bounds, method="highs")
     assert alt.success
-    assert abs(alt.fun - float(p[key]["minimax"])) < 1e-8
+    assert abs(alt.fun - float(_fit(p, way, key)["minimax"])) < 1e-8
 
 
 def test_figure8_solver_fault():
@@ -135,45 +204,15 @@ def test_figure8_solver_fault():
     assert fit["fits"]
 
 
-def test_figure8_bad_certificate():
-    # The residuals supplied here would imply an error of 1, but both
-    # observations actually have zero error for the sole admissible weight.
-    with pytest.raises(figure8.PlotError, match="lower and upper"):
-        figure8._dual([[1], [1]], [1, 1], [1, -1], 1, 1)
+def test_figure8_bound_with_a_share_at_zero():
+    """One row (1, 5, ..., 5) with target zero: the best fit puts everything on the first share.
 
-
-def _stream(xref):
-    source.check_pdf()
-    with pymupdf.open(source.PDF) as pdf:
-        return pdf.xref_stream(xref).decode("latin1")
-
-
-@pytest.mark.parametrize("entry", [0, 1])
-def test_figure8_bad_labels(data, entry):
-    rows = copy.deepcopy(data["figure8"])
-    pair = list(rows[0]["cells"]["Index"])
-    pair[entry] += 1
-    rows[0]["cells"]["Index"] = pair
-    with pytest.raises(figure8.PlotError, match="round to the label"):
-        figure8._plot(_stream(1232), (1200, 1300, 1400), rows)
-
-
-def test_figure8_bad_midpoint(data):
-    stream = _stream(1232).replace("314.633635 252.98 m", "314.633735 252.98 m")
-    with pytest.raises(figure8.PlotError, match="midpoint"):
-        figure8._plot(stream, (1200, 1300, 1400), data["figure8"])
-
-
-def test_figure8_bad_scatter():
-    # Preserve the three-panel match, but compare the wrong set of 20 centres.
-    with pytest.raises(figure8.PlotError, match="Figure 7a and Figure 8"):
-        figure8._scatter(_stream(1210), list(range(20)))
-
-
-@pytest.mark.parametrize(("old", "new", "reason"), [
-    ("272.460487", "272.460687", "tick spacing"),
-    ("252.98 cm /P0 Do", "252.98 cm /Other Do", "20 dots"),
-])
-def test_figure8_bad_drawing(data, old, new, reason):
-    with pytest.raises(figure8.PlotError, match=reason):
-        figure8._plot(_stream(1232).replace(old, new), (1200, 1300, 1400), data["figure8"])
+    The other eight shares are zero and their columns combine to 5, more than
+    the 1 of the first. The lower bound uses the smallest of them and equals
+    the error of 1.
+    """
+    fit = figure8._minimax([[1] + [5] * 8], [F(0)], [])
+    assert fit["minimax"] == 1 and not fit["fits"]
+    assert list(fit["weights"].values()) == [1] + [0] * 8
+    assert fit["dual"]["k"] == 1 and fit["dual"]["lower_bound"] == 1
+    assert fit["dual"]["terms"] == [{"row": 1, "sign": 1, "multiplier": 1}]

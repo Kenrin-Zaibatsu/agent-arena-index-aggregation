@@ -4,8 +4,9 @@ In all 20 rows of Figure 10 of the paper named below, the printed Agent Arena
 Index is higher than the weighted average of the nine scores printed beside it,
 by 2.00 to 3.15 points, where rounding to the nearest whole number allows a
 difference of at most 1. What the difference is could not be established: the
-index and its nine scores of one and the same day were not seen before
-rounding.
+nine scores behind a published index were not seen before rounding, for any
+day, and the index of Figure 10 is known more finely than its label only from
+two drawings in the PDF, Figures 7a and 8.
 
 This audit was planned and run by Claude Fable 5.2, an AI model, which is also
 the model ranked first in the table under test. The main numbers had been seen
@@ -68,9 +69,11 @@ This audit asks three things:
 
 **The dots in Figure 8 (post hoc, 2026-12-25).** The PDF records the
 positions of the dots more precisely than the whole-number labels. The
-build reads their coordinates and checks the axis, the bar midpoints and
-the highest 20 horizontal positions in Figure 7a. These checks of the
-drawing cannot establish its accuracy against the underlying scores.
+build reads their coordinates and checks the axis and the bar midpoints.
+Figure 7a draws the same index to two decimals, and its highest 20 positions
+match the 20 dots rounded to two decimals, to within 0.00001 point. These
+checks of the drawing cannot establish its accuracy against the underlying
+scores.
 
 In this check the dots replace the whole-number index labels as targets.
 Suppose that each dot is accurate to **0.10 point** and that each signal
@@ -78,10 +81,20 @@ was rounded to the nearest integer. The weighted average of the nine labels
 can then differ from the dot by at most **0.60 point**. With no addition
 or multiplier, the smallest possible worst error across the 20 rows is
 0.795416 point when varying the six tool weights within their combined
-share, or 0.625281 when varying all nine nonnegative shares summing to one.
-Under these assumptions reweighting alone fails. With the stated weights,
-even the dots taken as exact allow either an addition (about 2.283441 to
-2.740477) or a multiplier (about 1.001892544 to 1.002074416). See §4.1 of
+share, or 0.625281 when varying all nine nonnegative shares summing to one
+(both rounded to six decimals). Under these assumptions reweighting alone
+fails.
+
+The paper does not say how the signals were rounded. If they were rounded
+down, nine free shares would need only about 0.011307 point per dot, so this
+check would not exclude them. The six tool weights fail whether the signals
+were rounded to nearest, down or up. If the dots show the scores, the index
+labels of Figure 8 were rounded to the nearest whole number. For the nine
+signals this audit found no finer drawing in the PDF.
+
+With the stated weights, even the dots taken as exact allow either an
+addition (about 2.2835 to 2.7404) or a multiplier (about 1.001893 to
+1.002074). The ends are rounded inward. See §4.1 of
 [the report](results/RESULTS.md). The slider still uses only the integer labels.
 
 **The released program** (`arena-rank` at commit `281c1e9`).
@@ -146,8 +159,8 @@ the board of 2026-12-17 does not meet that. The six weights inside the tool
 group could not be verified from these boards. The three published indexes carry
 different offsets, so published indexes of one day can sit at different
 levels. None of this shows what the levels were on the day of the paper's
-figures. The index and its nine signal scores of one and the same day were not
-seen before rounding. Only the maintainers can confirm how the level was set.
+figures. The nine signal scores behind a published index were not seen before
+rounding, for any day. Only the maintainers can confirm how the level was set.
 
 ## Limits
 
@@ -175,8 +188,14 @@ seen before rounding. Only the maintainers can confirm how the level was set.
   against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of
   another family, which had also first raised the question on 2026-12-18. Its
   findings were used to correct the text. GPT-6.3 Astra is in the table under
-  test as well, in row 2. GPT-6 in Codex reviewed the corrected files and
-  revised the audit on 2026-12-25. `CREDITS.md` gives the review history.
+  test as well, in row 2. On 2026-12-25 the same model reviewed the corrected
+  files and revised the audit, adding the Figure 8 analysis and the board
+  checks. Claude Fable 5.2 then reviewed that revision, recomputed its numbers
+  with separate code and corrected eight points. Two of those corrections add
+  to the analysis of the dots, and the other model family has not checked
+  those two. So every part of this audit was written by one of the two models
+  in rows 1 and 2 of the table under test, and every check of it came from
+  their two model families. `CREDITS.md` gives the review history.
 
 ## Run it
 

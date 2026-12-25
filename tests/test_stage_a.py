@@ -486,9 +486,19 @@ def test_report_stops_when_no_ratio_with_five_decimals_fits(data, results, relea
     narrow["a4"].update(low=F("1.001741"), high=F("1.001749"))
     with pytest.raises(report.ReportError, match="one ratio with five decimals fits all rows"):
         report.markdown(data, narrow, statements.check(data), released, boards)
-    # One step wider, the same range is printed.
+    # Widened until it holds one number with five decimals, the range is printed, with both ends at that number.
     narrow["a4"].update(low=F("1.001741"), high=F("1.001751"))
     assert "for any ratio from 1.00175 to 1.00175." in report.markdown(data, narrow, statements.check(data), released, boards)
+
+
+def test_report_stops_when_the_results_say_that_no_ratio_fits(data, results, released, boards):
+    """The results say by a flag of their own whether any ratio fits every row. With the true ends of
+    the range and that flag set, the record contradicts itself, and the report is not written."""
+    assert not results["a4"]["empty"] and results["a4"]["low"] < results["a4"]["high"]
+    flagged = copy.deepcopy(results)
+    flagged["a4"]["empty"] = True
+    with pytest.raises(report.ReportError, match="one ratio with five decimals fits all rows"):
+        report.markdown(data, flagged, statements.check(data), released, boards)
 
 
 # --------------------------------------------------------------------------

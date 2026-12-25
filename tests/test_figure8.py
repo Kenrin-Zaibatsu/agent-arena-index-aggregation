@@ -9,6 +9,8 @@ its least-squares fits.
 """
 from __future__ import annotations
 
+import re
+from collections import Counter
 from fractions import Fraction as F
 
 import pymupdf
@@ -74,32 +76,76 @@ def test_figure8_rendered_coordinates(data, results):
         assert abs(scale(bars[i].x1) - float(row["high"])) < .001
 
 
+def _placed(pdf, page, xref):
+    """How a page places a form along x: the scale and the shift of the matrix in force where the
+    page draws the form, followed through the page's own operators (`q`, `Q`, `cm`, `Do`)."""
+    sheet = pdf[page - 1]
+    names = {name: number for number, name, _, _ in sheet.get_xobjects()}
+    text = b"\n".join(pdf.xref_stream(number) for number in sheet.get_contents()).decode("latin-1")
+    text = re.sub(r"\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]*>", " ", text)      # the strings of the page's text are no operators
+    matrix, kept, numbers, name, found = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), [], [], None, []
+    for token in re.findall(r"/[^\s/\[\]<>()]+|[-+]?(?:\d+\.?\d*|\.\d+)|[A-Za-z*'\"]+", text):
+        if token[0] in "+-.0123456789":
+            numbers.append(float(token))
+            continue
+        if token == "q":
+            kept.append(matrix)
+        elif token == "Q":
+            matrix = kept.pop()
+        elif token == "cm":
+            a, b, c, d, e, f = numbers[-6:]
+            A, B, C, D, E, G = matrix
+            matrix = (a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D, e * A + f * C + E, e * B + f * D + G)
+        elif token == "Do" and names.get(name) == xref:
+            found.append(matrix)
+        name = token[1:] if token.startswith("/") else name
+        numbers = []
+    (scale, turned, sheared, _, shift, _), = found      # the page draws the form once
+    assert turned == sheared == 0
+    return scale, shift
+
+
+def _frames(sheet, times=7):
+    """The rectangles that a page sets as a frame exactly this many times, in the units of the page."""
+    seen = Counter(tuple(item[1]) for path in sheet.get_drawings(extended=True) if path["type"] == "clip"
+                   for item in path["items"] if item[0] == "re")
+    return [frame for frame, count in seen.items() if count == times]
+
+
 def test_figure8_rendered_bars(results):
     """Figures 1a and 6a as the page draws them, independently of the reading of their forms.
 
-    Each box is the frame of one panel on its page, in the units of the page;
-    the ticks are the short strokes at the panel's left edge inside it.
+    The frame of a panel is taken from the page: the one rectangle that the page sets as a frame
+    seven times with its left side at the place given below, in the units of the page. The ticks
+    are the short strokes just left of that frame, each panel's own. The build read each panel
+    between two edges in the units of its form. Page 3 draws its form at a scale of 1.00005 and
+    page 13 at 0.89658; carried over by the matrix with which the page draws the form, the two
+    edges are the two sides of the frame.
     """
     dots = [float(row["centre"]) for row in results["figure8_plot"]["rows"]]
     stored = results["figure8_plot"]["panels_with_bars"]
-    frames = {}
+    frames, placed = {}, {}
     with pymupdf.open(source.PDF) as pdf:
-        for name, page, tick_x, labels, (x0, y0, x1, y1) in (
-                ("Figure 1a", 3, 101.21, (800, 1000, 1200, 1400), (103.72, 87, 257.16, 193)),
-                ("Figure 6a, by cost", 13, 100.081, (1000, 1200, 1400, 1600), (102.33, 80, 206.47, 170)),
-                ("Figure 6a, by time", 13, 100.081, (1000, 1200, 1400, 1600), (218.70, 80, 322.84, 170))):
-            paths = pdf[page - 1].get_drawings()
+        for name, page, xref, left_side, tick_x, labels in (
+                ("Figure 1a", 3, 990, 103.711, 101.21, (800, 1000, 1200, 1400)),
+                ("Figure 6a, by cost", 13, 1276, 102.322, 100.081, (1000, 1200, 1400, 1600)),
+                ("Figure 6a, by time", 13, 1276, 206.655, 204.414, (1000, 1200, 1400, 1600))):
+            sheet = pdf[page - 1]
+            (x0, y0, x1, y1), = [frame for frame in _frames(sheet) if abs(frame[0] - left_side) < .001]
+            frames[name] = (x0, x1)
+            paths = sheet.get_drawings()
             ticks = sorted((q["rect"].y0 for q in paths if q["type"] == "fs" and q["rect"].height == 0
                             and abs(q["rect"].x0 - tick_x) < 0.01 and y0 < q["rect"].y0 < y1), reverse=True)
-            assert len(ticks) == len(labels), name
+            assert len(ticks) == len(labels) and x0 - 3 < tick_x < x0, name
+            # A bar lies inside the frame. The frame's left side is drawn as a stroke too, from its
+            # lower to its upper side, and so does not lie inside.
             bars = [q["rect"] for q in paths if q["type"] == "s" and q["rect"].width == 0 and q["rect"].height > 0
                     and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 and q["rect"].y1 < y1]
             assert len(bars) == stored[name]["bars"] and stored[name]["page"] == page, name
-            frames[name] = (x0, x1)
-            # The build looked for the bars between two edges of its own, in the units of the form.
-            # They are as far apart as the two sides of this panel's frame on the page.
-            width = stored[name]["right_edge"] - stored[name]["left_edge"]
-            assert abs(float(width) - (x1 - x0)) < .02, name
+            # The two edges between which the build looked for the bars, carried over to the page.
+            placed[name] = scale, shift = _placed(pdf, page, xref)
+            assert abs(shift + scale * float(stored[name]["left_edge"]) - x0) < .001, name
+            assert abs(shift + scale * float(stored[name]["right_edge"]) - x1) < .001, name
             # Each bar is the interval of one model: a round mark stands at its middle, and there are no other marks.
             marks = [q["rect"] for q in paths if q["type"] in ("f", "fs") and len(q["items"]) >= 4
                      and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 < y1
@@ -109,21 +155,24 @@ def test_figure8_rendered_bars(results):
                 assert any(abs((m.x0 + m.x1) / 2 - bar.x0) < .05 and abs((m.y0 + m.y1) / 2 - (bar.y0 + bar.y1) / 2) < .05
                            for m in marks), name
 
-            def scale(y):
+            def scale_of(y):
                 return labels[0] + (ticks[0] - y) * (labels[-1] - labels[0]) / (ticks[0] - ticks[-1])
 
-            middles = sorted((scale((r.y0 + r.y1) / 2) for r in bars), reverse=True)
+            middles = sorted((scale_of((r.y0 + r.y1) / 2) for r in bars), reverse=True)
             assert max(abs(m - d) for m, d in zip(middles[:20], dots, strict=True)) < .001, name
             # The twenty-first bar is no dot of Figure 8: it lies well below the lowest of them.
             assert middles[20] < dots[-1] - 1, name
+    assert placed == {"Figure 1a": (1.00005, 72.137), "Figure 6a, by cost": (0.89658, 72.0),
+                      "Figure 6a, by time": (0.89658, 72.0)}
     # The two panels of Figure 6a are drawn by one form, have the same number of bars and agree with
     # Figure 8 equally well, so the numbers above would be the same had one panel been read twice.
-    # The edges tell them apart: the second panel was read as far to the right of the first as its
-    # frame stands on the page, and the two do not overlap.
+    # The edges tell them apart: each pair is the frame of its own panel, and the two frames stand
+    # side by side on the page.
     cost, time = stored["Figure 6a, by cost"], stored["Figure 6a, by time"]
     assert cost["right_edge"] < time["left_edge"]
-    apart = frames["Figure 6a, by time"][0] - frames["Figure 6a, by cost"][0]
-    assert apart > 100 and abs(float(time["left_edge"] - cost["left_edge"]) - apart) < .02
+    assert frames["Figure 6a, by cost"][1] < frames["Figure 6a, by time"][0]
+    assert abs((frames["Figure 6a, by cost"][1] - frames["Figure 6a, by cost"][0]) - 93.380) < .001
+    assert abs((frames["Figure 6a, by time"][0] - frames["Figure 6a, by cost"][0]) - 104.333) < .001
 
 
 def test_the_highest_bars_of_figures_1a_and_6a_are_the_dots(results):
@@ -133,7 +182,11 @@ def test_the_highest_bars_of_figures_1a_and_6a_are_the_dots(results):
     # Where each panel was read, as the PDF writes its left edge.
     assert {name: panel["left_edge"] for name, panel in bars.items()} == {
         "Figure 1a": F("31.572"), "Figure 6a, by cost": F("33.81975"), "Figure 6a, by time": F("150.18753")}
-    assert all(panel["left_edge"] < panel["right_edge"] for panel in bars.values())
+    # Each right edge is the left one plus the width of the frame as the PDF writes it.
+    assert {name: panel["right_edge"] for name, panel in bars.items()} == {
+        "Figure 1a": F("31.572") + F("153.4537700787"), "Figure 6a, by cost": F("33.81975") + F("104.15138"),
+        "Figure 6a, by time": F("150.18753") + F("104.15138")}
+    assert [float(panel["right_edge"]) for panel in bars.values()] == [185.0257700787, 137.97113, 254.33891]
     assert F("0.000006") < bars["Figure 1a"]["max_difference"] < F("0.000007")
     for name in ("Figure 6a, by cost", "Figure 6a, by time"):
         assert F("0.000036") < bars[name]["max_difference"] < F("0.000037")
@@ -424,7 +477,7 @@ def test_a_label_is_out_of_reach_in_every_best_set_only_if_the_whole_range_is():
     # They run up to 11: there the two ranges meet, so some best set gives the printed index.
     assert [row["in_every_best_set"] for row in far({1: ("10", "11")})] == [False]
     assert [row["in_every_best_set"] for row in far({1: ("9", "11.5")})] == [False]
-    # Too low at one end and too high at the other: the best sets between the two are in reach.
+    # Too low at one end and too high at the other: some best sets between the two are in reach.
     assert [row["in_every_best_set"] for row in far({1: ("10", "14")})] == [False]
     assert [row["in_every_best_set"] for row in far({1: ("13.5", "14")}, signals=("14", "20"))] == [True]
     # A row within reach of the weights returned is not listed, whatever the other best sets give.
@@ -439,8 +492,9 @@ def test_a_row_out_of_reach_at_both_ends_and_within_reach_between():
     """Two rows. The first is nine tens with target 8: its error is +2 for all weights, so the minimum
     is 2 and every set of weights that keeps the second row within 2 of its target is a best one.
     The second is (10, 14, …, 14) with target 12: its weighted labels run from 10 to 14 over the best
-    sets. A printed 12 is more than one point from 10 and from 14, on opposite sides, and the best
-    sets between the two give it."""
+    sets. A printed 12 is more than one point from 10 and from 14, on opposite sides, and some best
+    sets between the two give it: with a share w for the first signal the weighted labels are
+    14 - 4w, within one point of 12 for w from 1/4 to 3/4 and not outside that."""
     rows, targets = [[F(10)] * 9, [F(10), *[F(14)] * 8]], [F(8), F(12)]
     assert figure8._minimax(rows, targets, [])["minimax"] == 2
     assert figure8._over_best_sets(rows, targets, [], F(2), 2) == (10, 14)

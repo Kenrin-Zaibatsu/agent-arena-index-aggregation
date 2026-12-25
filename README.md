@@ -220,7 +220,11 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   in which it had made its revision, and returned 16 further points, which
   Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in Codex read those
   corrections too, in a new session, and returned 20 more points, which
-  Claude Fable 5.2 checked and corrected as well.
+  Claude Fable 5.2 checked and corrected as well. In another new session
+  GPT-6.3 Astra in Codex read those corrections in turn: it found twelve of
+  its 20 points resolved, five resolved in part and three resolved with a new
+  fault at the same place, and returned 21 more points, which Claude Fable
+  5.2 checked and corrected.
   Those last corrections have been checked only within the writer's model
   family. So every part of this audit was written by one of the two models in
   rows 1 and 2 of the table under test, and every check of it came from their
@@ -241,10 +245,16 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   writes nothing. It does not compare any other file with `SHA256SUMS`.
 - The third line runs the tests; `-rs` makes it print why a test was skipped.
 - The planted-fault check (last line) makes one change at a time to a copy
-  of the code and confirms that a test then fails. The tests write down which
-  of them were selected for a change and what each did, and the check reads
-  that record. A change counts only if every selected test has a result, so
-  a run that ends early does not count. Among its changes it takes
+  of the code and confirms that a test then fails. Its rule stands in full
+  at the top of `tests/mutation_check.py`; what follows is its outline. The
+  tests write down which of them were selected for a change and what each
+  did, and the check reads that record. It first runs the whole suite on the
+  unchanged copy, where every test must pass or be skipped. A change counts
+  only if every selected test has a result and no other test has one, so a
+  run that ends early does not count, and only through a test that passed on
+  the unchanged copy and fails under the change. An error in a fixture,
+  before the call of a selected test or after it, keeps a change from
+  counting, whatever the test itself did. Among its changes the check takes
   out, one at a time, every safeguard of `src/report_bc.py`, of the reader
   page (`src/page.py`), of the Figure 8 check (`src/figure8.py`) and of the
   section on the dots in the report. A safeguard can join several conditions.
@@ -254,23 +264,30 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   and each requirement that a safeguard of the two sections joins with `and`.
   Only the outermost conditions are separated; one that is itself built from
   several is taken out as one, and a safeguard with a single condition has
-  that one. Such a removal counts only if every test case selected for that
-  condition then fails because nothing stopped. Five conditions have no case
-  of that kind: with one of them gone, an input that makes it hold is still
-  stopped. For a count of dots or of bars other than 20 in Figure 8 the next
-  safeguard stops. For panels of Figure 7a that disagree, and for a fit in
-  which no share is left free, the code fails with an error or a later
-  safeguard stops, depending on the input. The fifth is the report's
-  requirement that not every row of Figure 11 has its model in Figure 7a:
-  there the code fails with an error for the results as the build stores
-  them, not for every made-up input. The check names how the cases written
-  for each of the five end, and for them the removal counts when every case
-  fails in exactly the way named. A failure in any other way is printed as
-  such and does not count. Where a safeguard is taken out whole, one failing
-  test among those selected for it is enough, also when another of them was
-  skipped. An error before or after the call of a selected test keeps a
-  change from counting. Under each change the check prints every selected
-  test that did not pass, with how it ended. The four conditions of the
+  that one. Such a removal counts only if the tests selected for it are
+  exactly the cases written for that condition and each of them then fails
+  because nothing stopped: pytest reports that the error the case waits for
+  did not come. Five conditions have no case of that kind: with one of them
+  gone, an input that makes it hold is still stopped. For a count of dots or
+  of bars other than 20 in Figure 8 the next safeguard stops. For panels of
+  Figure 7a that disagree, and for a fit in which no share is left free, the
+  code fails with an error or a later safeguard stops, depending on the
+  input. The fifth is the report's requirement that not every row of Figure
+  11 has its model in Figure 7a: there the code fails with an error for the
+  results as the build stores them, not for every made-up input. The check
+  names how the cases written for each of the five end, by the message of the
+  later safeguard or by the name of the error and the function in which it
+  arises, and for them the removal counts when every case fails in exactly
+  the way named. A failure in any other way is printed as such and does not
+  count. Where a safeguard is taken out whole, one failing test among those
+  selected for it is enough, also when another of them was skipped. Under
+  each change the check prints every selected test that did not pass or that
+  met an error after its call, with what pytest reported of how it ended. The
+  check reads those reports and does not look into a test, so they show how a
+  test ended and not why. Where a stop of the Figure 8 check has a single
+  condition, taking it out whole and taking out its condition are the same
+  change to the code, made by two entries; the last line of the output counts
+  both the entries and the different changes. The four conditions of the
   helper that asks a spread to lie on both sides of zero and within half a
   point are taken out by four entries of their own. Of the sixteen other
   safeguards of `src/report.py` it takes out four. The other twelve have no

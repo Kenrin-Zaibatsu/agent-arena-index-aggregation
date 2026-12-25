@@ -67,7 +67,10 @@ READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the
                "well, in the session in which it had made its revision, and returned 16 further points, "
                "which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in Codex read those corrections "
                "too, in a new session, and returned 20 more points, which Claude Fable 5.2 checked and "
-               "corrected as well. Those last corrections have been checked only "
+               "corrected as well. In another new session GPT-6.3 Astra in Codex read those corrections in "
+               "turn: it found twelve of its 20 points resolved, five resolved in part and three resolved "
+               "with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
+               "checked and corrected. Those last corrections have been checked only "
                "within the writer's model family. So every "
                "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
                "every check of it came from their two model families.")
@@ -417,7 +420,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     # ---- what else fits ----
     w('<h2 id="h-else">What else would fit the whole-number labels?</h2>')
     # Printed with five decimals, each end rounded inward: the two printed ends must lie in the range.
-    _require(_printable(a4["low"], a4["high"], 5), "one ratio with five decimals fits every row of the page")
+    # The results also say by a flag of their own whether any ratio fits; it has to agree.
+    _require(not a4["empty"] and _printable(a4["low"], a4["high"], 5),
+             "one ratio with five decimals fits every row of the page")
     tight = a["a5"][0]
     _require(all(item["no_solution"] for item in a["a5"]) and tight["delta"] == Fraction(5, 10000),
              "rounding of the printed tool weights closes no row of the page")
@@ -683,7 +688,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       "after that read: Claude Fable 5.2 in Claude Code, 2026-12-25. Second read of the corrections: "
       "GPT-6.3 Astra in Codex, 2026-12-25. Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. "
       "Third read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude "
-      "Fable 5.2 in Claude Code, 2026-12-25. The numbers "
+      "Fable 5.2 in Claude Code, 2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, "
+      "2026-12-25. Correction after the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. "
+      "The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
       "</p></footer>")

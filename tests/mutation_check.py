@@ -5,34 +5,55 @@
 A copy of `src/` is made in a temporary folder, beside copies of every file
 the code pins: the PDF, the frozen pre-registration, the stored boards with
 their manifest, the pinned files of the released code and what the second
-command wrote. The whole test suite must pass on the unchanged copy. Then, for
+command wrote. The whole test suite is first run on the unchanged copy, where
+every test must pass or be skipped (“The unchanged copy” below). Then, for
 each entry below, one guard is removed or one constant is changed in a fresh
 copy and the named tests are run against it. Nothing in the project folder is
 changed.
 
 What counts. `tests/conftest.py` writes down which tests pytest selected and
 what each of them did, and the check reads that record, not the summary that
-pytest prints. An entry counts as caught when every selected test has a result
-and one of them failed in its call. A run that ended before a selected test
-had its result counts as not caught and is printed as INCOMPLETE, so a run
-that stops at the first failure cannot stand for all its cases. An error
-before a test is called or after its call (in a fixture) is no failure of the
-test, and with one among the selected tests the entry counts as not caught. A
+pytest prints. An entry counts as caught when every selected test has a result,
+no other test has one, and one of the selected tests failed in its call. A run
+that ended before a selected test had its result counts as not caught and is
+printed as INCOMPLETE, so a run that stops at the first failure cannot stand
+for all its cases. A result of a test that was not selected, or a test
+selected twice, is printed as NOT AS SELECTED. An error in a fixture, before a
+test is called or after its call, is no failure of the test. It is written
+down beside what the test itself did, whether that was a pass, a failure or a
+skip, and with one among the selected tests the entry counts as not caught. A
 skipped test is no failure either; it does not keep an entry from counting
 when another selected test failed, except under the stricter rule below.
 Options that pytest would take from the variable `PYTEST_ADDOPTS` are not
 passed on.
 
-Under each entry the check prints every selected test that did not pass, with
-how it ended: nothing stopped (pytest's “DID NOT RAISE”), another safeguard
-stopped (with its message), an assertion failed, an error (with its name),
-skipped, or an error before the test or after it.
+The unchanged copy. Before any change the whole suite is run on the unchanged
+copy. At least one test must be selected there, every selected test must have
+a result, and each must have passed or been skipped, with no error in a
+fixture; a test may be skipped there, and the comparison with the files on
+disk always is. A failure under a change
+counts only for a test that passed on the unchanged copy, so a suite that was
+skipped as a whole gives no entry that counts.
+
+What is read off a failed test. The check does not look into a test. It reads
+what pytest reports of it: that the error the test waits for did not come
+(pytest's “DID NOT RAISE”, with the kind of error waited for), that an error
+of that kind came with another message (the message), that an assertion of
+the test failed, or that another error came (its name, and the function of
+`src/` in which it arose). These are observations of how a test ended. They
+do not show why the code behaved so.
+Under each entry the check prints every selected test that did not pass or
+that met an error after its call, with what was read: nothing stopped, another
+safeguard stopped, an assertion failed, an error, skipped, or an error before
+the test or after it.
 
 The tests of an entry are those that pytest selects for the expression named
-with it. The check does not compare them with a list of the tests meant. For
-the entries that take out one condition a test makes that comparison
-(`test_a_removal_of_one_condition_selects_the_cases_written_for_it`); for the
-entries typed below the expression is all there is.
+with it. For the entries that take out one condition the check compares that
+selection with the cases written for the condition, which it takes from the
+three lists of cases in the test files (`cases_meant`), not from the
+expression. A selection that is not exactly those cases is printed as NOT THE
+CASES MEANT and does not count. For the other entries the expression is all
+there is.
 
 Besides the entries typed below, every `_require(...)` call of
 `src/report_bc.py` and of `src/page.py` is found by reading the file and taken
@@ -51,11 +72,15 @@ Figure 8 section of the report and those of the same section of the page
 (`page._plot_section`). A condition here is an outermost one: an alternative
 that an `if ...: raise` joins with `or`, or a requirement that a `_require`
 call joins with `and`. One that is itself built from several is taken out as
-one, and a guard with a single condition has that one. Such a removal counts
-only when every test selected for that condition has a result and each failed
-because nothing stopped. When a later guard stops instead, or the code runs
-into an error, the case does not show that this one condition is needed, and
-the entry counts as not caught (NOT ALONE).
+one, and a guard with a single condition in these three places has that one.
+Such a removal counts only when the tests selected are the cases written for
+that condition, each of them has a result, passed on the unchanged copy and
+failed because nothing stopped: pytest reports that the error the cases wait
+for did not come. When a later guard stops instead, or the code runs into an
+error, the case does not show that this one condition is needed, and the entry
+counts as not caught (NOT ALONE). This rule is that of these entries only. The
+same guard taken out whole, and every guard outside the three places, is under
+the plainer rule of the first paragraph.
 
 A few conditions have no case of that kind: with the condition gone, an input
 that makes it hold is still stopped by something else, a later guard or an
@@ -65,24 +90,37 @@ For the one of the report it is so for results as the build stores them,
 where the distance to the nearest model of an unmatched row is absent when no
 row is unmatched; a made-up input that keeps a distance there would go
 through. `BACKED` names for each of them how the cases written for it end: at
-a later guard, by its message, or in an error of the code, by its name. For
-them the removal counts when every selected test failed in exactly that way;
-anything else is printed as NOT AS NAMED.
+a later guard, by its message, or in an error of the code, by its name and the
+function in which it arises. For them the removal counts when every selected
+test failed in exactly that way.
 
-For a guard taken out whole, any failure of a selected test in its call
-counts. The guards of `src/report_bc.py` and the other guards
-of `src/page.py` are taken out whole only. Of the sixteen guards of
-`src/report.py` outside that section, four are taken out by entries typed
+The verdicts are given in this order. A run that is not the one meant comes
+first: INCOMPLETE, NOT AS SELECTED or NOT THE CASES MEANT. Then NOT CAUGHT,
+where no failure counts; a condition whose one case was skipped ends here.
+Only an entry that would count by the plainer rule can then be NOT AS NAMED
+(a condition of `BACKED` whose cases ended otherwise) or NOT ALONE.
+
+An entry is one run. Where a stop of `src/figure8.py` has a single condition,
+taking the stop out whole and taking out its condition are the same change to
+the code, made by two entries under the two rules. The last line of the output
+gives the number of entries and the number of different changes.
+
+For a guard taken out whole, any failure in its call of a selected test that
+passed on the unchanged copy counts. The guards of `src/report_bc.py` and the
+other guards of `src/page.py` are taken out whole only. Of the sixteen guards
+of `src/report.py` outside that section, four are taken out by entries typed
 below; the other twelve have no test that makes them stop, and no entry.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import NamedTuple
@@ -100,10 +138,15 @@ BEFORE, AFTER = "an error before the test", "an error after the test"
 NOTHING, OTHER = "nothing stopped", "another safeguard stopped"
 ASSERTION, ERROR = "an assertion failed", "an error"
 FAILURES = (NOTHING, OTHER, ASSERTION, ERROR)
+# The kind of error that the cases of each place wait for, by the name under which pytest
+# reports that it did not come. The place is "plot" for `src/figure8.py`, "report" for the
+# Figure 8 section of the report and "page" for that section of the page; the last two share
+# one kind of error.
+WAITED_FOR = {"plot": "PlotError", "report": "ReportError", "page": "ReportError"}
 # Conditions whose cases are still stopped when the condition is gone, each with how its
 # cases then end, letter for letter: (place, message of the guard, number of the condition) ->
-# the ways in which its cases may then fail. The place is "plot" for `src/figure8.py` and
-# "report" for the Figure 8 section of the report.
+# the ways in which its cases may then fail. An error is named with the function of `src/` in
+# which it arises.
 BACKED = {
     # With 20 bars, a number of dots other than 20 gives a list of their rows that is not as long as
     # the list of the rows of the bars, and with 20 dots a number of bars other than 20 does.
@@ -111,18 +154,19 @@ BACKED = {
     ("plot", "expected 20 dots, bars and labels", 2): ((OTHER, "dot and bar rows do not align"),),
     # Each panel has 73 distinct positions by then. Where another panel differs from the first, a
     # position of the first is missing there, and looking up its height fails. That is how the
-    # case ends, which moves a mark of the second panel. Where the first panel itself is changed,
-    # a later guard on its positions can stop before the lookup.
-    ("plot", "Figure 7a panels disagree", 1): ((ERROR, "KeyError"),),
+    # case ends, which moves all 73 positions of the second panel. Where the first panel itself
+    # is changed, a later guard on its positions can stop before the lookup.
+    ("plot", "Figure 7a panels disagree", 1): ((ERROR, "KeyError in figure8._scatter"),),
     # With no free share there is no smallest one to look at, and the code fails there when the
     # fixed shares sum to one, as the nine ninths of the case do. With another sum the guard on
     # the solver's answer stops before that.
-    ("plot", "every share is fixed and none is left to choose", 1): ((ERROR, "ValueError"),),
+    ("plot", "every share is fixed and none is left to choose", 1): ((ERROR, "ValueError in figure8._minimax"),),
     # With a model for every row no row is without one, so the build keeps no distance to the
-    # nearest model of such a row (`None`), and the sentence that prints it fails. This is so for
-    # results as the build stores them; an input that kept a number there would go through.
+    # nearest model of such a row (`None`), and the sentence that prints it fails where the
+    # distance is to be rounded down. This is so for results as the build stores them; an input
+    # that kept a number there would go through.
     ("report", "the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows", 1):
-        ((ERROR, "TypeError"),),
+        ((ERROR, "TypeError in wording._floor"),),
 }
 REVISION = "3d1ce1904b8452159035df739af7ec47b849c77b"
 # Every file the code pins or reads, copied beside the copy of `src/`.
@@ -214,9 +258,69 @@ MUTATIONS = [
      "    pass",
      "test_report_stops_when_the_alignment_control_fails"),
     ("report guard on the printed ends of the ratio removed", "report.py",
-     "    _require(_printable(a4[\"low\"], a4[\"high\"], 5), \"one ratio with five decimals fits all rows\")",
+     "    _require(not a4[\"empty\"] and _printable(a4[\"low\"], a4[\"high\"], 5),\n"
+     "             \"one ratio with five decimals fits all rows\")",
      "    pass",
      "test_report_stops_when_no_ratio_with_five_decimals_fits"),
+    ("report prints the ratio although the results say that none fits", "report.py",
+     "    _require(not a4[\"empty\"] and _printable(a4[\"low\"], a4[\"high\"], 5),",
+     "    _require(_printable(a4[\"low\"], a4[\"high\"], 5),",
+     "test_report_stops_when_the_results_say_that_no_ratio_fits"),
+    ("page prints the ratio although the results say that none fits", "page.py",
+     "    _require(not a4[\"empty\"] and _printable(a4[\"low\"], a4[\"high\"], 5),",
+     "    _require(_printable(a4[\"low\"], a4[\"high\"], 5),",
+     "test_the_page_stops_when_the_results_say_that_no_ratio_fits"),
+    ("the results file is written without the panels of Figures 1a and 6a", "report.py",
+     "        \"stage_a\": _plain(a),",
+     "        \"stage_a\": _plain({**a, \"figure8_plot\": {**a[\"figure8_plot\"], \"panels_with_bars\": {}}}),",
+     "test_what_the_texts_say_is_kept_of_the_drawings"),
+    ("the results file is written with every position of Figure 7a", "figure8.py",
+     "        \"figure7a_positions\": positions, \"figure7a_grid_error\": grid_error,",
+     "        \"figure7a_positions\": positions, \"figure7a_grid_error\": grid_error,\n"
+     "        \"figure7a_all\": [[x for x, _ in points[i::4]] for i in range(4)],",
+     "test_what_the_texts_say_is_kept_of_the_drawings"),
+    ("report rounds the ends of a ratio and a constant together to the nearest", "report.py",
+     "    ratio_ends = _inward(*a10[\"r\"], 4)",
+     "    ratio_ends = [_d(end, 4) for end in a10[\"r\"]]",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("report rounds the constant that goes with a ratio to the nearest", "report.py",
+     "    constant_ends = [_with_sign(end) for end in _inward(*a10[\"c\"], 2)]",
+     "    constant_ends = [_signed(end) for end in a10[\"c\"]]",
+     "test_range_ends_are_rounded_so_that_the_sentence_holds"),
+    ("a fit on the allowance keeps the weights found first", "figure8.py",
+     "        w = apart\n", "        pass\n",
+     "test_on_the_allowance_the_weights_returned_are_weights_that_fit"),
+    ("the shares that keep room are returned inside the allowance too", "figure8.py",
+     "    if open_end and t == budget and room > 0:", "    if open_end and t <= budget and room > 0:",
+     "test_on_the_allowance_the_weights_returned_are_weights_that_fit"),
+    ("a stroke with an end below zero is not seen", "figure8.py",
+     "re.findall(r\"(?<![\\d.-])([\\d.]+) (-?[\\d.]+) m \\1 (-?[\\d.]+) l S\", flat)",
+     "re.findall(r\"(?<![\\d.-])([\\d.]+) ([\\d.]+) m \\1 ([\\d.]+) l S\", flat)",
+     "test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars"),
+    ("a frame with a number below zero is not seen", "figure8.py",
+     "re.findall(at_edge + r\" (-?[\\d.]+) (-?[\\d.]+) (-?[\\d.]+) re W n\", flat)}",
+     "re.findall(at_edge + r\" ([\\d.]+) ([\\d.]+) ([\\d.]+) re W n\", flat)}",
+     "test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars"),
+    ("a best set may hold a negative share", "figure8.py",
+     "    return (min(w) >= 0 and sum(w) == z", "    return (sum(w) == z",
+     "test_a_best_set_has_admissible_shares_and_the_worst_error"),
+    ("a best set may have another sum", "figure8.py",
+     "    return (min(w) >= 0 and sum(w) == z", "    return (min(w) >= 0",
+     "test_a_best_set_has_admissible_shares_and_the_worst_error"),
+    ("a best set may have another worst error", "figure8.py",
+     "for row, v in zip(a, b, strict=True)) == t)", "for row, v in zip(a, b, strict=True)) >= 0)",
+     "test_a_best_set_has_admissible_shares_and_the_worst_error"),
+    ("the frame of a panel is known by how its width is written", "figure8.py",
+     "    frames = {(F(y), F(wide), F(high)) for y, wide, high in", "    frames = {(y, wide, high) for y, wide, high in",
+     "test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars"),
+    ("a bar may reach above the frame of its panel", "figure8.py",
+     "    if any(min(a, b) < bottom or max(a, b) > top for a, b in lines):",
+     "    if any(min(a, b) < bottom for a, b in lines):",
+     "test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars"),
+    ("a bar may reach below the frame of its panel", "figure8.py",
+     "    if any(min(a, b) < bottom or max(a, b) > top for a, b in lines):",
+     "    if any(max(a, b) > top for a, b in lines):",
+     "test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars"),
     ("report guard on the hundredths of the constant removed", "report.py",
      "    _require((a3[\"low\"] * 100).denominator == 1 and (a3[\"high\"] * 100).denominator == 1,\n"
      "             \"the ends of the constant's range are whole hundredths, as they are printed\")",
@@ -267,10 +371,11 @@ MUTATIONS = [
      "        high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE)",
      "test_the_count_of_rows_uses_the_printed_index"),
     ("the axis line of a panel counted as a bar", "figure8.py",
-     "if left < F(x) < right), reverse=True)", "if left <= F(x) < right), reverse=True)",
+     "             if left < F(x) < right]", "             if left <= F(x) < right]",
      "test_the_unchanged_drawing_passes"),
     ("the lower end of a bar taken for its middle", "figure8.py",
-     "middles = sorted((index((F(a) + F(b)) / 2) for x, a, b in lines", "middles = sorted((index(F(a)) for x, a, b in lines",
+     "    middles = sorted((index((a + b) / 2) for a, b in lines), reverse=True)",
+     "    middles = sorted((index(a) for a, b in lines), reverse=True)",
      "test_the_unchanged_drawing_passes"),
     ("signals rounded down and up exchanged", "figure8.py",
      '"down": HALF, "up": -HALF', '"down": -HALF, "up": HALF',
@@ -311,10 +416,10 @@ MUTATIONS = [
      'far_six = list(six["label_out_of_reach"])',
      "test_figure8_report_stops_on_a_changed_conclusion and six_only_in_the_set_returned"),
     ("an excluded lower end of a range is printed as it stands", "wording.py",
-     '(_above if excluded == "low" else _up)(low, places)', "_up(low, places)",
+     '_floor(low, places) + 1 if excluded == "low" else _ceil(low, places)', "_ceil(low, places)",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
     ("an excluded upper end of a range is printed as it stands", "wording.py",
-     '(_below if excluded == "high" else _down)(high, places)', "_down(high, places)",
+     '_ceil(high, places) - 1 if excluded == "high" else _floor(high, places)', "_floor(high, places)",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
     ("report prints the addition of rounding down without its excluded end", "report.py",
      "{ends(down, 'low')[0]}", "{ends(down)[0]}",
@@ -327,7 +432,7 @@ MUTATIONS = [
      '    return f"{count / 10 ** places:.{places}f}"',
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
     ("a range whose printed ends pass each other is called printable", "wording.py",
-     "    return Fraction(first) <= Fraction(last)", "    return True",
+     "    return first <= last", "    return True",
      "test_a_range_without_a_number_of_the_printed_decimals_has_no_printed_ends"),
     ("page prints a tolerance below zero", "page.py",
      '(max(fit["excess_over_rounding"], 0), 6)', '(fit["excess_over_rounding"], 6)',
@@ -383,10 +488,10 @@ MUTATIONS = [
      ' and spread["max"] > 0 and spread["max"] < half', ' and spread["max"] > 0',
      "stops_on_a_changed_conclusion and max_at_half"),
     ("the lower end of a range is rounded to the nearest", "wording.py",
-     '(_above if excluded == "low" else _up)(low, places)', '(_above if excluded == "low" else _d)(low, places)',
+     'if excluded == "low" else _ceil(low, places),', 'if excluded == "low" else round(Fraction(low) * 10 ** places),',
      "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("the upper end of a range is rounded to the nearest", "wording.py",
-     '(_below if excluded == "high" else _down)(high, places)', '(_below if excluded == "high" else _d)(high, places)',
+     'if excluded == "high" else _floor(high, places))', 'if excluded == "high" else round(Fraction(high) * 10 ** places))',
      "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("report gives the addition of rounding down for rounding to nearest", "report.py",
      "{ends(p)[0]}", "{ends(down)[0]}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
@@ -750,6 +855,29 @@ def clause_mutations() -> list[tuple[str, str, str, str, str]]:
     return found
 
 
+@functools.cache
+def cases_meant() -> dict[str, frozenset[str]]:
+    """For each removal of one condition, the tests written for that condition, by the names that
+    pytest gives them. They come from the three lists of cases in the test files, where each case
+    carries the message of its guard and the number of its condition. They do not come from the
+    words by which pytest is asked to select them."""
+    import conftest  # noqa: F401  puts `src/` on the path, as it does for the tests
+    import test_figure8_guards
+    import test_page
+    lists = {"plot": ("tests/test_figure8_guards.py", "test_figure8_guard", test_figure8_guards.CASES),
+             "report": ("tests/test_page.py", "test_figure8_report_stops_on_a_changed_conclusion",
+                        test_page.REPORT_PLOT_CASES),
+             "page": ("tests/test_page.py", "test_page_plot_section_stops_on_a_changed_conclusion",
+                      test_page.PAGE_PLOT_CASES)}
+    meant: dict[str, set[str]] = {}
+    for place, (file, test, cases) in lists.items():
+        for key, number, name, _ in cases:
+            if number:
+                meant.setdefault(f"{place} condition {number} removed: {key}", set()).add(
+                    f"{file}::{test}[{slug(key)}-{clause(number)}{name}]")
+    return {label: frozenset(tests) for label, tests in meant.items()}
+
+
 def script_mutations() -> list[tuple[str, str, str, str, str]]:
     """One entry per change of the page's script, made in the template."""
     return [(f"page script: {label}", "page_template.html", find, replace, "test_page_script_agrees_with_python")
@@ -764,6 +892,9 @@ def scheduled(node: bool = True) -> list[tuple[tuple[str, str, str, str, str], b
     named = {f"{place} condition {number} removed: {key}": ways for (place, key, number), ways in BACKED.items()}
     if not set(named) <= alone:
         raise ValueError(f"BACKED names conditions that the source does not have: {sorted(set(named) - alone)}")
+    if alone != set(cases_meant()):
+        raise ValueError("the conditions of the source and the conditions with a case written for them differ: "
+                         f"{sorted(alone ^ set(cases_meant()))}")
     entries = MUTATIONS + guard_mutations() + section_guard_mutations() + plot_guard_mutations() + by_condition
     if node:
         entries = entries + script_mutations()
@@ -771,17 +902,28 @@ def scheduled(node: bool = True) -> list[tuple[tuple[str, str, str, str, str], b
 
 
 class Run(NamedTuple):
-    """One run of pytest: its exit code, the last line it printed, the tests it selected, and
-    for each test that has a result how it ended and with what."""
+    """One run of pytest: its exit code, the last line it printed, the tests it selected, for
+    each test that has a result how it ended and with what, and for each test that met an error
+    after its call (where a fixture is put away) the name of that error."""
     code: int
     summary: str
     selected: tuple[str, ...]
     cases: dict[str, tuple[str, str]]
+    after: dict[str, str] = {}
+
+
+def waited_for(message: str) -> str:
+    """The kind of error that `pytest.raises` waited for, by its bare name, from pytest's
+    “DID NOT RAISE Name” (written “DID NOT RAISE <class 'module.Name'>” by older versions)."""
+    for word in message.replace("<class '", " ").replace("'>", " ").split()[3:4]:
+        return word.rsplit(".", 1)[-1]
+    return ""
 
 
 def how(result: dict) -> tuple[str, str]:
-    """How one test ended, from what `tests/conftest.py` wrote down for it, and with what:
-    the message of the safeguard that stopped where another was expected, or the name of the error."""
+    """How one test ended, from what `tests/conftest.py` wrote down for it, and with what: the kind
+    of error that did not come, the message of the safeguard that stopped where another was
+    expected, or the name of an error with the function of `src/` in which it arose."""
     if result["outcome"] == "passed":
         return PASSED, ""
     if result["outcome"] == "skipped":
@@ -789,14 +931,14 @@ def how(result: dict) -> tuple[str, str]:
     if result["when"] != "call":
         return (AFTER if result["when"] == "teardown" else BEFORE), result["raised"]
     if result["raised"] == "Failed" and result["message"].startswith("DID NOT RAISE"):
-        return NOTHING, ""
+        return NOTHING, waited_for(result["message"])
     if result["raised"] == "AssertionError" and result["message"].startswith("Regex pattern did not match"):
         # `pytest.raises` saw the expected kind of error with another message. That error is kept
         # inside the one pytest raises; an older pytest gives its message only in the text.
         return OTHER, result["inside_message"] if result["inside"] else stopped_by(result["message"])
     if result["raised"] == "AssertionError":
         return ASSERTION, ""
-    return ERROR, result["raised"]
+    return ERROR, " in ".join(filter(None, [result["raised"], result["where"]]))
 
 
 def stopped_by(message: str) -> str:
@@ -814,38 +956,68 @@ def unfinished(run: Run) -> list[str]:
     return [test for test in run.selected if test not in run.cases]
 
 
-def caught(run: Run) -> bool:
-    """Every selected test has a result, one of them failed in its call, and none met an error
-    before its call or after it. A skipped test among them does not change that."""
-    kinds = [kind for kind, _ in run.cases.values()]
-    return (run.code == 1 and bool(run.selected) and not unfinished(run)
-            and BEFORE not in kinds and AFTER not in kinds and any(kind in FAILURES for kind in kinds))
+def strays(run: Run) -> list[str]:
+    """What the record holds beyond one result for each selected test: a test selected more than
+    once, and a result or an error after the call of a test that was not selected."""
+    twice = sorted({test for test in run.selected if run.selected.count(test) > 1})
+    return twice + sorted(test for test in {*run.cases, *run.after} if test not in run.selected)
 
 
-def independent(run: Run) -> bool:
-    """Every selected test has a result and failed, each because nothing stopped."""
-    return caught(run) and all(run.cases[test] == (NOTHING, "") for test in run.selected)
+def caught(run: Run, before: dict[str, str] | None = None) -> bool:
+    """Every selected test has a result and no other test has one, one of the selected tests
+    failed in its call, and none of them met an error before its call or after it. A skipped test
+    among them does not change that. `before` says how each test ended on the unchanged copy;
+    where it is given, the failure has to be one of a test that passed there."""
+    if run.code != 1 or not run.selected or unfinished(run) or strays(run) or run.after:
+        return False
+    kinds = {test: run.cases[test][0] for test in run.selected}
+    return not {BEFORE, AFTER} & set(kinds.values()) and any(
+        kind in FAILURES and (before is None or before.get(test) == PASSED) for test, kind in kinds.items())
 
 
-def backed(run: Run, ways: tuple[tuple[str, str], ...]) -> bool:
-    """Every selected test has a result and failed, each in one of the ways named and in no other:
-    the same kind of end, with the same message or the same error, letter for letter."""
-    return caught(run) and all(run.cases[test] in ways for test in run.selected)
+def _all_passed(run: Run, before: dict[str, str] | None) -> bool:
+    return before is None or all(before.get(test) == PASSED for test in run.selected)
+
+
+def independent(run: Run, error: str, before: dict[str, str] | None = None) -> bool:
+    """Every selected test has a result, passed on the unchanged copy and failed, each because
+    nothing stopped: pytest reports that the kind of error named here did not come."""
+    return (caught(run, before) and _all_passed(run, before)
+            and all(run.cases[test] == (NOTHING, error) for test in run.selected))
+
+
+def backed(run: Run, ways: tuple[tuple[str, str], ...], before: dict[str, str] | None = None) -> bool:
+    """Every selected test has a result, passed on the unchanged copy and failed, each in one of
+    the ways named and in no other: the same kind of end, with the same message or the same error
+    in the same function, letter for letter."""
+    return (caught(run, before) and _all_passed(run, before)
+            and all(run.cases[test] in ways for test in run.selected))
 
 
 def told(run: Run) -> list[str]:
-    """One line for each selected test that did not pass, with how it ended."""
-    lines = []
-    for test in run.selected:
+    """One line for each selected test that did not pass or that met an error after its call, with
+    how it ended; one for each test that was selected more than once; and one for each test that
+    was not selected and has a result or met an error after its call."""
+    def ended(test: str) -> tuple[str, str]:
         kind, what = run.cases.get(test, ("no result", ""))
-        if kind != PASSED:
-            lines.append(f"                 {kind}{': ' + what if what else ''}  <-  {test}")
+        after = f"; then {AFTER}: {run.after[test]}" if test in run.after else ""
+        return kind, f"{kind}{': ' + what if what else ''}{after}"
+
+    lines = []
+    for test in dict.fromkeys(run.selected):
+        kind, said = ended(test)
+        if kind != PASSED or test in run.after:
+            lines.append(f"                 {said}  <-  {test}")
+    for test in strays(run):
+        said = "selected more than once" if test in run.selected else f"not selected, {ended(test)[1]}"
+        lines.append(f"                 {said}  <-  {test}")
     return lines
 
 
-def _run(copy: Path, tests: str | None, options: tuple[str, ...] = ()) -> Run:
-    """Run the tests against a copy of `src/`. `options` are further options for pytest; the check
-    itself passes none, and a test of this function uses them to end a run early."""
+def _run(copy: Path, tests: str | None, options: tuple[str, ...] = (), root: Path = ROOT) -> Run:
+    """Run the tests against a copy of `src/`. `options` are further options for pytest, and `root`
+    is the folder whose `tests/` are run; the check itself passes neither. The tests of this
+    function use the first to end a run early and the second to run a few tests written for it."""
     # A wide terminal, so that pytest does not shorten its last line. Options from outside
     # (`PYTEST_ADDOPTS`, such as `-x`) are not passed on: the run is the one written here.
     env = {name: value for name, value in os.environ.items() if name != "PYTEST_ADDOPTS"}
@@ -857,11 +1029,12 @@ def _run(copy: Path, tests: str | None, options: tuple[str, ...] = ()) -> Run:
         record = Path(folder) / "record.json"
         env.update(ARENA_AUDIT_SRC=str(copy), ARENA_AUDIT_RECORD=str(record), COLUMNS="1000")
         # A byte that this process cannot decode (the two can differ in their text encoding) must not end the run.
-        run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
+        run = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, errors="replace")
         seen = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {"selected": [], "results": {}}
     lines = run.stdout.strip().splitlines()
     return Run(run.returncode, lines[-1] if lines else "", tuple(seen["selected"]),
-               {test: how(result) for test, result in seen["results"].items()})
+               {test: how(result) for test, result in seen["results"].items()},
+               {test: result["after"] for test, result in seen["results"].items() if result["after"]})
 
 
 def _project(tmp: str, number: int) -> Path:
@@ -874,12 +1047,13 @@ def _project(tmp: str, number: int) -> Path:
 
 
 def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool, ways: tuple = (),
-         run=None) -> tuple[bool, str]:
+         run=None, before: dict[str, str] | None = None) -> tuple[bool, str]:
     """Make one change in a fresh copy of `src/`, run the tests named for it and say whether it counts.
 
-    `alone`: the entry takes out one condition, and counts only if every test selected for it
-    failed because nothing stopped, or, where `ways` are named, in one of those ways.
-    `run` stands in for `_run` in the tests of this function.
+    `alone`: the entry takes out one condition. It counts only if the tests selected are the cases
+    written for that condition and every one of them failed because nothing stopped, or, where
+    `ways` are named, in one of those ways. `before` says how each test ended on the unchanged
+    copy. `run` stands in for `_run` in the tests of this function.
     """
     run = run or _run
     label, name, find, replace, tests = entry
@@ -893,21 +1067,26 @@ def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool, ways
         return False, f"NOT APPLIED  {label}: the text was found {text.count(find)} times"
     path.write_bytes(text.replace(find, replace).encode("utf-8"))
     result = run(copy, tests)
-    ok = caught(result)
+    ok = caught(result, before)
     verdict = "caught     " if ok else "NOT CAUGHT "
     if unfinished(result) or not result.selected:
         ok, verdict = False, "INCOMPLETE "
-    elif ok and ways and not backed(result, ways):
+    elif strays(result):
+        ok, verdict = False, "NOT AS SELECTED"
+    elif alone and set(result.selected) != cases_meant()[label]:
+        ok, verdict = False, "NOT THE CASES MEANT"
+    elif ok and ways and not backed(result, ways, before):
         ok, verdict = False, "NOT AS NAMED"
-    elif ok and alone and not ways and not independent(result):
+    elif ok and alone and not ways and not independent(result, WAITED_FOR[label.split()[0]], before):
         ok, verdict = False, "NOT ALONE  "
     return ok, "\n".join([f"{verdict}  {label}  [{result.summary.strip('= ')}]", *told(result)])
 
 
-def check(plan: list, projects: list[Path], run=None) -> list[tuple[bool, str]]:
+def check(plan: list, projects: list[Path], run=None, before: dict[str, str] | None = None) -> list[tuple[bool, str]]:
     """Every change of the plan in turn, shared out over the stand-in project folders."""
     def work(number: int) -> list[tuple[int, bool, str]]:
-        return [(i, *_one(projects[number], *plan[i], run=run)) for i in range(number, len(plan), len(projects))]
+        return [(i, *_one(projects[number], *plan[i], run=run, before=before))
+                for i in range(number, len(plan), len(projects))]
 
     with ThreadPoolExecutor(len(projects)) as pool:
         results = sorted(item for part in pool.map(work, range(len(projects))) for item in part)
@@ -933,25 +1112,28 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         projects = [_project(tmp, number) for number in range(WORKERS)]
 
-        # First the unchanged copy: every test must pass there, or a later
+        # First the unchanged copy: every test must pass there or be skipped, or a later
         # failure would say nothing about the change.
         shutil.copytree(ROOT / "src", projects[0] / "src")
         first = _run(projects[0] / "src", None)
         print(f"unchanged copy: {first.summary}")
-        kinds = {kind for kind, _ in first.cases.values()}
-        if first.code != 0 or unfinished(first) or not first.selected or not kinds <= {PASSED, SKIPPED}:
+        before = {test: kind for test, (kind, _) in first.cases.items()}
+        if (first.code != 0 or unfinished(first) or strays(first) or first.after or not first.selected
+                or not set(before.values()) <= {PASSED, SKIPPED}):
             print("the unchanged copy does not pass; nothing below can be trusted")
             return 1
-        results = check(plan, projects)
+        results = check(plan, projects, before=before)
     for _, line in results:
         print(line)
     count = sum(1 for ok, _ in results if ok)
     alone = [entry for entry, one, _ in plan if one]
     named = [entry for entry, _, ways in plan if ways]
-    print(f"{count} of {len(plan)} changes were caught")
-    print(f"{len(alone)} of them take out one condition; each of those counts only if every test selected "
-          f"for it has a result and failed because nothing stopped, or for the {len(named)} conditions "
-          f"that BACKED names, in the way named there")
+    times = Counter((name, find, replace) for (_, name, find, replace, _), _, _ in plan)
+    print(f"{len(alone)} of the entries take out one condition; each of those counts only if the tests selected "
+          f"are the cases written for it and each failed because nothing stopped, or for the {len(named)} "
+          f"conditions that BACKED names, in the way named there")
+    print(f"{count} of {len(plan)} entries were caught; the entries make {len(times)} different changes to the "
+          f"code, {sum(1 for n in times.values() if n > 1)} of them by more than one entry")
     return 0 if count == len(plan) else 1
 
 

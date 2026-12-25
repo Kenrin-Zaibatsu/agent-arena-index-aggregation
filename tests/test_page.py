@@ -187,6 +187,13 @@ def stage_c_file(boards) -> dict:
     return json.loads(report.stage_c_json(boards))["stage_c"]
 
 
+@pytest.fixture(scope="module")
+def stage_a_file(data, results) -> dict:
+    """The results of the analysis of the PDF as the build writes them to `results/stage_a.json`:
+    the text of that file from the modules under test, parsed again."""
+    return json.loads(report.json_text(data, results, statements.check(data)))["stage_a"]
+
+
 def hand_written(name: str) -> str:
     return tidy((ROOT / name).read_text(encoding="utf-8"))
 
@@ -443,7 +450,7 @@ SEEN = ("figure7a_heights",)
 
 # Ranges that hold values and none with the decimals they are printed with, four for an addition
 # and six for a multiplier: each lies between two neighbouring steps of its last printed decimal. Rounded down the lower end is excluded and
-# rounded up the upper end. The first three are the reader's examples.
+# rounded up the upper end. Entries 1, 3 and 4 are the reader's examples: the addition to nearest and the two ranges under rounding down.
 NARROW = {"shift": (F("0.50001"), F("0.50005")), "ratio": (F("1.0000001"), F("1.0000009")),
           ("down", "shift"): (F(0), F("0.00005")), ("down", "ratio"): (F(1), F("1.00000005")),
           ("up", "shift"): (F("2.78351"), F("2.7836")), ("up", "ratio"): (F("1.0023081"), F("1.002309"))}
@@ -780,6 +787,17 @@ def test_a_range_without_a_number_of_the_printed_decimals_has_no_printed_ends(da
     # A single point counts only where it has the decimals and is not excluded.
     assert not _printable(F("2.5"), F("2.5"), 4, "low") and not _printable(F("2.5"), F("2.5"), 4, "high")
     assert not _printable(F(1, 3), F(1, 3), 4) and not _printable(F("2.6"), F("2.5"), 4)
+    # The reader's example: the question is answered from two counts of steps, also for more decimals
+    # than Python will write out as one number. Writing such a number out still stops with an error.
+    from wording import _down, _inner, _with_sign
+    assert _printable(0, 1, 4500) and _printable(F(1, 3), F(2, 3), 4500) and not _printable(F(1, 3), F(1, 3), 4500)
+    assert _inner(F(1, 3), F(2, 3), 1) == (4, 6) and _inner(F("0.50001"), F("0.50005"), 4) == (5001, 5000)
+    assert _inner(F("2.5"), F("2.5"), 4, "low") == (25001, 25000) and _inner(F("2.5"), F("2.5"), 4, "high") == (25000, 24999)
+    with pytest.raises(ValueError, match="digit"):
+        _down(F(1, 3), 4500)
+    assert _down(F(1, 3), 4000) == "0." + "3" * 4000
+    # A sign in front, as the report prints the two ends of a constant.
+    assert [_with_sign(x) for x in ("-5.66", "11.32", "0.00", "-0.01")] == ["\u22125.66", "+11.32", "+0.00", "\u22120.01"]
     # The report and the page stop where they would print such a range.
     for path, way in ((("shift",), "nearest"), (("other_rounding", "down", "ratio"), "down"),
                       (("other_rounding", "up", "shift"), "up")):
@@ -930,29 +948,77 @@ def test_the_other_drawings_of_the_index_in_all_three_texts(read, results, secti
     assert "rounded to two decimals" in report_text and "agree within" not in report_text
 
 
-def test_what_the_texts_say_is_kept_of_the_drawings(results):
-    """The source notes and the README list what `results/stage_a.json` keeps of Figures 1a, 6a, 7a and 8."""
-    p = results["figure8_plot"]
-    assert len(p["tick_positions"]) == 3 and len(p["rows"]) == 20
-    assert all({"centre", "low", "high", "figure7a_by_position"} <= set(row) for row in p["rows"])
-    seen = p["figure7a_heights"]
-    assert len(seen["rows"]) == 17 and all(len(row["heights"]) == 3 for row in seen["rows"])
-    # Of the 73 positions of Figure 7a the 20 highest are kept, and the position of each matched model:
-    # 25 different ones, and no list of all 73.
-    kept = {row["figure7a_by_position"] for row in p["rows"]} | {row["index"] for row in seen["rows"]}
-    assert (p["figure7a_positions"], len(kept)) == (73, 25)
+def test_what_the_texts_say_is_kept_of_the_drawings(results, stage_a_file):
+    """The source notes and the README list what `results/stage_a.json` keeps of Figures 1a, 6a, 7a and 8.
+    What is kept is looked up in the file as the build writes it, parsed again, and not in the
+    results from which it is written."""
+    import test_figure8_guards as drawings
+    p = stage_a_file["figure8_plot"]
+
+    def number(value):
+        return F(value["exact"]) if isinstance(value, dict) else value
+
+    def numbers(value):
+        """Every whole number and every exact fraction of a part of the file."""
+        if isinstance(value, dict):
+            if set(value) == {"exact", "value"}:
+                return [F(value["exact"])]
+            return [found for item in value.values() for found in numbers(item)]
+        if isinstance(value, list):
+            return [found for item in value for found in numbers(item)]
+        return [F(value)] if isinstance(value, int) and not isinstance(value, bool) else []
+
+    def others(value):
+        """What a part of the file holds besides those: a decimal number that stands by itself,
+        or a text that can be read as a number."""
+        if isinstance(value, dict):
+            return [] if set(value) == {"exact", "value"} else [found for item in value.values() for found in others(item)]
+        if isinstance(value, list):
+            return [found for item in value for found in others(item)]
+        if isinstance(value, str):
+            try:
+                F(value)
+            except (ValueError, ZeroDivisionError):
+                return []
+            return [value]
+        return [value] if isinstance(value, float) else []
 
     def lists(value):
         if isinstance(value, dict):
             return [found for item in value.values() for found in lists(item)]
-        if isinstance(value, (list, tuple)):
+        if isinstance(value, list):
             return [len(value)] + [found for item in value for found in lists(item)]
         return []
 
-    assert max(lists(p)) == 20
+    assert len(p["tick_positions"]) == 3 and len(p["rows"]) == 20
+    assert all({"centre", "low", "high", "figure7a_by_position"} <= set(row) for row in p["rows"])
+    seen = p["figure7a_heights"]
+    assert len(seen["rows"]) == 17 and all(len(row["heights"]) == 3 for row in seen["rows"])
+    # The 20 dots of the file are those of the results.
+    assert [number(row["centre"]) for row in p["rows"]] == [row["centre"] for row in results["figure8_plot"]["rows"]]
+    # Of the 73 positions of Figure 7a the 20 highest are kept, and the position of each matched model:
+    # 25 different ones, and no list of all 73. No list of this part of the file is longer than 20.
+    # Every number in it is a whole number or an exact fraction, so a position cannot stand in it
+    # in another form. The 73 are read from the PDF once more here, and this part of the file,
+    # `figure8_plot`, is searched for each of them: it holds those 25 and none of the other 48.
+    assert max(lists(p)) == 20 and others(p) == []
+    assert others({"a": [1.5, "1449.98", "7/2", {"exact": "1/2", "value": 0.5}, "a name", 3, True]}) == [1.5, "1449.98", "7/2"]
+    dots = [row["centre"] for row in results["figure8_plot"]["rows"]]
+    drawn = [x for x, _ in figure8._scatter(drawings._stream(1210), dots)[4]]
+    assert len(drawn) == len(set(drawn)) == p["figure7a_positions"] == 73
+    kept = {number(row["figure7a_by_position"]) for row in p["rows"]} | {number(row["index"]) for row in seen["rows"]}
+    assert len(kept) == 25 and kept <= set(drawn) and sorted(drawn, reverse=True)[:20] == [
+        number(row["figure7a_by_position"]) for row in p["rows"]]
+    assert set(drawn) & set(numbers(p)) == kept
     # For Figures 1a and 6a: per panel a count, a page, two edges and two largest differences, and no bar.
-    for panel in p["panels_with_bars"].values():
-        assert sorted(panel) == ["bars", "left_edge", "max_difference", "max_tick_error", "page", "right_edge"]
+    assert {name: {key: (value if isinstance(value, int) else value["exact"]) for key, value in panel.items()}
+            for name, panel in p["panels_with_bars"].items()} == {
+        "Figure 1a": {"bars": 71, "page": 3, "left_edge": "7893/250", "right_edge": "1850257700787/10000000000",
+                      "max_difference": "4203789231/650945778237248", "max_tick_error": "25/4915552"},
+        "Figure 6a, by cost": {"bars": 67, "page": 13, "left_edge": "135279/4000", "right_edge": "13797113/100000",
+                               "max_difference": "43361625256/1181418334197075", "max_tick_error": "100/3092739"},
+        "Figure 6a, by time": {"bars": 67, "page": 13, "left_edge": "15018753/100000", "right_edge": "25433891/100000",
+                               "max_difference": "43361625256/1181418334197075", "max_tick_error": "100/3092739"}}
     assert sorted(p["figure11"]) == ["dot_minus_label", "dot_minus_weighted_labels", "half_width_minus_label"]
     provenance, readme = hand_written("paper/PROVENANCE.md"), hand_written("README.md")
     assert ("`results/stage_a.json` records under `stage_a.figure8_plot` the tick positions and the 20 calibrated "
@@ -1045,8 +1111,8 @@ def test_readme_says_which_safeguards_the_planted_fault_check_takes_out():
     assert (len(others), len(taken_out)) == (16, 4)
     assert ("Of the sixteen other safeguards of `src/report.py` it takes out four. The other twelve have no test "
             "that makes them stop.") in hand_written("README.md")
-    assert ("Of the sixteen guards of\n`src/report.py` outside that section, four are taken out by entries typed\n"
-            "below; the other twelve have no test") in mutation_check.__doc__
+    assert ("Of the sixteen guards of `src/report.py` outside that section, four are taken out by entries typed "
+            "below; the other twelve have no test") in " ".join(mutation_check.__doc__.split())
     # Whole, one at a time: every safeguard of the three files that the README names, and of the report's section.
     whole = mutation_check.guard_mutations()
     assert {name for _, name, _, _, _ in whole} == {"report_bc.py", "page.py"}
@@ -1062,8 +1128,25 @@ def test_readme_says_which_safeguards_the_planted_fault_check_takes_out():
             "(`src/figure8.py`) and of the section on the dots in the report") in readme
 
 
+# The five conditions that something else backs, with how the cases written for each of them end. They
+# are written out here and are not taken from the check.
+NAMED = {
+    "plot condition 1 removed: expected 20 dots, bars and labels":
+        (("another safeguard stopped", "dot and bar rows do not align"),),
+    "plot condition 2 removed: expected 20 dots, bars and labels":
+        (("another safeguard stopped", "dot and bar rows do not align"),),
+    "plot condition 1 removed: Figure 7a panels disagree": (("an error", "KeyError in figure8._scatter"),),
+    "plot condition 1 removed: every share is fixed and none is left to choose":
+        (("an error", "ValueError in figure8._minimax"),),
+    "report condition 1 removed: the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows":
+        (("an error", "TypeError in wording._floor"),),
+}
+
+
 def test_the_planted_fault_check_takes_out_every_outermost_condition():
     """What the README calls one condition, and that the list of removals holds each of them with its own test case."""
+    import builtins
+    import importlib
     import mutation_check
     path = SRC / "figure8.py"
     joined = stop_clauses(path, "PlotError")
@@ -1080,8 +1163,8 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
     # Counted here by file, so that a shorter list is seen: the requirements of the two sections, and
     # every alternative of every stop of the Figure 8 check, the stops with a single one among them.
     by_file = {name: sum(1 for entry in found if entry[0] == name) for name in ("report.py", "page.py", "figure8.py")}
-    assert by_file == {"report.py": 55, "page.py": 27, "figure8.py": 42}
-    assert (len({key for key, _, _, _ in joined}), len(several)) == (31, 8)
+    assert by_file == {"report.py": 55, "page.py": 27, "figure8.py": 44}
+    assert (len({key for key, _, _, _ in joined}), len(several)) == (33, 8)
     assert sum(1 for key, _, _, _ in joined if key in several) == 19
     # Each removal changes the text it is taken from, and no two are alike.
     assert all(find != replace for _, find, replace, _ in found) and len(set(found)) == len(found)
@@ -1095,33 +1178,45 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
     assert len(spread) == 4
     readme = hand_written("README.md")
     for sentence in (
+            "Its rule stands in full at the top of `tests/mutation_check.py`; what follows is its outline.",
+            "The tests write down which of them were selected for a change and what each did, and the check reads "
+            "that record.",
+            "It first runs the whole suite on the unchanged copy, where every test must pass or be skipped. A change "
+            "counts only if every selected test has a result and no other test has one, so a run that ends early "
+            "does not count, and only through a test that passed on the unchanged copy and fails under the change.",
+            "An error in a fixture, before the call of a selected test or after it, keeps a change from counting, "
+            "whatever the test itself did.",
             "it also takes out one condition at a time: each alternative that a stop of the Figure 8 check joins "
             "with `or`, and each requirement that a safeguard of the two sections joins with `and`.",
             "Only the outermost conditions are separated; one that is itself built from several is taken out as "
             "one, and a safeguard with a single condition has that one.",
-            "Such a removal counts only if every test case selected for that condition then fails because nothing "
-            "stopped.",
+            "Such a removal counts only if the tests selected for it are exactly the cases written for that "
+            "condition and each of them then fails because nothing stopped: pytest reports that the error the case "
+            "waits for did not come.",
             "Five conditions have no case of that kind: with one of them gone, an input that makes it hold is "
             "still stopped. For a count of dots or of bars other than 20 in Figure 8 the next safeguard stops. "
             "For panels of Figure 7a that disagree, and for a fit in which no share is left free, the code fails "
             "with an error or a later safeguard stops, depending on the input. The fifth is the report's "
             "requirement that not every row of Figure 11 has its model in Figure 7a: there the code fails with an "
             "error for the results as the build stores them, not for every made-up input. The check names how the "
-            "cases written for each of the five end, and for them the removal counts when every case fails in "
+            "cases written for each of the five end, by the message of the later safeguard or by the name of the "
+            "error and the function in which it arises, and for them the removal counts when every case fails in "
             "exactly the way named. A failure in any other way is printed as such and does not count.",
             "Where a safeguard is taken out whole, one failing test among those selected for it is enough, also "
-            "when another of them was skipped. An error before or after the call of a selected test keeps a change "
-            "from counting. Under each change the check prints every selected test that did not pass, with how it "
-            "ended.",
-            "The tests write down which of them were selected for a change and what each did, and the check reads "
-            "that record. A change counts only if every selected test has a result, so a run that ends early does "
-            "not count.",
+            "when another of them was skipped.",
+            "Under each change the check prints every selected test that did not pass or that met an error after "
+            "its call, with what pytest reported of how it ended. The check reads those reports and does not look "
+            "into a test, so they show how a test ended and not why.",
+            "Where a stop of the Figure 8 check has a single condition, taking it out whole and taking out its "
+            "condition are the same change to the code, made by two entries; the last line of the output counts "
+            "both the entries and the different changes.",
             "The four conditions of the helper that asks a spread to lie on both sides of zero and within half a "
             "point are taken out by four entries of their own."):
         assert sentence in readme, sentence
     assert "each condition by itself" not in readme and "prints how each case failed" not in readme
     # The conditions that something else backs: each is a condition of the source, and what is named
-    # for it is the message of another safeguard of the same file or the name of an error.
+    # for it is the message of another safeguard of the same file, or an error with the function of
+    # `src/` in which it arises.
     backed = mutation_check.BACKED
     assert sorted(backed) == [
         ("plot", "Figure 7a panels disagree", 1),
@@ -1139,8 +1234,15 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
             if kind == mutation_check.OTHER:
                 assert place == "plot" and what in messages and what != key, key
             else:
-                assert isinstance(getattr(__import__("builtins"), what), type), key
+                error, _, where = what.partition(" in ")
+                module, _, function = where.partition(".")
+                assert issubclass(getattr(builtins, error), Exception), key
+                assert (SRC / f"{module}.py").is_file() and callable(getattr(importlib.import_module(module), function)), key
     assert sum(1 for ways in backed.values() for kind, _ in ways if kind == mutation_check.ERROR) == 3
+    assert {f"{place} condition {number} removed: {key}": ways for (place, key, number), ways in backed.items()} == NAMED
+    # The kind of error that the cases of each place wait for: the classes of the code, by their names.
+    assert mutation_check.WAITED_FOR == {"plot": figure8.PlotError.__name__, "report": report.ReportError.__name__,
+                                         "page": page.ReportError.__name__}
     assert ("a case for each outermost condition of each safeguard of the Figure 8 check"
             in hand_written("CREDITS.md"))
     # The numbered cases of the Figure 8 check are the cases of these removals: one or more for every
@@ -1151,10 +1253,10 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
     assert "A case with a condition number is made so that nothing else stops it" in test_figure8_guards.__doc__
 
 
-def _record(outcome="failed", when="call", raised="", message="", inside="", inside_message=""):
+def _record(outcome="failed", when="call", raised="", message="", inside="", inside_message="", where="", after=""):
     """What `tests/conftest.py` writes down for one test."""
     return {"when": when, "outcome": outcome, "raised": raised, "message": message,
-            "inside": inside, "inside_message": inside_message}
+            "inside": inside, "inside_message": inside_message, "where": where, "after": after}
 
 
 def test_the_planted_fault_check_tells_how_a_test_ended():
@@ -1162,9 +1264,14 @@ def test_the_planted_fault_check_tells_how_a_test_ended():
     import mutation_check as m
     assert m.how(_record("passed")) == (m.PASSED, "")
     assert m.how(_record("skipped", when="setup", raised="Skipped", message="no PDF")) == (m.SKIPPED, "")
+    assert m.how(_record("skipped", raised="Skipped", message="in its call")) == (m.SKIPPED, "")
     assert m.how(_record(when="setup", raised="ValueError", message="in a fixture")) == (m.BEFORE, "ValueError")
-    assert m.how(_record(when="teardown", raised="OSError", message="in a fixture")) == (m.AFTER, "OSError")
-    assert m.how(_record(raised="Failed", message="DID NOT RAISE <class 'wording.ReportError'>")) == (m.NOTHING, "")
+    assert m.how(_record(when="teardown", raised="OSError", message="in a fixture", after="OSError")) == (m.AFTER, "OSError")
+    # Nothing stopped: with the kind of error that was waited for, as pytest names it now and as it did before.
+    assert m.how(_record(raised="Failed", message="DID NOT RAISE PlotError")) == (m.NOTHING, "PlotError")
+    assert m.how(_record(raised="Failed", message="DID NOT RAISE <class 'wording.ReportError'>")) == (m.NOTHING, "ReportError")
+    assert m.how(_record(raised="Failed", message="DID NOT RAISE")) == (m.NOTHING, "")
+    assert (m.waited_for("DID NOT RAISE KeyError"), m.waited_for("DID NOT RAISE <class 'KeyError'>")) == ("KeyError", "KeyError")
     mismatch = "Regex pattern did not match.\n  Expected regex: 'missing\\\\ or'\n  Actual message: 'inconsistent tick spacing'"
     # The error that stopped is taken as pytest keeps it, not from the text of pytest's own message.
     assert m.how(_record(raised="AssertionError", message=mismatch, inside="PlotError",
@@ -1174,77 +1281,148 @@ def test_the_planted_fault_check_tells_how_a_test_ended():
     older = "Regex pattern did not match.\n Regex: 'a'\n Input: 'dot outside bar'"
     assert m.how(_record(raised="AssertionError", message=older)) == (m.OTHER, "dot outside bar")
     assert m.how(_record(raised="AssertionError", message="assert 1 == 2")) == (m.ASSERTION, "")
+    # An error is named with the function of the code in which it arose, where it arose in the code.
     assert m.how(_record(raised="KeyError", message="'k'")) == (m.ERROR, "KeyError")
+    assert m.how(_record(raised="KeyError", message="'k'", where="figure8._scatter")) == (m.ERROR, "KeyError in figure8._scatter")
     # A failure that only quotes the words of a missing stop is no missing stop.
     assert m.how(_record(raised="AssertionError", message="assert 'DID NOT RAISE' in text")) == (m.ASSERTION, "")
+    # What came after the call does not change how the call is read; it is kept beside it.
+    assert m.how(_record(raised="KeyError", message="'k'", after="OSError")) == (m.ERROR, "KeyError")
+    assert m.how(_record("passed", after="OSError")) == (m.PASSED, "")
 
 
-def _run_of(*cases, code=1, without_result=0, summary="made up"):
-    """A run in which the selected tests ended like this, the last `without_result` of them not at all."""
+def _run_of(*cases, code=1, without_result=0, summary="made up", tests=None, after=None):
+    """A run in which the selected tests ended like this, the last `without_result` of them not at
+    all. `tests` names them; without it they get made-up names. `after` gives, by the place of a
+    test among them, the error that it met after its call."""
     import mutation_check as m
-    tests = tuple(f"tests/test_x.py::test_x[case{number}]" for number in range(len(cases) + without_result))
-    return m.Run(code, summary, tests, dict(zip(tests, cases)))
+    if tests is None:
+        tests = tuple(f"tests/test_x.py::test_x[case{number}]" for number in range(len(cases) + without_result))
+    assert len(tests) == len(cases) + without_result
+    return m.Run(code, summary, tuple(tests), dict(zip(tests, cases)),
+                 {tests[place]: error for place, error in (after or {}).items()})
 
 
 def test_the_planted_fault_check_counts_only_a_run_of_every_selected_test():
-    """A change is caught by a failing test only if every selected test has a result; a removal of one
-    condition, only if each of them failed because nothing stopped; a backed one, only in the way named."""
+    """A change is caught by a failing test only if every selected test has a result and no other
+    test has one; a removal of one condition, only if each of them failed because the error waited
+    for did not come; a backed one, only in the way named. An error after a test keeps a run from
+    counting, and so does a failure of a test that did not pass on the unchanged copy."""
     import mutation_check as m
-    nothing, passed, skipped = (m.NOTHING, ""), (m.PASSED, ""), (m.SKIPPED, "")
-    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError")
+    nothing, passed, skipped = (m.NOTHING, "PlotError"), (m.PASSED, ""), (m.SKIPPED, "")
+    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError in figure8._scatter")
     full = _run_of(nothing, nothing, nothing, nothing)
-    assert m.unfinished(full) == [] and m.caught(full) and m.independent(full)
+    assert m.unfinished(full) == [] and m.strays(full) == [] and m.caught(full) and m.independent(full, "PlotError")
+    # The kind of error that did not come is part of it.
+    assert not m.independent(full, "ReportError") and not m.independent(full, "")
+    assert not m.independent(_run_of(nothing, (m.NOTHING, "")), "PlotError")
+    assert not m.independent(_run_of(nothing, (m.NOTHING, "KeyError")), "PlotError")
     # The reader's example: four tests selected, and the run stopped after the first failure.
     early = _run_of(nothing, without_result=3)
-    assert len(m.unfinished(early)) == 3 and not m.caught(early) and not m.independent(early)
+    assert len(m.unfinished(early)) == 3 and not m.caught(early) and not m.independent(early, "PlotError")
     assert not m.backed(_run_of(other, without_result=1), (other,))
     # Any failure in a call catches a change; one that takes out a condition asks more.
     for run in (_run_of(nothing, passed), _run_of(nothing, skipped), _run_of(nothing, other), _run_of(crash),
                 _run_of((m.ASSERTION, ""))):
-        assert m.caught(run) and not m.independent(run), run.cases
-    assert not m.independent(_run_of(nothing, nothing, without_result=1))
+        assert m.caught(run) and not m.independent(run, "PlotError"), run.cases
+    assert not m.independent(_run_of(nothing, nothing, without_result=1), "PlotError")
     # Not caught: nothing failed, nothing was selected, an error before a test, or pytest did not end as after failures.
     assert not m.caught(_run_of(passed, passed, code=0)) and not m.caught(_run_of(code=1))
     assert not m.caught(_run_of(nothing, (m.BEFORE, "ValueError"))) and not m.caught(_run_of(passed, skipped, code=0))
-    assert not m.caught(_run_of(nothing, (m.AFTER, "OSError"))) and not m.independent(_run_of(nothing, (m.AFTER, "OSError")))
+    assert not m.caught(_run_of(nothing, (m.AFTER, "OSError")))
     assert not m.caught(_run_of(nothing, code=2)) and not m.caught(_run_of(nothing, code=0))
-    # Backed: every test in exactly one of the ways named. The message is compared whole.
+    # An error after a test, whatever the test itself did: failed, was skipped or passed. Without
+    # that error each of these runs counts, because the first test failed.
+    for case in (nothing, crash, skipped, passed):
+        assert m.caught(_run_of(nothing, case))
+        for place in (0, 1):
+            run = _run_of(nothing, case, after={place: "OSError"})
+            assert not m.caught(run) and not m.independent(run, "PlotError") and not m.backed(run, (nothing, case)), (case, place)
+    assert m.independent(_run_of(nothing, nothing), "PlotError")
+    # A result of a test that was not selected, a test selected twice, an error after a test that was not selected.
+    assert m.caught(m.Run(1, "made up", ("a",), {"a": nothing}))
+    for run, extra in ((m.Run(1, "made up", ("a",), {"a": passed, "b": nothing}), ["b"]),
+                       (m.Run(1, "made up", ("a",), {"a": nothing, "b": nothing}), ["b"]),
+                       (m.Run(1, "made up", ("a",), {"a": nothing, "b": passed}), ["b"]),
+                       (m.Run(1, "made up", ("a", "a"), {"a": nothing}), ["a"]),
+                       (m.Run(1, "made up", ("a",), {"a": nothing}, {"b": "OSError"}), ["b"])):
+        assert m.strays(run) == extra and not m.caught(run) and not m.independent(run, "PlotError"), run
+        assert not m.backed(run, (nothing, passed))
+    # Against the unchanged copy: a failure counts only for a test that passed there.
+    run = _run_of(nothing, nothing)
+    first, second = run.selected
+    both = {first: m.PASSED, second: m.PASSED}
+    assert m.caught(run, both) and m.independent(run, "PlotError", both) and m.backed(run, (nothing,), both)
+    one_skipped = {first: m.PASSED, second: m.SKIPPED}
+    assert m.caught(run, one_skipped) and not m.independent(run, "PlotError", one_skipped)
+    assert not m.backed(run, (nothing,), one_skipped)
+    assert not m.caught(run, {first: m.SKIPPED, second: m.SKIPPED}) and not m.caught(run, {})
+    assert not m.caught(_run_of(passed, nothing), one_skipped) and m.caught(_run_of(nothing, passed), one_skipped)
+    # Backed: every test in exactly one of the ways named. The message is compared whole, and an
+    # error with the function in which it arose.
     assert m.backed(_run_of(other, other), (other,)) and m.backed(_run_of(crash), (crash,))
     assert m.backed(_run_of(other, crash), (other, crash))
     for run in (_run_of(other, nothing), _run_of(other, passed), _run_of(other, skipped), _run_of(crash),
                 _run_of((m.OTHER, "it is not true that dot and bar rows do not align here")),
                 _run_of((m.OTHER, "dot outside bar")), _run_of((m.ERROR, "TypeError"))):
         assert not m.backed(run, (other,)), run.cases
-    assert not m.backed(_run_of((m.ERROR, "TypeError")), (crash,))
+    for elsewhere in ((m.ERROR, "TypeError in figure8._scatter"), (m.ERROR, "KeyError"),
+                      (m.ERROR, "KeyError in figure8._minimax"), (m.ERROR, "KeyError in figure8._scatter and more")):
+        assert not m.backed(_run_of(elsewhere), (crash,)), elsewhere
 
 
 def test_the_planted_fault_check_applies_its_rule_to_each_change(tmp_path):
     """`_one` and `check` with made-up runs: what is asked of a change depends on what the plan says of it."""
+    from collections import Counter
     import mutation_check as m
     plan = m.scheduled()
     assert len({entry[0] for entry, _, _ in plan}) == len(plan)
     by_label = {entry[0]: (entry, alone, ways) for entry, alone, ways in plan}
     # The plan: every removal of one condition is marked as such, and nothing else is.
     conditions = {label for label, _, _, _, _ in m.clause_mutations()}
-    assert {label for label, (_, alone, _) in by_label.items() if alone} == conditions and len(conditions) == 124
-    named = {label: ways for label, (_, _, ways) in by_label.items() if ways}
-    assert named == {f"{place} condition {number} removed: {key}": ways for (place, key, number), ways in m.BACKED.items()}
-    assert set(named) <= conditions and len(named) == 5
+    assert {label for label, (_, alone, _) in by_label.items() if alone} == conditions and len(conditions) == 126
+    # What the plan names for the five backed conditions, against the list written out above.
+    assert {label: ways for label, (_, _, ways) in by_label.items() if ways} == NAMED
+    assert set(NAMED) <= conditions
     assert [entry for entry, _, _ in plan] == (m.MUTATIONS + m.guard_mutations() + m.section_guard_mutations()
                                                + m.plot_guard_mutations() + m.clause_mutations() + m.script_mutations())
     assert [entry for entry, _, _ in m.scheduled(node=False)] == [entry for entry, _, _ in plan][:-len(m.script_mutations())]
+    # An entry is one run. Two entries can make the same change to the code: a stop of the Figure 8
+    # check with a single condition is taken out whole and as its one condition, and nothing else is
+    # made twice.
+    times = Counter((name, find, replace) for (_, name, find, replace, _), _, _ in plan)
+    assert (len(plan), len(times), max(times.values())) == (434, 409, 2)
+    twice = {}
+    for (label, name, find, replace, _), _, _ in plan:
+        if times[name, find, replace] == 2:
+            twice.setdefault((name, find, replace), []).append(label)
+    joined = stop_clauses(SRC / "figure8.py", "PlotError")
+    single_stops = [key for key, _, _ in stops(SRC / "figure8.py", "PlotError")
+                    if [number for k, number, _, _ in joined if k == key] == [1]]
+    assert len(single_stops) == 25
+    assert sorted(twice.values()) == sorted([f"plot guard removed: {key}", f"plot condition 1 removed: {key}"]
+                                            for key in single_stops)
     typed = by_label["K4 accepts decimals"]
     whole = by_label["plot guard removed: dot outside bar"]
     single = by_label["plot condition 1 removed: dot outside bar"]
-    one_of_several = by_label["plot condition 2 removed: missing or disordered ticks"]
+    several = by_label["report condition 1 removed: the drawn dots and half-widths lie on both sides of their "
+                       "labels and within half a point"]
     counted = by_label["plot condition 1 removed: expected 20 dots, bars and labels"]
     looked_up = by_label["plot condition 1 removed: Figure 7a panels disagree"]
     assert (typed[1:], whole[1:]) == ((False, ()), (False, ()))
-    assert (single[1:], one_of_several[1:]) == ((True, ()), (True, ()))
+    assert (single[1:], several[1:]) == ((True, ()), (True, ()))
     assert counted[1:] == (True, ((m.OTHER, "dot and bar rows do not align"),))
-    assert looked_up[1:] == (True, ((m.ERROR, "KeyError"),))
-    nothing, passed = (m.NOTHING, ""), (m.PASSED, "")
-    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError")
+    assert looked_up[1:] == (True, ((m.ERROR, "KeyError in figure8._scatter"),))
+    meant = m.cases_meant()
+
+    def cases_of(planned):
+        """The tests written for a removal of one condition, by the names that pytest gives them."""
+        return tuple(sorted(meant[planned[0][0]]))
+
+    assert [len(cases_of(planned)) for planned in (single, several, counted, looked_up)] == [1, 4, 1, 1]
+    passed, skipped = (m.PASSED, ""), (m.SKIPPED, "")
+    no_plot_stop, no_report_stop = (m.NOTHING, "PlotError"), (m.NOTHING, "ReportError")
+    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError in figure8._scatter")
     asked = []
 
     def answer(run):
@@ -1254,15 +1432,45 @@ def test_the_planted_fault_check_applies_its_rule_to_each_change(tmp_path):
             return run
         return made_up
 
-    def one(planned, run):
-        return m._one(tmp_path / "project", *planned, run=answer(run))
+    def one(planned, run, before=None):
+        return m._one(tmp_path / "project", *planned, run=answer(run), before=before)
 
     # A typed change and a safeguard taken out whole: any failure in a call counts.
     for planned in (typed, whole):
-        for run in (_run_of(nothing), _run_of(other, passed), _run_of(crash, (m.SKIPPED, ""))):
+        for run in (_run_of(no_plot_stop), _run_of(other, passed), _run_of(crash, skipped)):
             ok, said = one(planned, run)
             assert ok and said.startswith("caught"), (planned[0][0], said)
         assert one(planned, _run_of(passed, code=0))[1].startswith("NOT CAUGHT")
+        # The reader's case: the test failed, and then an error came where its fixture was put away.
+        ok, said = one(planned, _run_of(no_plot_stop, after={0: "OSError"}))
+        assert not ok and said.splitlines() == [
+            f"NOT CAUGHT   {planned[0][0]}  [made up]",
+            "                 nothing stopped: PlotError; then an error after the test: OSError  <-  tests/test_x.py::test_x[case0]"]
+        # Such an error is printed for a test that passed as well, and for one that was skipped.
+        ok, said = one(planned, _run_of(no_plot_stop, passed, skipped, after={1: "OSError", 2: "KeyError"}))
+        assert not ok and said.splitlines()[1:] == [
+            "                 nothing stopped: PlotError  <-  tests/test_x.py::test_x[case0]",
+            "                 passed; then an error after the test: OSError  <-  tests/test_x.py::test_x[case1]",
+            "                 skipped; then an error after the test: KeyError  <-  tests/test_x.py::test_x[case2]"]
+        # A failure of a test that was not selected is no failure of the tests named for the change.
+        ok, said = one(planned, m.Run(1, "made up", ("a",), {"a": passed, "b": no_plot_stop}))
+        assert not ok and said.splitlines() == [f"NOT AS SELECTED  {planned[0][0]}  [made up]",
+                                                "                 not selected, nothing stopped: PlotError  <-  b"]
+        ok, said = one(planned, m.Run(1, "made up", ("a", "a"), {"a": no_plot_stop}))
+        assert not ok and said.splitlines() == [f"NOT AS SELECTED  {planned[0][0]}  [made up]",
+                                                "                 nothing stopped: PlotError  <-  a",
+                                                "                 selected more than once  <-  a"]
+        ok, said = one(planned, m.Run(1, "made up", ("a",), {"a": no_plot_stop}, {"b": "OSError"}))
+        assert not ok and said.splitlines()[2:] == [
+            "                 not selected, no result; then an error after the test: OSError  <-  b"]
+        # A failure counts for a test that passed on the unchanged copy, and for no other.
+        run = _run_of(no_plot_stop, passed)
+        failing, passing = run.selected
+        assert one(planned, run, before={failing: m.PASSED, passing: m.PASSED})[0]
+        assert one(planned, run, before={failing: m.PASSED, passing: m.SKIPPED})[0]
+        for before in ({failing: m.SKIPPED, passing: m.PASSED}, {passing: m.PASSED}, {}):
+            ok, said = one(planned, run, before=before)
+            assert not ok and said.startswith("NOT CAUGHT "), before
     # The change was made in the copy that the tests were run against, and the tests named for it were asked for.
     copy, tests, files = asked[0]
     entry = typed[0]
@@ -1273,90 +1481,206 @@ def test_the_planted_fault_check_applies_its_rule_to_each_change(tmp_path):
             assert unchanged.count(entry[2]) == 1 and files[path.name] == unchanged.replace(entry[2], entry[3]) != unchanged
         else:
             assert files[path.name] == unchanged, path.name
-    # One condition, of a safeguard with one condition and of one with several: every test, and nothing else stopping.
-    for planned in (single, one_of_several):
-        assert one(planned, _run_of(nothing, nothing)) == (True, f"caught       {planned[0][0]}  [made up]\n"
-                                                           "                 nothing stopped  <-  tests/test_x.py::test_x[case0]\n"
-                                                           "                 nothing stopped  <-  tests/test_x.py::test_x[case1]")
-        for run in (_run_of(nothing, other), _run_of(nothing, crash), _run_of(nothing, passed), _run_of(nothing, (m.SKIPPED, ""))):
+    # One condition, of a safeguard with one condition and of one with several: the tests selected are
+    # the cases written for it, every one of them failed, and each because the error waited for did not come.
+    for planned, nothing in ((single, no_plot_stop), (several, no_report_stop)):
+        names = cases_of(planned)
+        ok, said = one(planned, _run_of(*[nothing] * len(names), tests=names))
+        assert ok and said.splitlines() == [f"caught       {planned[0][0]}  [made up]"] + [
+            f"                 nothing stopped: {nothing[1]}  <-  {name}" for name in names]
+        # Another kind of error was waited for, or pytest did not say which.
+        for absent in ((m.NOTHING, "KeyError"), (m.NOTHING, "")):
+            ok, said = one(planned, _run_of(*[absent] * len(names), tests=names))
+            assert not ok and said.startswith("NOT ALONE "), said
+        # Other tests than the cases written for the condition: made-up ones, one more, or (below) one fewer.
+        for run in (_run_of(*[nothing] * len(names)),
+                    _run_of(*[nothing] * (len(names) + 1), tests=(*names, "tests/test_x.py::test_another"))):
             ok, said = one(planned, run)
-            assert not ok and said.startswith("NOT ALONE"), said
-        # Which test ended how is printed, also for the one that passed.
-        ok, said = one(planned, _run_of(nothing, other))
-        assert said.splitlines()[1:] == [
-            "                 nothing stopped  <-  tests/test_x.py::test_x[case0]",
-            "                 another safeguard stopped: dot and bar rows do not align  <-  tests/test_x.py::test_x[case1]"]
-        # The reader's example: the run ended after the first of four.
-        ok, said = one(planned, _run_of(nothing, without_result=3, summary="1 failed, 427 deselected in 17.90s"))
-        assert not ok and said.startswith("INCOMPLETE") and "[1 failed, 427 deselected in 17.90s]" in said
-        assert said.count("no result  <-  ") == 3 and said.count("nothing stopped  <-  ") == 1
-        assert one(planned, _run_of(code=5))[1].startswith("INCOMPLETE")          # nothing selected at all
+            assert not ok and said.startswith("NOT THE CASES MEANT "), said
+        assert one(planned, _run_of(code=5))[1].startswith("INCOMPLETE ")          # nothing selected at all
+        # A case that was skipped on the unchanged copy shows nothing about its condition.
+        before = dict.fromkeys(names, m.PASSED)
+        assert one(planned, _run_of(*[nothing] * len(names), tests=names), before=before)[0]
+        ok, said = one(planned, _run_of(*[nothing] * len(names), tests=names), before={**before, names[-1]: m.SKIPPED})
+        assert not ok and said.startswith("NOT ALONE " if len(names) > 1 else "NOT CAUGHT "), said
+    names, nothing = cases_of(several), no_report_stop
+    for last in (other, crash, passed, skipped):
+        ok, said = one(several, _run_of(nothing, nothing, nothing, last, tests=names))
+        assert not ok and said.startswith("NOT ALONE "), said
+    # Which test ended how is printed for every test that did not pass.
+    ok, said = one(several, _run_of(nothing, passed, nothing, other, tests=names))
+    assert said.splitlines()[1:] == [
+        f"                 nothing stopped: ReportError  <-  {names[0]}",
+        f"                 nothing stopped: ReportError  <-  {names[2]}",
+        f"                 another safeguard stopped: dot and bar rows do not align  <-  {names[3]}"]
+    ok, said = one(several, _run_of(nothing, nothing, nothing, tests=names[:3]))
+    assert not ok and said.startswith("NOT THE CASES MEANT "), said
+    # The reader's example: the run ended after the first of four.
+    ok, said = one(several, _run_of(nothing, without_result=3, tests=names, summary="1 failed, 427 deselected in 17.90s"))
+    assert not ok and said.startswith("INCOMPLETE ") and "[1 failed, 427 deselected in 17.90s]" in said
+    assert said.count("no result  <-  ") == 3 and said.count("nothing stopped: ReportError  <-  ") == 1
+    # An error after one of the four cases.
+    ok, said = one(several, _run_of(nothing, nothing, nothing, nothing, tests=names, after={3: "OSError"}))
+    assert not ok and said.startswith("NOT CAUGHT ") and said.count("; then an error after the test: OSError  <-  ") == 1
     # A backed condition: only the way named.
-    assert one(counted, _run_of(other, other))[0] and one(looked_up, _run_of(crash))[0]
-    for planned, run in ((counted, _run_of(nothing)), (counted, _run_of(crash)), (counted, _run_of(other, passed)),
-                         (counted, _run_of((m.OTHER, "it is not true that dot and bar rows do not align here"))),
-                         (looked_up, _run_of(other)), (looked_up, _run_of((m.ERROR, "TypeError"))), (looked_up, _run_of(nothing))):
-        ok, said = one(planned, run)
-        assert not ok and said.startswith("NOT AS NAMED"), said
-    assert one(counted, _run_of(other, without_result=1))[1].startswith("INCOMPLETE")
+    assert one(counted, _run_of(other, tests=cases_of(counted)))[0]
+    assert one(looked_up, _run_of(crash, tests=cases_of(looked_up)))[0]
+    for planned, case in ((counted, no_plot_stop), (counted, crash),
+                          (counted, (m.OTHER, "it is not true that dot and bar rows do not align here")),
+                          (looked_up, other), (looked_up, (m.ERROR, "TypeError in figure8._scatter")),
+                          (looked_up, (m.ERROR, "KeyError")), (looked_up, (m.ERROR, "KeyError in figure8._minimax")),
+                          (looked_up, no_plot_stop)):
+        ok, said = one(planned, _run_of(case, tests=cases_of(planned)))
+        assert not ok and said.startswith("NOT AS NAMED "), said
+    assert one(counted, _run_of(passed, code=0, tests=cases_of(counted)))[1].startswith("NOT CAUGHT ")
+    assert one(counted, _run_of(without_result=1, tests=cases_of(counted)))[1].startswith("INCOMPLETE ")
+    assert one(counted, _run_of(other))[1].startswith("NOT THE CASES MEANT ")
     # A change whose text is not in the file is not made and not counted.
     gone = (("made up", "figure8.py", "no such line of code", "pass", "test_x"), False, ())
-    assert one(gone, _run_of(nothing)) == (False, "NOT APPLIED  made up: the text was found 0 times")
+    assert one(gone, _run_of(no_plot_stop)) == (False, "NOT APPLIED  made up: the text was found 0 times")
     # `check` gives every change of a plan to `_one` with what the plan says of it, and keeps the order.
-    some = [typed, single, counted, looked_up, one_of_several]
+    some = [typed, single, counted, looked_up, several]
+    answers = {typed[0][4]: _run_of(other), **{planned[0][4]: _run_of(*[other] * len(cases_of(planned)), tests=cases_of(planned))
+                                                for planned in some[1:]}}
     del asked[:]
-    results = m.check(some, [tmp_path / "a", tmp_path / "b"], run=answer(_run_of(other)))
+
+    def by_its_tests(copy, tests):
+        asked.append((copy, tests))
+        return answers[tests]
+
+    results = m.check(some, [tmp_path / "a", tmp_path / "b"], run=by_its_tests)
     assert [ok for ok, _ in results] == [True, False, True, False, False]
     for (_, said), verdict in zip(results, ("caught", "NOT ALONE", "caught", "NOT AS NAMED", "NOT ALONE"), strict=True):
         assert said.startswith(verdict + " "), said
     assert [said.splitlines()[0].split("  [")[0].split("  ", 1)[1].strip() for _, said in results] == [
         entry[0] for entry, _, _ in some]
-    assert sorted(tests for _, tests, _ in asked) == sorted(entry[4] for entry, _, _ in some)
-    assert {copy.parent.name for copy, _, _ in asked} == {"a", "b"}
+    assert sorted(tests for _, tests in asked) == sorted(entry[4] for entry, _, _ in some)
+    assert {copy.parent.name for copy, _ in asked} == {"a", "b"}
+    # It also passes on how each test ended on the unchanged copy.
+    everything = [name for run in answers.values() for name in run.selected]
+    assert [ok for ok, _ in m.check(some, [tmp_path / "a"], run=by_its_tests,
+                                    before=dict.fromkeys(everything, m.PASSED))] == [True, False, True, False, False]
+    assert [said.split("  ")[0] for _, said in m.check(some, [tmp_path / "a"], run=by_its_tests,
+                                                       before=dict.fromkeys(everything, m.SKIPPED))] == ["NOT CAUGHT"] * 5
 
 
-def test_the_planted_fault_check_runs_its_whole_plan_by_its_rule(monkeypatch, capsys, tmp_path):
-    """`main` itself, with made-up runs in place of pytest: it takes the plan from `scheduled`, asks of
-    each change what the plan says of it, and ends with an error unless every change counted."""
+def test_the_planted_fault_check_gives_its_whole_plan_to_the_rule(monkeypatch, capsys):
+    """`main` itself, with a made-up run of the unchanged copy and a stand-in for `check` that writes
+    down what it is given: the whole plan as `scheduled` returns it, the stand-in project folders
+    and how each test ended on the unchanged copy."""
+    import mutation_check as m
+    node = bool(shutil.which("node"))
+    whole_plan = m.scheduled(node)
+    passed, skipped = (m.PASSED, ""), (m.SKIPPED, "")
+    unchanged = _run_of(passed, passed, skipped, code=0, summary="2 passed, 1 skipped")
+    given, refused = [], []
+
+    def recorded(plan, projects, run=None, before=None):
+        given.append((plan, [project.name for project in projects], run, before))
+        return [(entry[0] not in refused, f"seen  {entry[0]}") for entry, _, _ in plan]
+
+    monkeypatch.setattr(m, "NEEDED", [])
+    monkeypatch.setattr(m, "check", recorded)
+    monkeypatch.setattr(m, "_run", lambda copy, tests, options=(), root=None: unchanged)
+    assert m.main() == 0
+    out = capsys.readouterr().out.splitlines()
+    (plan, projects, run, before), = given
+    assert plan == whole_plan and len(plan) == (434 if node else 434 - len(SCRIPT_CHANGES))
+    assert projects == ["project0", "project1", "project2", "project3"] and m.WORKERS == 4 and run is None
+    assert before == dict(zip(unchanged.selected, (m.PASSED, m.PASSED, m.SKIPPED)))
+    assert "unchanged copy: 2 passed, 1 skipped" in out[:2]
+    assert [line for line in out if line.startswith("seen  ")] == [f"seen  {entry[0]}" for entry, _, _ in whole_plan]
+    assert out[-2:] == [
+        "126 of the entries take out one condition; each of those counts only if the tests selected are the cases "
+        "written for it and each failed because nothing stopped, or for the 5 conditions that BACKED names, in the "
+        "way named there",
+        f"{len(plan)} of {len(plan)} entries were caught; the entries make {len(plan) - 25} different changes to "
+        "the code, 25 of them by more than one entry"]
+    # One entry that does not count, anywhere in the plan, and the check ends with an error.
+    for entry, _, _ in (whole_plan[0], whole_plan[len(whole_plan) // 2], whole_plan[-1]):
+        refused[:] = [entry[0]]
+        assert m.main() == 1
+        assert capsys.readouterr().out.splitlines()[-1].startswith(f"{len(plan) - 1} of {len(plan)} entries were caught; ")
+
+
+def test_the_planted_fault_check_runs_its_plan_by_its_rule(monkeypatch, capsys):
+    """`main` with made-up runs in place of pytest and three entries in place of the plan: what the
+    plan says of each entry, and how each test ended on the unchanged copy, reach the rule, and the
+    check ends with an error unless every entry counted. That `main` takes the whole plan is the
+    subject of the test above."""
     import mutation_check as m
     by_label = {entry[0]: (entry, alone, ways) for entry, alone, ways in m.scheduled()}
     typed, single = by_label["K4 accepts decimals"], by_label["plot condition 1 removed: dot outside bar"]
     counted = by_label["plot condition 1 removed: expected 20 dots, bars and labels"]
-    nothing, other = (m.NOTHING, ""), (m.OTHER, "dot and bar rows do not align")
+    meant = m.cases_meant()
+    of_single, of_counted = tuple(meant[single[0][0]]), tuple(meant[counted[0][0]])
+    nothing, other = (m.NOTHING, "PlotError"), (m.OTHER, "dot and bar rows do not align")
+    passed, skipped = (m.PASSED, ""), (m.SKIPPED, "")
     asked_for = []
     monkeypatch.setattr(m, "NEEDED", [])
     monkeypatch.setattr(m, "WORKERS", 2)
     monkeypatch.setattr(m, "scheduled", lambda node=True: (asked_for.append(node), [typed, single, counted])[1])
 
     def runs(unchanged, answers):
-        def made_up(copy, tests, options=()):
+        def made_up(copy, tests, options=(), root=None):
             return unchanged if tests is None else answers[tests]
         monkeypatch.setattr(m, "_run", made_up)
         code = m.main()
         return code, capsys.readouterr().out
 
-    passing = _run_of((m.PASSED, ""), (m.PASSED, ""), (m.SKIPPED, ""), code=0, summary="2 passed, 1 skipped")
-    good = {typed[0][4]: _run_of(other), single[0][4]: _run_of(nothing, nothing), counted[0][4]: _run_of(other, other)}
+    good = {typed[0][4]: _run_of(other), single[0][4]: _run_of(nothing, tests=of_single),
+            counted[0][4]: _run_of(other, tests=of_counted)}
+    used = [name for run in good.values() for name in run.selected]
+
+    def unchanged_with(*cases, code=0, **more):
+        """A run of the unchanged copy: the three tests of the answers above, then one that is skipped."""
+        return _run_of(*cases, code=code, summary="3 passed, 1 skipped", tests=(*used, "tests/test_x.py::test_skipped"), **more)
+
+    passing = unchanged_with(passed, passed, passed, skipped)
     code, out = runs(passing, good)
     assert code == 0 and asked_for == [bool(shutil.which("node"))]
-    assert "unchanged copy: 2 passed, 1 skipped" in out and "3 of 3 changes were caught" in out
-    assert "2 of them take out one condition" in out and "for the 1 conditions that BACKED names" in out
+    assert "unchanged copy: 3 passed, 1 skipped" in out and "3 of 3 entries were caught" in out
+    assert "the entries make 3 different changes to the code, 0 of them by more than one entry" in out
+    assert "2 of the entries take out one condition" in out and "for the 1 conditions that BACKED names" in out
     assert [line.split("  ")[0] for line in out.splitlines() if line[:1] in "cNI"] == ["caught", "caught", "caught"]
-    # What the plan says of each change reaches the rule: the same three runs with one answer exchanged.
-    for label, answer, verdict in ((single, _run_of(nothing, other), "NOT ALONE"),
-                                   (single, _run_of(nothing, without_result=1), "INCOMPLETE"),
-                                   (counted, _run_of(nothing, nothing), "NOT AS NAMED"),
-                                   (counted, _run_of(other, (m.ERROR, "KeyError")), "NOT AS NAMED"),
-                                   (typed, _run_of((m.PASSED, ""), code=0), "NOT CAUGHT")):
+    # What the plan says of each entry reaches the rule: the same three runs with one answer exchanged.
+    for label, answer, verdict in ((single, _run_of(other, tests=of_single), "NOT ALONE"),
+                                   (single, _run_of((m.NOTHING, "ReportError"), tests=of_single), "NOT ALONE"),
+                                   (single, _run_of(without_result=1, tests=of_single), "INCOMPLETE"),
+                                   (single, _run_of(nothing), "NOT THE CASES MEANT"),
+                                   (counted, _run_of(nothing, tests=of_counted), "NOT AS NAMED"),
+                                   (counted, _run_of((m.ERROR, "KeyError in figure8._scatter"), tests=of_counted), "NOT AS NAMED"),
+                                   (typed, _run_of(passed, code=0), "NOT CAUGHT"),
+                                   (typed, _run_of(other, after={0: "OSError"}), "NOT CAUGHT"),
+                                   (typed, m.Run(1, "made up", (used[0],), {used[0]: passed, "tests/test_x.py::test_y": other}),
+                                    "NOT AS SELECTED")):
         code, out = runs(passing, {**good, label[0][4]: answer})
-        assert code == 1 and "2 of 3 changes were caught" in out, verdict
-        assert [line for line in out.splitlines() if line.startswith(verdict)] != [], verdict
-    # An unchanged copy that does not pass, or did not run to its end, ends the check before any change.
-    for unchanged in (_run_of((m.PASSED, ""), nothing), _run_of((m.PASSED, ""), without_result=1, code=0),
-                      _run_of(code=0), _run_of((m.PASSED, ""), (m.BEFORE, "ValueError")), _run_of((m.PASSED, ""), code=2)):
+        assert code == 1 and "2 of 3 entries were caught" in out, verdict
+        assert [line for line in out.splitlines() if line.startswith(verdict + " ")] != [], verdict
+    # How each test ended on the unchanged copy reaches the rule too: a test that was skipped there
+    # catches nothing, whichever of the three it is.
+    for place, verdict in ((0, "NOT CAUGHT"), (1, "NOT CAUGHT"), (2, "NOT CAUGHT")):
+        cases = [passed, passed, passed, skipped]
+        cases[place] = skipped
+        code, out = runs(unchanged_with(*cases), good)
+        assert code == 1 and "2 of 3 entries were caught" in out, place
+        assert len([line for line in out.splitlines() if line.startswith(verdict + " ")]) == 1, place
+    # A suite that was skipped as a whole passes as an unchanged copy and gives no entry that counts.
+    code, out = runs(unchanged_with(skipped, skipped, skipped, skipped), good)
+    assert code == 1 and "0 of 3 entries were caught" in out and "the unchanged copy does not pass" not in out
+    # An unchanged copy that does not pass, did not run to its end, selected nothing, or met an error
+    # in a fixture, before a test or after one, ends the check before any change.
+    for unchanged in (unchanged_with(passed, nothing, passed, skipped, code=1),
+                      unchanged_with(passed, passed, passed, without_result=1),
+                      _run_of(code=0), _run_of(code=5),
+                      unchanged_with(passed, (m.BEFORE, "ValueError"), passed, skipped, code=1),
+                      unchanged_with(passed, passed, passed, skipped, code=2),
+                      unchanged_with(passed, passed, passed, skipped, after={0: "OSError"}),
+                      unchanged_with(passed, passed, passed, skipped, code=1, after={3: "OSError"}),
+                      m.Run(0, "made up", (used[0],), {used[0]: passed, used[1]: passed})):
         code, out = runs(unchanged, good)
-        assert code == 1 and "the unchanged copy does not pass" in out and "changes were caught" not in out
-    # A change of the plan whose text is no longer in the code ends it too.
+        assert code == 1 and "the unchanged copy does not pass" in out and "entries were caught" not in out
+    # A plan that cannot be made ends it too.
     monkeypatch.setattr(m, "scheduled", lambda node=True: (_ for _ in ()).throw(ValueError("entries do not apply")))
     assert runs(passing, good) == (1, "entries do not apply\n")
 
@@ -1366,6 +1690,7 @@ def test_the_record_of_a_test_is_its_call_or_what_kept_it_from_its_call():
     three steps. The hook is called here with made-up reports."""
     import conftest
     import mutation_check as m
+    import wording
     from types import SimpleNamespace as Made
 
     def kept(*steps, record="a file"):
@@ -1375,7 +1700,7 @@ def test_the_record_of_a_test_is_its_call_or_what_kept_it_from_its_call():
         conftest.RECORD, conftest._record = record, results
         try:
             for when, outcome, error in steps:
-                call = Made(excinfo=Made(value=error) if error is not None else None)
+                call = Made(excinfo=Made(value=error, traceback=[]) if error is not None else None)
                 hook = conftest.pytest_runtest_makereport(Made(nodeid="a test"), call)
                 next(hook)
                 with pytest.raises(StopIteration):
@@ -1385,8 +1710,8 @@ def test_the_record_of_a_test_is_its_call_or_what_kept_it_from_its_call():
         return results["results"].get("a test")
 
     ok = lambda when: (when, "passed", None)        # noqa: E731
-    assert m.how(kept(ok("setup"), ok("call"), ok("teardown"))) == (m.PASSED, "")
-    assert kept(ok("setup"), ok("call"), ok("teardown"))["when"] == "call"
+    entry = kept(ok("setup"), ok("call"), ok("teardown"))
+    assert m.how(entry) == (m.PASSED, "") and (entry["when"], entry["after"]) == ("call", "")
     assert m.how(kept(("setup", "skipped", pytest.skip.Exception("no PDF")), ok("teardown"))) == (m.SKIPPED, "")
     assert m.how(kept(("setup", "failed", ValueError("in a fixture")), ok("teardown"))) == (m.BEFORE, "ValueError")
     assert m.how(kept(ok("setup"), ("call", "failed", KeyError("k")), ok("teardown"))) == (m.ERROR, "KeyError")
@@ -1396,51 +1721,160 @@ def test_the_record_of_a_test_is_its_call_or_what_kept_it_from_its_call():
     entry = kept(ok("setup"), ("call", "failed", seen), ok("teardown"))
     assert (entry["inside"], entry["inside_message"]) == ("PlotError", "dot outside bar")
     assert m.how(entry) == (m.OTHER, "dot outside bar")
-    # An error after a call that passed takes the place of the call; after a call that failed it does not.
-    assert m.how(kept(ok("setup"), ok("call"), ("teardown", "failed", OSError("x")))) == (m.AFTER, "OSError")
-    assert m.how(kept(ok("setup"), ("call", "failed", KeyError("k")), ("teardown", "failed", OSError("x")))) == (m.ERROR, "KeyError")
+    # An error after the test, where a fixture is put away, is written beside what the test did and
+    # does not take its place, whether the test passed, failed or was skipped in its call.
+    for call, did in ((ok("call"), (m.PASSED, "")), (("call", "failed", KeyError("k")), (m.ERROR, "KeyError")),
+                      (("call", "skipped", pytest.skip.Exception("in its call")), (m.SKIPPED, ""))):
+        entry = kept(ok("setup"), call, ("teardown", "failed", OSError("x")))
+        assert m.how(entry) == did and entry["after"] == "OSError", did
+        assert kept(ok("setup"), call, ok("teardown"))["after"] == "", did
+    # So is one after a test that was not called.
+    entry = kept(("setup", "skipped", pytest.skip.Exception("no PDF")), ("teardown", "failed", OSError("x")))
+    assert m.how(entry) == (m.SKIPPED, "") and entry["after"] == "OSError"
+    entry = kept(("setup", "failed", ValueError("in a fixture")), ("teardown", "failed", OSError("x")))
+    assert m.how(entry) == (m.BEFORE, "ValueError") and entry["after"] == "OSError"
+    # Where nothing was written down of a test, an error after it has an entry of its own.
+    entry = kept(("teardown", "failed", OSError("x")))
+    assert m.how(entry) == (m.AFTER, "OSError") and entry["after"] == "OSError"
+    # With an error, the function of the code in which it arose: the innermost one of `src/`.
+    with pytest.raises(figure8.PlotError) as stopped:
+        figure8._ranges([F(0)], [F(1)], F(0))
+    assert conftest._where(stopped) == "figure8._ranges"
+    with pytest.raises(TypeError) as failed:
+        wording._down(None)
+    assert conftest._where(failed) == "wording._floor"
+    with pytest.raises(KeyError) as outside:
+        {}["no such key"]
+    assert conftest._where(outside) == ""
     # Without a file named by the check nothing is kept.
     assert kept(ok("setup"), ("call", "failed", KeyError("k")), ok("teardown"), record=None) is None
 
 
-def test_a_removal_of_one_condition_selects_the_cases_written_for_it():
-    """For each removal of one condition the planted-fault check names three words, and pytest selects
-    the tests whose names hold all three. Those are the cases written for that condition in the three
-    lists, all of them, and no other test of the suite. Which tests the words select is worked out
-    here from the names of all collected tests; pytest is asked once, for those names."""
+PROBE = '''import pytest
+
+
+@pytest.fixture()
+def put_away_badly():
+    yield
+    raise OSError("the fixture could not be put away")
+
+
+@pytest.fixture()
+def never_ready():
+    raise ValueError("the fixture could not be made")
+
+
+def test_fails_and_then_the_fixture_fails(put_away_badly):
+    with pytest.raises(KeyError):
+        pass
+
+
+def test_is_skipped_and_then_the_fixture_fails(put_away_badly):
+    pytest.skip("skipped in its call")
+
+
+def test_passes_and_then_the_fixture_fails(put_away_badly):
+    pass
+
+
+def test_fails_with_nothing_after():
+    with pytest.raises(KeyError):
+        pass
+
+
+def test_only_passes():
+    pass
+
+
+def test_is_never_called(never_ready):
+    pass
+'''
+
+
+def test_an_error_in_a_fixture_is_kept_beside_what_the_test_did(tmp_path):
+    """Real runs of pytest, started as the check starts them, on six tests written for this: the
+    record is written by the suite's own `conftest.py`, copied beside them. A test that fails and
+    whose fixture then fails where it is put away is the reader's case; it does not count."""
+    import mutation_check as m
+    (tmp_path / "tests").mkdir()
+    shutil.copyfile(ROOT / "tests" / "conftest.py", tmp_path / "tests" / "conftest.py")
+    (tmp_path / "tests" / "test_probe.py").write_text(PROBE, encoding="utf-8")
+    name = "tests/test_probe.py::test_"
+
+    def ran(words):
+        run = m._run(SRC, words, root=tmp_path)
+        assert m.unfinished(run) == [] and m.strays(run) == [] and all(test.startswith(name) for test in run.selected)
+        return run, {test[len(name):]: how for test, how in run.cases.items()}, {test[len(name):]: error for test, error in run.after.items()}
+
+    missing = (m.NOTHING, "KeyError")
+    run, cases, after = ran("test_fails_with_nothing_after")
+    assert cases == {"fails_with_nothing_after": missing} and after == {} and run.code == 1
+    assert m.caught(run) and m.independent(run, "KeyError") and not m.independent(run, "PlotError")
+    run, cases, after = ran("test_fails_and_then_the_fixture_fails")
+    assert cases == {"fails_and_then_the_fixture_fails": missing} and after == {"fails_and_then_the_fixture_fails": "OSError"}
+    assert run.code == 1 and not m.caught(run) and not m.independent(run, "KeyError") and not m.backed(run, (missing,))
+    assert m.told(run) == ["                 nothing stopped: KeyError; then an error after the test: OSError  <-  "
+                           f"{name}fails_and_then_the_fixture_fails"]
+    run, cases, after = ran("test_is_skipped_and_then_the_fixture_fails")
+    assert cases == {"is_skipped_and_then_the_fixture_fails": (m.SKIPPED, "")} and list(after.values()) == ["OSError"]
+    assert not m.caught(run)
+    run, cases, after = ran("test_passes_and_then_the_fixture_fails")
+    assert cases == {"passes_and_then_the_fixture_fails": (m.PASSED, "")} and list(after.values()) == ["OSError"]
+    assert not m.caught(run)
+    run, cases, after = ran("test_is_never_called")
+    assert cases == {"is_never_called": (m.BEFORE, "ValueError")} and after == {} and not m.caught(run)
+    # One failing test is enough beside one that passes, and not beside one whose fixture then fails.
+    run, cases, after = ran("test_fails_with_nothing_after or test_only_passes")
+    assert cases == {"fails_with_nothing_after": missing, "only_passes": (m.PASSED, "")} and after == {} and m.caught(run)
+    run, cases, after = ran("test_fails_with_nothing_after or test_passes_and_then_the_fixture_fails")
+    assert cases == {"fails_with_nothing_after": missing, "passes_and_then_the_fixture_fails": (m.PASSED, "")}
+    assert after == {"passes_and_then_the_fixture_fails": "OSError"} and not m.caught(run)
+    # The whole of it, as the unchanged copy is run: all six have a result, and three an error after it.
+    run, cases, after = ran(None)
+    assert len(cases) == 6 and sorted(after) == ["fails_and_then_the_fixture_fails", "is_skipped_and_then_the_fixture_fails",
+                                                 "passes_and_then_the_fixture_fails"]
+
+
+def test_a_removal_of_one_condition_names_the_cases_written_for_it():
+    """For each removal of one condition the check knows the tests written for that condition, by the
+    names that pytest gives them, and counts the removal only if pytest selected exactly those
+    (`_one`; the tests above and below). The names are worked out here a second time from the three
+    lists of cases, and pytest is asked once whether it knows every one of them."""
     import mutation_check as m
     import test_figure8_guards
+    meant, removals = m.cases_meant(), m.clause_mutations()
+    assert len(removals) == 126 and {label for label, _, _, _, _ in removals} == set(meant)
+    lists = {"plot": ("tests/test_figure8_guards.py", "test_figure8_guard", test_figure8_guards.CASES),
+             "report": ("tests/test_page.py", "test_figure8_report_stops_on_a_changed_conclusion", REPORT_PLOT_CASES),
+             "page": ("tests/test_page.py", "test_page_plot_section_stops_on_a_changed_conclusion", PAGE_PLOT_CASES)}
+    written = {}
+    for place, (file, test, cases) in lists.items():
+        for key, number, name, _ in cases:
+            if number:
+                written.setdefault(f"{place} condition {number} removed: {key}", set()).add(
+                    f"{file}::{test}[{slug(key)}-{clause(number)}{name}]")
+    assert written == {label: set(tests) for label, tests in meant.items()}
+    # No case belongs to two removals, and every removal has one.
+    every = [test for tests in meant.values() for test in tests]
+    assert len(every) == len(set(every)) == 167 and all(meant.values())
+    # pytest knows each of them by that name.
     collected = m._run(SRC, None, ("--collect-only",)).selected
-    assert len(collected) > 400 and len(set(collected)) == len(collected)
-    lists = {"test_figure8_guard": ("tests/test_figure8_guards.py", test_figure8_guards.CASES),
-             "test_figure8_report_stops_on_a_changed_conclusion": ("tests/test_page.py", REPORT_PLOT_CASES),
-             "test_page_plot_section_stops_on_a_changed_conclusion": ("tests/test_page.py", PAGE_PLOT_CASES)}
-    removals, seen = m.clause_mutations(), set()
-    assert len(removals) == 124
+    assert len(collected) > 400 and len(set(collected)) == len(collected) and set(every) <= set(collected)
+    # The words by which a removal asks pytest for its tests are those of its test, its guard and its condition.
     for label, _, _, _, words in removals:
         test, of_guard, of_condition = words.split(" and ")
-        file, cases = lists[test]
-        meant = {f"{file}::{test}[{slug(key)}-{clause(number)}{name}]" for key, number, name, _ in cases
-                 if slug(key) == of_guard and clause(number) == of_condition}
-        selected = {node for node in collected if all(word.lower() in node.lower() for word in (test, of_guard, of_condition))}
-        assert meant and selected == meant, label
-        assert not meant & seen, label
-        seen |= meant
-    # Every numbered case of the three lists belongs to one removal, and every one of them is collected.
-    assert len(seen) == sum(1 for _, cases in lists.values() for _, number, _, _ in cases if number)
-    assert seen <= set(collected)
+        assert all(f"::{test}[{of_guard}-{of_condition}" in case for case in meant[label]), label
 
 
 def test_the_planted_fault_check_sorts_what_real_tests_do(tmp_path):
-    """Three removals made for real in a copy of the code, each with the tests that pytest then selects
-    and runs: one that nothing else stops, one that the next safeguard stops and one that ends in an
-    error. The last two are asked here without what `BACKED` says of them, so they do not count.
+    """Removals made for real in a copy of the code, each with the tests that pytest then selects and
+    runs: one that nothing else stops, and the five that something else stops, each ending in the way
+    written out in `NAMED` above. Asked without that way, or with another, such a removal does not count.
 
-    The three are stops of the reading of the PDF, and their cases need nothing but the PDF. So the
-    stand-in project folder gets those of the check's files that are here; the released package,
-    which the whole check needs, can be absent."""
+    Their cases need nothing but the PDF. So the stand-in project folder gets those of the check's
+    files that are here; the released package, which the whole check needs, can be absent."""
     import mutation_check as m
-    by_label = {entry[0]: entry for entry, _, _ in m.scheduled(node=False)}
+    plan = {entry[0]: (entry, alone, ways) for entry, alone, ways in m.scheduled(node=False)}
     project = tmp_path / "project"
     for name in m.NEEDED:
         if (ROOT / name).is_file():
@@ -1448,19 +1882,30 @@ def test_the_planted_fault_check_sorts_what_real_tests_do(tmp_path):
             shutil.copyfile(ROOT / name, project / name)
     assert (project / "paper" / source.PDF.name).is_file()
     case = "  <-  tests/test_figure8_guards.py::test_figure8_guard["
-    ok, said = m._one(project, by_label["plot condition 1 removed: dot outside bar"], True)
-    assert ok and said.startswith("caught ") and "[1 failed, " in said.splitlines()[0]
-    assert said.splitlines()[1:] == [f"                 nothing stopped{case}dot_outside_bar-clause01_a_bar_that_begins_at_its_dot]"]
-    ok, said = m._one(project, by_label["plot condition 1 removed: expected 20 dots, bars and labels"], True)
-    assert not ok and said.startswith("NOT ALONE ")
-    assert said.splitlines()[1:] and all(
-        line.startswith(f"                 another safeguard stopped: dot and bar rows do not align{case}"
-                        "expected_20_dots_bars_and_labels-clause01_") for line in said.splitlines()[1:])
-    ok, said = m._one(project, by_label["plot condition 1 removed: Figure 7a panels disagree"], True, ((m.ERROR, "TypeError"),))
-    assert not ok and said.startswith("NOT AS NAMED ")
-    assert said.splitlines()[1:] == [f"                 an error: KeyError{case}figure_7a_panels_disagree-clause01_one_panel_moved]"]
-    # With what `BACKED` names for it the same removal counts.
-    assert m.BACKED["plot", "Figure 7a panels disagree", 1] == ((m.ERROR, "KeyError"),)
+    entry, alone, ways = plan["plot condition 1 removed: dot outside bar"]
+    ok, said = m._one(project, entry, alone, ways)
+    assert alone and ways == () and ok and said.startswith("caught ") and "[1 failed, " in said.splitlines()[0]
+    assert said.splitlines()[1:] == [
+        f"                 nothing stopped: PlotError{case}dot_outside_bar-clause01_a_bar_that_begins_at_its_dot]"]
+    for label, ways in NAMED.items():
+        entry, alone, planned = plan[label]
+        assert alone and planned == ways and len(ways) == 1
+        ok, said = m._one(project, entry, alone, planned)
+        assert ok and said.startswith("caught "), said
+        kind, what = ways[0]
+        assert sorted(said.splitlines()[1:]) == sorted(
+            f"                 {kind}: {what}  <-  {test}" for test in m.cases_meant()[label])
+    # Asked as a removal that nothing else stops, one of the five does not count.
+    entry, _, _ = plan["plot condition 1 removed: expected 20 dots, bars and labels"]
+    ok, said = m._one(project, entry, True)
+    assert not ok and said.startswith("NOT ALONE "), said
+    # The right error in another function, or with no function, is not the way named.
+    entry, _, _ = plan["plot condition 1 removed: Figure 7a panels disagree"]
+    for ways in (((m.ERROR, "KeyError in figure8._minimax"),), ((m.ERROR, "KeyError"),)):
+        ok, said = m._one(project, entry, True, ways)
+        assert not ok and said.startswith("NOT AS NAMED "), said
+        assert said.splitlines()[1:] == [
+            f"                 an error: KeyError in figure8._scatter{case}figure_7a_panels_disagree-clause01_one_panel_moved]"]
 
 
 def test_the_planted_fault_check_reads_what_each_selected_test_did(monkeypatch):
@@ -1471,13 +1916,13 @@ def test_the_planted_fault_check_reads_what_each_selected_test_did(monkeypatch):
     monkeypatch.setenv("PYTEST_ADDOPTS", "--collect-only")      # options from outside are not passed on
     run = m._run(SRC, quick)
     assert run.code == 0 and len(run.selected) == 2 and all("test_figure8_guards.py::" in test for test in run.selected)
-    assert set(run.cases) == set(run.selected) and set(run.cases.values()) == {(m.PASSED, "")}
-    assert m.unfinished(run) == [] and not m.caught(run)
+    assert set(run.cases) == set(run.selected) and set(run.cases.values()) == {(m.PASSED, "")} and run.after == {}
+    assert m.unfinished(run) == [] and m.strays(run) == [] and not m.caught(run)
     assert "2 passed" in run.summary and "deselected" in run.summary
     # The same selection in a run that ends after collecting: the two tests are known and have no result.
     ended = m._run(SRC, quick, ("--collect-only",))
     assert ended.selected == run.selected and ended.cases == {} and m.unfinished(ended) == list(run.selected)
-    assert not m.caught(ended) and not m.independent(ended)
+    assert not m.caught(ended) and not m.independent(ended, "PlotError")
     # Nothing is left behind in the project folder.
     assert not list(ROOT.glob("record*.json")) and not (ROOT / "src" / "record.json").exists()
 
@@ -1530,7 +1975,8 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "Second read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25.",
                    "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. Third read of the corrections: "
                    "GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude Fable 5.2 in Claude Code, "
-                   "2026-12-25. The numbers of Figure 10"):
+                   "2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after "
+                   "the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers of Figure 10"):
         assert footer in read.text, footer
     # The whole list of the footer, in order: who did what. Every read is the reader's model's and
     # every correction the writer's.
@@ -1543,7 +1989,8 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
         ("Read of those corrections, with two further readings of the PDF", reader),
         ("Correction after that read", writer), ("Second read of the corrections", reader),
         ("Correction after it", writer), ("Third read of the corrections", reader),
-        ("Correction after that one", writer)]
+        ("Correction after that one", writer), ("Fourth read of the corrections", reader),
+        ("Correction after the fourth read", writer)]
     for name, words in texts.items():
         assert "the board checks" not in words and "checks of the dots and of the board dates" not in words, name
         assert "recomputed its numbers" not in words and "recomputed their numbers" not in words, name
@@ -1564,8 +2011,23 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "the tests solve it again with a second solver when SciPy is installed",
                    "The corrections of the 17 points of this read were read again by the reader's model, in the "
                    "session of its revision. The corrections of the 16 points of that second read were read by the "
-                   "reader's model as well, in a new session. The corrections of the 20 points of that third read "
-                   "have been checked only within the writer's model family.",
+                   "reader's model as well, in a new session, and the corrections of the 20 points of that third "
+                   "read in another new session. The corrections of the 21 points of that fourth read have been "
+                   "checked only within the writer's model family.",
+                   "**GPT-6.3 Astra in Codex** read the corrections of its 20 points on 2026-12-25, again in a new "
+                   "session without the history of the earlier ones and without access to the web. The writer's model "
+                   "wrote the brief for this read and started the session with the Codex command-line program, naming "
+                   "the model; the brief gave no reason for any change and no conclusion.",
+                   "It was not given the writer's check of its 20 points or the report of the fresh reader; what this "
+                   "file then said of them was among the files.",
+                   "it planted 32 changes in copies of the code and the texts. Twenty-one of them made a test fail and "
+                   "eleven did not; the ten that no test had noticed in its third read were among the twenty-one.",
+                   "It found twelve of its 20 points resolved, five resolved in part and three resolved with a new "
+                   "fault at the same place, and it returned 21 further points, two of them graded necessary.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 21 points against the files on the same day, "
+                   "with code of its own where a number or a behaviour was at stake, and reran the eleven planted "
+                   "changes that no test had noticed, which came out as the reader says. All 21 held, and it corrected "
+                   "them.",
                    "**GPT-6.3 Astra in Codex** read the corrections of its 16 points on 2026-12-25, this time in a "
                    "new session without the history of the earlier ones and without access to the web.",
                    "The writer's model wrote the brief for this read and started the session with the Codex "
@@ -1574,6 +2036,13 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "file then said of them was among the files.",
                    "**Claude Fable 5.2 in Claude Code** checked each of the 20 points against the files on the same day",
                    "All 20 held, and it corrected them.",
+                   "**Claude Sonnet 5.6 in Claude Code** read the corrections of the 21 points on the same day, in a "
+                   "new session",
+                   "It did not run the test suite or the planted-fault check; it called two of the tests by "
+                   "themselves.",
+                   "It found 20 of the 21 points resolved and one resolved with a new fault at the same place, and it "
+                   "returned five points of its own, one of them graded necessary",
+                   "The writer's model checked each against the files and corrected all five.",
                    "**Claude Sonnet 5.6 in Claude Code** read the corrections of the 20 points on the same day, in a "
                    "new session",
                    "The writer's model checked each against the files and corrected all ten.",
@@ -1592,8 +2061,16 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "It found 13 of its 17 points resolved, two resolved in part and two resolved with a new fault at "
                    "the same place, and it returned 16 further points, two of them graded necessary.",
                    "By its account every number of the texts that it worked out again agreed.",
-                   "**Claude Fable 5.2 in Claude Code** checked each of the 16 points against the files on the same day",
-                   "All 16 held, and it corrected them.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 17 points against the files on the same day, "
+                   "with code of its own where a number was at stake. All 17 held, two of them in part, and it corrected "
+                   "them.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 16 points against the files on the same day, "
+                   "with code of its own where a number or a behaviour was at stake, and reran eleven of the planted "
+                   "changes, which came out as the reader says. All 16 held, and it corrected them.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 20 points against the files on the same day, "
+                   "with code of its own where a behaviour was at stake, and reran the ten planted changes that no test "
+                   "had noticed, which came out as the reader says. All 20 held, and it corrected them.",
+                   "planted 20 changes in copies of the code and the texts. Ten of them made a test fail and ten did not.",
                    "**Claude Sonnet 5.6 in Claude Code** read these last corrections on the same day, in a new session",
                    "It found the 17 points addressed and returned ten points of its own, three of them graded necessary.",
                    "GPT-6.3 Astra's review of 2026-12-25 covered those changes"):
@@ -1621,21 +2098,33 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     for name in ("README.md", "page"):
         assert ("and returned 16 further points, which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in "
                 "Codex read those corrections too, in a new session, and returned 20 more points, which Claude "
-                "Fable 5.2 checked and corrected as well. Those last corrections") in texts[name], name
+                "Fable 5.2 checked and corrected as well. In another new session GPT-6.3 Astra in Codex read those "
+                "corrections in turn: it found twelve of its 20 points resolved, five resolved in part and three "
+                "resolved with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
+                "checked and corrected. Those last corrections") in texts[name], name
         assert ("Claude Fable 5.2 checked the 17 points, repeated the two readings with its own code and corrected "
                 "all 17.") in texts[name], name
     assert ("recomputed the numbers then in §4.1 and returned 16 further points. Claude Fable 5.2 checked them and "
             "corrected all 16. GPT-6.3 Astra in Codex read those corrections too, in a new session, recomputed the "
             "numbers then in §4.1 and returned 20 more points. Claude Fable 5.2 checked them and corrected all 20. "
+            "In another new session GPT-6.3 Astra in Codex read those corrections in turn: it found twelve of its "
+            "20 points resolved, five resolved in part and three resolved with a new fault at the same place, and "
+            "returned 21 more points, among them that the two lower ends in “Both at once” (§4) had been printed "
+            "just outside their ranges. Claude Fable 5.2 checked them and corrected all 21. "
             "Those last corrections") in texts["report"]
     for name in ("README.md", "report", "page", "CREDITS.md"):
         for gone in ("Astra checked and corrected", "Astra in Codex checked and corrected", "Astra corrected",
                      "Codex corrected", "Astra checked them and corrected", "Codex checked them and corrected"):
             assert gone not in texts[name], (name, gone)
         # Whoever “checked … and corrected”, in any of these forms, is the writer's model.
-        for who in re.findall(r"(.{36})checked (?:them |each of the \d+ points [^.]*?\. All \d+ held, )?and "
-                              r"(?:it )?corrected", texts[name]):
+        correctors = re.findall(r"(.{36})checked (?:them |each of the \d+ points [^.]*?\. All \d+ held, "
+                                r"(?:\w+ of them in part, )?)?and (?:it )?corrected", texts[name])
+        for who in correctors:
             assert who.rstrip().endswith(("Claude Fable 5.2", "Claude Fable 5.2 in Claude Code**")), (name, who)
+        # In the credits every round of points that was checked one by one is found by this pattern.
+        if name == "CREDITS.md":
+            assert len(correctors) == len(re.findall(r"checked each of the \d+ points", texts[name])) == 4
+            assert len(re.findall(r"All \d+ held", texts[name])) == 4
     # The earlier read recomputed what §4.1 then held; the section has gained numbers since.
     assert "recomputed the numbers then in §4.1 with code of its own that reads the drawings from the PDF" in texts["report"]
     # §4.1 gained numbers after each of the two reads, so neither is said to have recomputed “the numbers of §4.1”.
@@ -1658,14 +2147,51 @@ def _plain(css: str) -> str:
     return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 
 
-def _sized(style: str) -> dict[str, str]:
-    """The rules of a style sheet that set a text size, by selector."""
-    sized = {}
+def _sized(style: str) -> list[tuple[str, list[str]]]:
+    """Every rule of a style sheet that sets a text size, with every size that it sets, in order."""
+    sized = []
     for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", _plain(style)):
-        size = SIZE.search(declarations)
-        if size:
-            sized[selector.strip()] = size.group(1).strip()
+        sizes = [size.group(1).strip() for size in SIZE.finditer(declarations)]
+        if sizes:
+            sized.append((selector.strip(), sizes))
     return sized
+
+
+class StyleSheets(HTMLParser):
+    """The text of every `style` element of a page, whatever its attributes and wherever it stands,
+    and every `link` to a style sheet."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.sheets: list[str] = []
+        self.linked: list[str] = []
+        self.inside = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "style":
+            self.inside = True
+            self.sheets.append("")
+        elif tag == "link" and "stylesheet" in (dict(attrs).get("rel") or "").lower().split():
+            self.linked.append(dict(attrs).get("href") or "")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        self.inside = False
+
+    def handle_endtag(self, tag):
+        if tag == "style":
+            self.inside = False
+
+    def handle_data(self, data):
+        if self.inside:
+            self.sheets[-1] += data
+
+
+def _style_sheets(text: str) -> list[str]:
+    parser = StyleSheets()
+    parser.feed(text)
+    assert parser.linked == []
+    return parser.sheets
 
 
 class NoteOfTheChart(HTMLParser):
@@ -1702,8 +2228,9 @@ def _inline_sizes(text: str) -> list[tuple[str, str]]:
 
 
 def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
-    """One text size for running text: neither the chart's note nor anything it stands in sets a size,
-    in the style sheet or in a `style` attribute of its own."""
+    """One text size for running text. The rule for `body` sets it, once. Neither the chart's note nor
+    anything else that the note stands in sets a size, in a style sheet of the page or in a `style`
+    attribute of its own. Every `style` element of the page is read, and every declaration of a rule."""
     # In the page as written: no `style` attribute with a size on the note, the chart or what they stand in.
     assert _inline_sizes(text) == []
     figure = '<figure class="errors">'
@@ -1720,22 +2247,28 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
         assert _inline_sizes(text.replace('<main id="main">', f'<main id="main" style="{spelt}">')) == [("main", spelt)]
     assert text.count('<main id="main">') == 1
     assert _inline_sizes(text.replace(figure, '<figure class="errors" style="color:red; /* font-size: 21px */">')) == []
-    style = text[text.index("<style>") + len("<style>"):text.index("</style>")]
-    assert text.count("<style>") == 1 and "<link" not in text.replace('<link rel="icon"', "")
+    # The page has one style sheet: one `style` element, whatever its attributes, and no linked sheet.
+    style, = _style_sheets(text)
+    assert "<link" not in text.replace('<link rel="icon"', "")
     assert ".errors .soft { margin: 4px 0 0; }" in style
-    # Every rule that sets a size, by selector. The note is a paragraph of class `soft` in a figure of class
-    # `errors`, inside `main`: none of these, and no rule for `p` or `figure`, is in the list.
-    assert _sized(style) == {
-        "body": '16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif',
-        "h1": "clamp(26px, 5vw, 34px)", "h2": "21px",
-        "code": "0.92em ui-monospace, Consolas, monospace",
-        "input[type=number]": "inherit", "button": "inherit",
-        "svg text": "12px system-ui, sans-serif"}
+    # Every rule that sets a size, with every size it sets. The note is a paragraph of class `soft` in a
+    # figure of class `errors`, inside `main`: none of these, and no rule for `p` or `figure`, is in the
+    # list. `body` is: it sets the size of running text, once.
+    sizes = [("body", ['16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif']),
+             ("h1", ["clamp(26px, 5vw, 34px)"]), ("h2", ["21px"]),
+             ("code", ["0.92em ui-monospace, Consolas, monospace"]),
+             ("input[type=number]", ["inherit"]), ("button", ["inherit"]),
+             ("svg text", ["12px system-ui, sans-serif"])]
+    assert sorted(_sized(style)) == sorted(sizes)
+
+    def sized(sheet):
+        return [selector for selector, _ in _sized(sheet)]
+
     # The check sees a size given to the box around the note, and one given to the note itself.
     box = ".errors { margin: 20px 0; padding: 16px; background: var(--wash); }"
     assert box in style
-    assert ".errors" in _sized(style.replace(box, box.replace("margin: 20px 0;", "font-size: 21px; margin: 20px 0;")))
-    assert ".errors .soft" in _sized(style.replace(".errors .soft { margin", ".errors .soft { font-size: .9em; margin"))
+    assert ".errors" in sized(style.replace(box, box.replace("margin: 20px 0;", "font-size: 21px; margin: 20px 0;")))
+    assert ".errors .soft" in sized(style.replace(".errors .soft { margin", ".errors .soft { font-size: .9em; margin"))
     # A rule of its own for the figure, spelt in other valid ways: the reader's examples.
     caption = ".errors figcaption {"
     assert style.count(caption) == 1
@@ -1743,9 +2276,25 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
                            ("figure.errors { FONT-SIZE: 21px; }", "figure.errors"),
                            ("main { color: red; /* bigger */ font-size: 21px }", "main"),
                            ("p.soft{font :9px serif}", "p.soft")):
-        assert _sized(style.replace(caption, f"{rule}\n{caption}")).get(selector), rule
+        assert selector in sized(style.replace(caption, f"{rule}\n{caption}")), rule
     # A size that is only named in a comment sets none.
     assert _sized(style.replace(caption, f"figure.errors {{ /* font-size: 21px; */ }}\n{caption}")) == _sized(style)
+    # The reader's two further examples. A second style sheet, with attributes of its own, anywhere in
+    # the page: it is found, and so is the size that it gives to the figure.
+    more = text.replace("</head>", '<style media="all">figure.errors { font-size: 21px }</style></head>')
+    assert more != text and len(_style_sheets(more)) == 2
+    assert _sized(_style_sheets(more)[1]) == [("figure.errors", ["21px"])]
+    in_the_body = text.replace(figure, '<style>.errors .soft { font-size: 9px }</style>' + figure)
+    assert _sized(_style_sheets(in_the_body)[1]) == [(".errors .soft", ["9px"])]
+    with pytest.raises(AssertionError):
+        _style_sheets(text.replace("</head>", '<link rel="stylesheet" href="more.css"></head>'))
+    # A second size in the rule for `body`, after the first: both are listed, so the rule no longer
+    # stands in the list as it is expected.
+    first = 'font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;'
+    assert style.count(first) == 1
+    twice = _sized(style.replace(first, first + " font-size: 21px;"))
+    assert ("body", ['16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif', "21px"]) in twice
+    assert sorted(twice) != sorted(sizes)
 
 
 def test_page_carries_the_disclosure_and_the_limits(read):
@@ -1914,6 +2463,45 @@ def test_range_ends_are_rounded_so_that_the_sentence_holds(read, rendered, resul
         assert shown_low - low < F(1, 100000) and high - shown_high < F(1, 100000)
         assert F(re.search(r"Execute at least (\d\.\d{3})", words).group(1)) <= execute
         assert F(re.search(r"Web retrieval at most (\d\.\d{3})", words).group(1)) >= web
+    # “Both at once” in §4: the four printed ends of the ratio and of the constant lie in their exact
+    # ranges, each within one step of its end.
+    a10 = results["a10"]
+    said = re.search(r"the ratio can lie anywhere from (\d\.\d{4}) to (\d\.\d{4}), each value with a constant that "
+                     r"suits it, and the constant anywhere from ([\u2212+]\d+\.\d{2}) to ([\u2212+]\d+\.\d{2}), each "
+                     r"value with a ratio that suits it\.", report_text)
+    assert said.groups() == ("0.9933", "1.0063", "\u22125.66", "+11.32")
+    ratios = [F(end) for end in said.groups()[:2]]
+    constants = [F(end.replace("\u2212", "-")) for end in said.groups()[2:]]
+    assert a10["r"][0] <= ratios[0] < ratios[1] <= a10["r"][1]
+    assert ratios[0] - a10["r"][0] < F(1, 10000) and a10["r"][1] - ratios[1] < F(1, 10000)
+    assert a10["c"][0] <= constants[0] < constants[1] <= a10["c"][1]
+    assert constants[0] - a10["c"][0] < F(1, 100) and a10["c"][1] - constants[1] < F(1, 100)
+    assert ("These four ends are rounded inward; the exact ends are 47075/47396 and 43925/43648 for the ratio, "
+            "\u2212123649/21824 and 536709/47396 for the constant.") in report_text
+    assert (tuple(a10["r"]), tuple(a10["c"])) == ((F(47075, 47396), F(43925, 43648)), (F(-123649, 21824), F(536709, 47396)))
+    # The sentence says that each value goes with some value of the other. Worked out here from the 20
+    # rows: with each printed end, the other number has room; one step further out, it has none.
+    half = F(1, 2)
+    pairs = [(row["M"], row["P"]) for row in results["gaps"]]
+
+    def constants_with(ratio):
+        return (max(index - half - ratio * (mean + half) for mean, index in pairs),
+                min(index + half - ratio * (mean - half) for mean, index in pairs))
+
+    def ratios_with(constant):
+        return (max((index - half - constant) / (mean + half) for mean, index in pairs),
+                min((index + half - constant) / (mean - half) for mean, index in pairs))
+
+    assert len(pairs) == 20 and all(mean > half for mean, _ in pairs)
+    for inside, outside, room, step in ((ratios, (ratios[0] - F(1, 10000), ratios[1] + F(1, 10000)), constants_with, None),
+                                        (constants, (constants[0] - F(1, 100), constants[1] + F(1, 100)), ratios_with, None)):
+        for end in inside:
+            low_, high_ = room(end)
+            assert low_ <= high_, end
+        for end in outside:
+            low_, high_ = room(end)
+            assert low_ > high_, end
+    assert "anywhere from about" not in report_text
     # “by up to”: the printed number is not below the largest difference found.
     largest = boards["c4"]["half_width_largest_difference"]
     said = F(re.search(r"published interval of 2026-12-17 by up to (\d+\.\d{2})\.", report_text).group(1))
@@ -2354,4 +2942,15 @@ def test_page_guard(key, change, data, results, released, boards):
     assert page.body(*parts)
     change(parts)
     with pytest.raises(page.ReportError, match=re.escape(key)):
+        page.body(*parts)
+
+
+def test_the_page_stops_when_the_results_say_that_no_ratio_fits(data, results, released, boards):
+    """The results say by a flag of their own whether any ratio fits every row. With the true ends of
+    the range and that flag set, the record contradicts itself, and the page is not written."""
+    parts = [copy.deepcopy(x) for x in (data, results, released, boards)]
+    assert not parts[1]["a4"]["empty"] and parts[1]["a4"]["low"] < parts[1]["a4"]["high"]
+    assert page.body(*parts)
+    parts[1]["a4"]["empty"] = True
+    with pytest.raises(page.ReportError, match="one ratio with five decimals fits every row of the page"):
         page.body(*parts)

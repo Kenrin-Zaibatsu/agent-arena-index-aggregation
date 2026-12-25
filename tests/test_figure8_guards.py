@@ -211,8 +211,16 @@ def _failed(monkeypatch, call, run):
 
 def _room_reported(monkeypatch, room):
     """The proof shows a row at the excluded end; the second calculation is made to say that there is room."""
-    monkeypatch.setattr(figure8, "_room_at_excluded_end", lambda *a: room)
+    monkeypatch.setattr(figure8, "_room_at_excluded_end", lambda *a: (room, None))
     return figure8._minimax(ONES, [F(3, 2)], [], figure8.OPEN_END["down"])
+
+
+def _shares_reported(monkeypatch, shares):
+    """Nine labels of 10, rounded down, with the centred target 9.4: the worst error is 0.6, exactly
+    on the allowance, and there is room at the excluded end. The second calculation is made to
+    report these shares with that room."""
+    monkeypatch.setattr(figure8, "_room_at_excluded_end", lambda *a: (F(6, 5), shares))
+    return figure8._minimax([[F(10)] * 9], [F(94, 10)], [], figure8.OPEN_END["down"])
 
 
 def _first_answer(monkeypatch, value, solution):
@@ -354,9 +362,11 @@ CASES = [
     ("expected 73 distinct positions in Figure 7a", 2, "two_models_at_one_position_in_every_panel",
      lambda data, mp: figure8._scatter(
          _in_every_panel(_stream(1210), lambda s, panel: _last_position(s, panel, 0)), _dots(data))),
-    # No input is stopped by this safeguard alone (`mutation_check.BACKED`). Here a mark of the
-    # second panel is moved: a position of the first panel is then missing in the second, and
-    # without the safeguard the code fails when it looks up its height there.
+    # No input is stopped by this safeguard alone (`mutation_check.BACKED`). Here the first mark
+    # of the second panel is placed 0.1 further right. Every later mark of a panel is drawn
+    # relative to the one before, so all 73 positions of the second panel move with it: the
+    # positions of the first panel are then missing in the second, and without the safeguard the
+    # code fails when it looks up a height there.
     ("Figure 7a panels disagree", 1, "one_panel_moved",
      lambda data, mp: figure8._scatter(
          _swap(_stream(1210), FIRST7[1], FIRST7[1].replace("297.7241818182", "297.8241818182")), _dots(data))),
@@ -376,6 +386,9 @@ CASES = [
      lambda data, mp: _figure8_dot_elsewhere(data)),
     ("expected one frame around a panel with bars", 1, "a_second_frame",
      lambda data, mp: figure8._bars(_second_frame(_stream(990)), EDGE1A, AXIS1A)),
+    # The frame of Figure 1a ends at 128.95 in the units of its form; the added stroke stands above it.
+    ("a bar reaches beyond the frame of its panel", 1, "a_stroke_above_the_frame",
+     lambda data, mp: figure8._bars(_stream(990) + "\n140 300 m\n140 310 l\nS", EDGE1A, AXIS1A)),
     ("unexpected number of bars in a panel", 1, "one_bar_fewer_expected",
      lambda data, mp: figure8._same_index(_bars1a(), _dots(data), 70)),
     ("the highest bars of a panel are not the dots of Figure 8", 1, "one_dot_moved_by_a_hundredth",
@@ -434,13 +447,18 @@ CASES = [
      lambda data, mp: _failed(mp, 3, lambda: figure8._minimax(ONES, [F(3, 2)], [], figure8.OPEN_END["down"]))),
     ("the two answers about the excluded end of a fit disagree", 1, "room_where_the_proof_shows_none",
      lambda data, mp: _room_reported(mp, F(1))),
+    # The shares reported sum to one and give the worst error 0.6, as nine tens do with any shares
+    # of that sum; one of them is negative.
+    ("the shares that keep room at the excluded end are no best set", 1, "a_negative_share_reported",
+     lambda data, mp: _shares_reported(mp, [F(2), F(-1), *[F(0)] * 7])),
     # Nine labels of 1 and a target of 1: every set of weights is a best one, and the row gives 1 in all.
     ("no range of a row over the best sets of weights", 1, "a_failure_reported_with_usable_numbers",
      lambda data, mp: _failed(mp, 1, lambda: figure8._over_best_sets(ONES, [F(1)], [], F(0), 1))),
-    ("the ratios are worked out only for dots and weighted means above zero", 1, "a_dot_at_zero",
+    ("the ratios are worked out only for dots above zero and means whose range begins above zero", 1, "a_dot_at_zero",
      lambda data, mp: figure8._ranges([F(0)], [F(1)], F(0))),
     # A weighted mean of 0.25 whose scores may lie half a point lower: the lower end is below zero.
-    ("the ratios are worked out only for dots and weighted means above zero", 2, "a_mean_within_half_a_point_of_zero",
+    ("the ratios are worked out only for dots above zero and means whose range begins above zero", 2,
+     "a_mean_within_half_a_point_of_zero",
      lambda data, mp: figure8._ranges([F(1)], [F(1, 4)], F(0))),
 ]
 
@@ -507,9 +525,11 @@ def test_on_the_allowance_a_fit_counts_where_the_allowance_itself_is_enough():
     """A worst error of exactly 0.6: half a point of rounding and the tenth allowed for the dot.
 
     Nine labels of 1 and a dot at 1.6. Rounded to nearest, the scores can all be 1.5, a tenth
-    below the dot, so the weights fit. With one-sided rounding the centred target lies 0.6 from
-    the labels. If the row then stands at the end that the scores cannot reach, a tenth is not
-    enough and the weights do not fit; if it stands at the other end, a tenth is enough.
+    below the dot, so the weights fit. For one-sided rounding the test turns to other numbers:
+    nine labels of 10 with the centred target 10.6, and the same labels with the centred target
+    9.4, each 0.6 from the labels. If the row then stands at the end that the scores cannot
+    reach, a tenth is not enough and the weights do not fit; if it stands at the other end, a
+    tenth is enough.
     """
     budget = figure8.HALF + figure8.PLOT_ALLOWANCE
     on_it = figure8._minimax(ONES, [F(16, 10)], [], figure8.OPEN_END["nearest"])
@@ -602,6 +622,124 @@ def test_the_answer_about_the_excluded_end_does_not_depend_on_the_order_of_the_r
     up = figure8._minimax(rows, targets, [], figure8.OPEN_END["up"])
     assert (up["minimax"], up["room_at_excluded_end"], up["tolerance_must_exceed_it"]) == (1, 0, True)
     assert figure8._minimax(rows, targets, [], figure8.OPEN_END["nearest"])["room_at_excluded_end"] is None
+
+
+def test_a_best_set_has_admissible_shares_and_the_worst_error():
+    """`_best_set` asks three things of shares, and each of them alone makes it say no."""
+    # Nine tens with target 9 err by +1 for any shares that sum to one. (10, 12, …, 12) with target
+    # 12.5 errs by -0.5 - 2w for a share w of the first signal. The minimum of the two rows is 1.
+    rows, targets = [[F(10)] * 9, [F(10), *[F(12)] * 8]], [F(9), F(25, 2)]
+    assert figure8._minimax(rows, targets, [])["minimax"] == 1
+    assert figure8._best_set(rows, targets, [F(0), F(1), *[F(0)] * 7], 1, F(1))
+    assert figure8._best_set(rows, targets, [F(1, 4), F(3, 4), *[F(0)] * 7], 1, F(1))
+    # A negative share: the sum is one and the errors are +1 and 0.
+    assert not figure8._best_set(rows, targets, [F(-1, 4), F(5, 4), *[F(0)] * 7], 1, F(1))
+    # Another worst error: the shares are admissible and the second row errs by -2.5.
+    assert not figure8._best_set(rows, targets, [F(1), *[F(0)] * 8], 1, F(1))
+    # Another sum: nine ones with target 1.6 err by -0.6 for a sum of one and by +0.6 for a sum of 2.2.
+    assert figure8._best_set(ONES, [F(8, 5)], [F(1), *[F(0)] * 8], 1, F(3, 5))
+    assert not figure8._best_set(ONES, [F(8, 5)], [F(11, 5), *[F(0)] * 8], 1, F(3, 5))
+
+
+def test_on_the_allowance_the_weights_returned_are_weights_that_fit(monkeypatch):
+    """A worst error exactly on the allowance, one-sided rounding, and more than one best set of weights.
+
+    Rounded down: nine labels of 11 with the dot at 10.9, and (9, 10, …, 10) with the dot at 10.1.
+    The centred targets are 10.4 and 9.6. With a share w for the first signal the errors are +0.6
+    and 0.4 - w. Every w from 0 to 1 is a best set, and w = 1 puts the second row at -0.6, the end
+    that rounding down excludes. Rounded up: nine labels of 11 with the dot at 11.1, and
+    (11, 10, …, 10) with the dot at 9. The errors are -0.6 and 0.5 + w, the best sets are those
+    with w up to 0.1, and w = 0.1 puts the second row at +0.6, the end that rounding up excludes.
+    In both a fit exists. The weights returned with it have to be weights for which both rows fit,
+    in either order of the rows.
+    """
+    elevens = [F(11)] * 9
+    for way, second, dots, printed, room in (
+            ("down", [F(9), *[F(10)] * 8], (F("10.9"), F("10.1")), (11, 10), 1),
+            ("up", [F(11), *[F(10)] * 8], (F("11.1"), F(9)), (11, 9), F(1, 10))):
+        middle, end = figure8.ROUNDING[way], figure8.OPEN_END[way]
+        for order in ((0, 1), (1, 0)):
+            rows = [[elevens, second][i] for i in order]
+            targets = [dots[i] - middle for i in order]
+            fit = figure8._minimax(rows, targets, [], end)
+            assert (fit["minimax"], fit["room_at_excluded_end"], fit["fits"]) == (F(3, 5), room, True), (way, order)
+            weights = list(fit["weights"].values())
+            assert figure8._best_set(rows, targets, weights, 1, F(3, 5)), (way, order)
+            # No row of these weights stands at the excluded end, and both rows are counted.
+            errors = [figure8._dot(row, weights) - target for row, target in zip(rows, targets)]
+            assert all(end * error < F(3, 5) for error in errors), (way, order)
+            assert figure8._rows_with_index_label(rows, weights, [dots[i] for i in order],
+                                                  [printed[i] for i in order], middle) == 2, (way, order)
+    # The best sets at the excluded end do not fit: with them one row is counted.
+    assert figure8._rows_with_index_label([elevens, [F(9), *[F(10)] * 8]], [F(1), *[F(0)] * 8],
+                                          [F("10.9"), F("10.1")], [11, 10], figure8.HALF) == 1
+    assert figure8._rows_with_index_label([elevens, [F(11), *[F(10)] * 8]], [F(1, 10), F(9, 10), *[F(0)] * 7],
+                                          [F("11.1"), F(9)], [11, 9], -figure8.HALF) == 1
+    # Only on the allowance are the weights exchanged. Nine labels of 10, rounded down: with the
+    # centred target 9.5 the worst error is 0.5, inside the allowance, and with 9.4 it is 0.6, on
+    # it. Every set of shares is a best one in both. The second calculation is made to report a
+    # best set other than the one found first: inside the allowance the first is returned all
+    # the same, and on the allowance the reported one.
+    tens, down = [[F(10)] * 9], figure8.OPEN_END["down"]
+    found = {target: list(figure8._minimax(tens, [target], [], down)["weights"].values())
+             for target in (F(95, 10), F(94, 10))}
+    for target, error in ((F(95, 10), F(1, 2)), (F(94, 10), F(3, 5))):
+        other = [F(0)] * 9
+        other[0 if found[target][0] == 0 else 1] = F(1)
+        assert other != found[target] and figure8._best_set(tens, [target], other, 1, error)
+        monkeypatch.setattr(figure8, "_room_at_excluded_end", lambda *a, other=other, error=error: (2 * error, other))
+        fit = figure8._minimax(tens, [target], [], down)
+        assert (fit["minimax"], fit["fits"]) == (error, True)
+        assert list(fit["weights"].values()) == (found[target] if error < F(3, 5) else other), target
+    monkeypatch.undo()
+
+
+def test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars():
+    """The PDF sets the frame of a panel seven times, always the same rectangle. It is compared as
+    numbers, and a vertical stroke between the two edges that reaches above or below it stops the
+    build. The numbers of a frame and the two ends of a stroke may be below zero."""
+    stream = " ".join(_stream(990).split())
+    frame = "31.572 23.7096 153.4537700787 105.2441007874 re W n"
+    assert stream.count(frame) == 7
+    unchanged = figure8._bars(stream, EDGE1A, AXIS1A)
+    assert len(unchanged[0]) == 71 and unchanged[2] == (F("31.572"), F("31.572") + F("153.4537700787"))
+    # Written with one more zero the width is the same number, in one place or in all seven.
+    longer = "31.572 23.7096 153.45377007870 105.2441007874 re W n"
+    assert figure8._bars(stream.replace(frame, longer, 1), EDGE1A, AXIS1A) == unchanged
+    assert figure8._bars(stream.replace(frame, longer), EDGE1A, AXIS1A) == unchanged
+    # Another height, lower side or width in one of the seven places is a second frame.
+    for other in ("31.572 23.7096 153.4537700787 1 re W n", "31.572 23 153.4537700787 105.2441007874 re W n",
+                  "31.572 23.7096 153 105.2441007874 re W n"):
+        with pytest.raises(figure8.PlotError, match="expected one frame around a panel with bars"):
+            figure8._bars(stream.replace(frame, other, 1), EDGE1A, AXIS1A)
+    # The frame runs from 23.7096 up to 128.9537007874. A stroke inside it is one more bar. One that
+    # begins below it or ends above it stops the build, also where only a part of it lies outside.
+    assert len(figure8._bars(stream + " 140 30 m 140 40 l S", EDGE1A, AXIS1A)[0]) == 72
+    assert len(figure8._bars(stream + " 140 23.7096 m 140 128.9537007874 l S", EDGE1A, AXIS1A)[0]) == 72
+    # So does one with an end below zero, in either direction: the fresh reader's examples.
+    for stroke in ("140 300 m 140 310 l S", "140 20 m 140 23 l S", "140 20 m 140 40 l S",
+                   "140 100 m 140 129 l S", "140 40 m 140 20 l S",
+                   "140 -5 m 140 40 l S", "140 40 m 140 -5 l S", "140 -50 m 140 -40 l S"):
+        with pytest.raises(figure8.PlotError, match="a bar reaches beyond the frame of its panel"):
+            figure8._bars(stream + " " + stroke, EDGE1A, AXIS1A)
+    # A frame with a number below zero in one of the seven places is a second frame as well.
+    for other in ("31.572 -23.7096 153.4537700787 105.2441007874 re W n",
+                  "31.572 23.7096 -153.4537700787 105.2441007874 re W n",
+                  "31.572 23.7096 153.4537700787 -105.2441007874 re W n"):
+        with pytest.raises(figure8.PlotError, match="expected one frame around a panel with bars"):
+            figure8._bars(stream.replace(frame, other, 1), EDGE1A, AXIS1A)
+    # A stroke left of the panel or right of it is not looked at.
+    assert figure8._bars(stream + " 20 300 m 20 310 l S 190 300 m 190 310 l S", EDGE1A, AXIS1A) == unchanged
+
+
+def test_a_mean_whose_range_begins_at_zero_has_no_ratios_worked_out():
+    """The reader's example: a mean of 1 rounded up stands for scores above 0 up to 1. All of them
+    are above zero, and the range begins at zero: the build stops there as well, as its message says."""
+    stop = "the ratios are worked out only for dots above zero and means whose range begins above zero"
+    with pytest.raises(figure8.PlotError, match=stop):
+        figure8._ranges([F(1)], [F(1)], figure8.ROUNDING["up"])
+    # A range that begins above zero has its ratios: scores above 1 up to 2 and a dot at 1.
+    assert figure8._ranges([F(1)], [F(2)], figure8.ROUNDING["up"])["ratio"] == (F(1, 2), F(1))
 
 
 @pytest.mark.parametrize("key, number, name, run", CASES,

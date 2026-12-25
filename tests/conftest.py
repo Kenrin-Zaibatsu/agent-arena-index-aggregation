@@ -37,6 +37,16 @@ RECORD = os.environ.get("ARENA_AUDIT_RECORD")
 _record: dict = {"selected": [], "results": {}}
 
 
+def _where(excinfo) -> str:
+    """The function of the code under test in which an error arose, as `module.function`: the
+    innermost step of the error's path that lies in `src/`. Empty where none does."""
+    for entry in reversed(excinfo.traceback):
+        path = Path(str(entry.path))
+        if path.parent.resolve() == SRC.resolve() and not entry.name.startswith("<"):
+            return f"{path.stem}.{entry.name}"
+    return ""
+
+
 def pytest_collection_finish(session):
     _record["selected"] = [item.nodeid for item in session.items]
 
@@ -46,13 +56,18 @@ def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
     # One entry per test: its call, or what kept it from being called (a skip, an error in a
-    # fixture). An error after a call that passed (where a fixture is put away) takes its place.
-    if not RECORD or (report.when != "call" and report.outcome == "passed"):
-        return
-    earlier = _record["results"].get(item.nodeid)
-    if earlier is not None and not (report.when == "teardown" and earlier["outcome"] == "passed"):
+    # fixture). An error after the test, where a fixture is put away, does not take the place of
+    # that entry: it is written into it as `after`, whatever the test itself did.
+    if not RECORD:
         return
     raised = call.excinfo.value if call.excinfo else None
+    earlier = _record["results"].get(item.nodeid)
+    if report.outcome == "passed" and report.when != "call":
+        return
+    if earlier is not None:
+        if report.when == "teardown":
+            earlier["after"] = type(raised).__name__ if raised is not None else "an error"
+        return
     inside = getattr(raised, "__context__", None)
     _record["results"][item.nodeid] = {
         "when": report.when, "outcome": report.outcome,
@@ -60,7 +75,10 @@ def pytest_runtest_makereport(item, call):
         "message": str(raised) if raised is not None else "",
         # Where `pytest.raises` saw an error with another message, that error is kept inside its own.
         "inside": type(inside).__name__ if inside is not None else "",
-        "inside_message": str(inside) if inside is not None else ""}
+        "inside_message": str(inside) if inside is not None else "",
+        "where": _where(call.excinfo) if call.excinfo else "",
+        # An error after a test of which nothing was written down has an entry of its own.
+        "after": type(raised).__name__ if report.when == "teardown" and raised is not None else ""}
 
 
 def pytest_sessionfinish(session):

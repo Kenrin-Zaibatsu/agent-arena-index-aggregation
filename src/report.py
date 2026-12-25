@@ -16,7 +16,7 @@ import source
 
 
 from wording import (ReportError, _above, _both_sides, _d, _down, _inward, _listed, _printable,  # noqa: F401
-                     _require, _signed, _up)  # ReportError is used by build.py
+                     _require, _signed, _up, _with_sign)  # ReportError is used by build.py
 
 
 def _rows(numbers: list[int]) -> str:
@@ -294,9 +294,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     n = len(g)
     out: list[str] = []
     w = out.append
-    # The range of the constant is printed with two decimals, in the summary below, in §4 and
-    # in §12. An end between two hundredths would be printed as a number that can lie outside
-    # the range.
+    # The range of the constant is printed with two decimals: in the summary below, in §4 and
+    # in §12, and in §10, which `report_bc.py` writes. An end between two hundredths would be
+    # printed as a number that can lie outside the range.
     _require((a3["low"] * 100).denominator == 1 and (a3["high"] * 100).denominator == 1,
              "the ends of the constant's range are whole hundredths, as they are printed")
 
@@ -350,7 +350,11 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "in the session in which it had made its revision, recomputed the numbers then in §4.1 and returned "
       "16 further points. Claude Fable 5.2 checked them and corrected all 16. GPT-6.3 Astra in Codex "
       "read those corrections too, in a new session, recomputed the numbers then in §4.1 and returned "
-      "20 more points. Claude Fable 5.2 checked them and corrected all 20. Those last corrections "
+      "20 more points. Claude Fable 5.2 checked them and corrected all 20. In another new session "
+      "GPT-6.3 Astra in Codex read those corrections in turn: it found twelve of its 20 points resolved, "
+      "five resolved in part and three resolved with a new fault at the same place, and returned 21 more "
+      "points, among them that the two lower ends in “Both at once” (§4) had been printed just outside "
+      "their ranges. Claude Fable 5.2 checked them and corrected all 21. Those last corrections "
       "have been checked only within the writer's model family. So "
       "every part of this audit was written by one of the two models in rows 1 and 2 of "
       "Figure 10, and every check of it came from their two model families. `CREDITS.md` "
@@ -478,7 +482,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"were made by adding one.")
     w("")
     # Printed with five decimals, each end rounded inward: the two printed ends must lie in the range.
-    _require(_printable(a4["low"], a4["high"], 5), "one ratio with five decimals fits all rows")
+    # The results also say by a flag of their own whether any ratio fits; it has to agree.
+    _require(not a4["empty"] and _printable(a4["low"], a4["high"], 5),
+             "one ratio with five decimals fits all rows")
     w(f"**One scale factor.** If the index is the weighted mean times one ratio, all "
       f"{n} rows fit for any ratio from {' to '.join(_inward(a4['low'], a4['high'], 5))}. "
       f"These ends are rounded inward; the exact ends are "
@@ -490,10 +496,18 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     a10 = a["a10"]
     _require(a10["feasible"] and a10["r"][0] <= 1 <= a10["r"][1]
              and a10["c"][0] <= 0 <= a10["c"][1], "ratio 1 and constant 0 are both possible")
+    # The ratio is printed with four decimals and the constant with two, each end rounded
+    # inward. A ratio of 1 and a constant of 0 lie in their ranges (the safeguard above), so
+    # each range holds a number with the decimals printed, and both its printed ends lie in it.
+    ratio_ends = _inward(*a10["r"], 4)
+    constant_ends = [_with_sign(end) for end in _inward(*a10["c"], 2)]
+    exact = [f"{x.numerator}/{x.denominator}".replace("-", "\u2212") for x in (*a10["r"], *a10["c"])]
     w(f"**Both at once.** With a ratio and a constant together, the ratio can lie anywhere "
-      f"from about {_d(a10['r'][0], 4)} to about {_d(a10['r'][1], 4)}, each value with a "
-      f"constant that suits it, and the constant anywhere from about {_signed(a10['c'][0])} "
-      f"to about {_signed(a10['c'][1])}, each value with a ratio that suits it. The two "
+      f"from {ratio_ends[0]} to {ratio_ends[1]}, each value with a "
+      f"constant that suits it, and the constant anywhere from {constant_ends[0]} "
+      f"to {constant_ends[1]}, each value with a ratio that suits it. These four ends are "
+      f"rounded inward; the exact ends are {exact[0]} and {exact[1]} for the ratio, "
+      f"{exact[2]} and {exact[3]} for the constant. The two "
       f"ranges are not free of each other. A ratio of exactly 1 (a pure shift) needs a "
       f"constant of {_d(a3['low'])} to {_d(a3['high'])}, and a constant of exactly 0 (a "
       f"pure stretch) needs a ratio near 1.002; a ratio of 1 together with a constant of 0 "

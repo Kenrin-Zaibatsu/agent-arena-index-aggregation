@@ -210,13 +210,22 @@ def _bars(stream, edge, labels):
     at_edge = r"(?<![\d.])" + re.escape(edge)
     ticks = [F(y) for y in re.findall(at_edge + r" ([\d.]+) m [\d.]+ \1 l B", flat)]
     index, tick_error = _axis(ticks, labels, COARSE_TICKS)
-    # The PDF sets the panel's frame again before each group of marks, always the same one.
-    frame = set(re.findall(at_edge + r" [\d.]+ ([\d.]+) [\d.]+ re W n", flat))
-    if len(frame) != 1:
+    # The PDF sets the panel's frame again before each group of marks, always the same one: a
+    # rectangle that begins at the left edge. Its lower side, width and height are compared as
+    # numbers, not as they are written.
+    frames = {(F(y), F(wide), F(high)) for y, wide, high in
+              re.findall(at_edge + r" (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re W n", flat)}
+    if len(frames) != 1:
         raise PlotError("expected one frame around a panel with bars")
-    left, right = F(edge), F(edge) + F(frame.pop())
-    lines = re.findall(r"(?<![\d.])([\d.]+) ([\d.]+) m \1 ([\d.]+) l S", flat)
-    middles = sorted((index((F(a) + F(b)) / 2) for x, a, b in lines if left < F(x) < right), reverse=True)
+    bottom, wide, high = next(iter(frames))
+    left, right, top = F(edge), F(edge) + wide, bottom + high
+    # A bar is a vertical stroke between the two edges. The frame cuts off what is drawn outside
+    # it, so a stroke that reaches above or below it is no bar as the page shows it.
+    lines = [(F(a), F(b)) for x, a, b in re.findall(r"(?<![\d.-])([\d.]+) (-?[\d.]+) m \1 (-?[\d.]+) l S", flat)
+             if left < F(x) < right]
+    if any(min(a, b) < bottom or max(a, b) > top for a, b in lines):
+        raise PlotError("a bar reaches beyond the frame of its panel")
+    middles = sorted((index((a + b) / 2) for a, b in lines), reverse=True)
     return middles, tick_error, (left, right)
 
 
@@ -277,9 +286,10 @@ def _room_at_excluded_end(a, b, t, z, open_end):
     Row errors are e_i = a_i w - b_i. With one-sided rounding an error of t on the side
     `open_end` cannot be reached, so on that side the error has to stay below t by some room
     s, and on the other side it may reach t. This returns the largest s over all nonnegative
-    shares summing to z. It is zero exactly when every best set of weights has a row at the
-    excluded end. Where t is half a point or more the dots then need more than t - 1/2;
-    below half a point they need no tolerance, whatever the room (see `_minimax`).
+    shares summing to z, and with it shares that keep that much room. The room is zero exactly
+    when every best set of weights has a row at the excluded end. Where t is half a point or
+    more the dots then need more than t - 1/2; below half a point they need no tolerance,
+    whatever the room (see `_minimax`).
     """
     n = len(a[0])
     lhs = [[open_end * x for x in row] + [1] for row in a] + [[-open_end * x for x in row] + [0] for row in a]
@@ -287,7 +297,13 @@ def _room_at_excluded_end(a, b, t, z, open_end):
     status, _, solution = exact_lp.solve([0] * n + [-1], lhs, rhs, [[1] * n + [0]], [z])
     if status != exact_lp.OPTIMAL:
         raise PlotError("no answer about the excluded end of a fit")
-    return solution[-1]
+    return solution[-1], solution[:-1]
+
+
+def _best_set(a, b, w, z, t):
+    """Whether w are shares that are not negative, sum to z and have t as their worst row error."""
+    return (min(w) >= 0 and sum(w) == z
+            and max(abs(_dot(row, w) - v) for row, v in zip(a, b, strict=True)) == t)
 
 
 def _minimax(signals, targets, fixed, open_end=0):
@@ -326,7 +342,7 @@ def _minimax(signals, targets, fixed, open_end=0):
     # worst error in every best set, so if such a row sits at the excluded end no best set
     # avoids it. A multiplier of zero shows nothing, so the proof is used as a check only.
     proved = bool(open_end) and any(x["sign"] == open_end and x["multiplier"] > 0 for x in dual["terms"])
-    room = _room_at_excluded_end(a, b, t, z, open_end) if open_end else None
+    room, apart = _room_at_excluded_end(a, b, t, z, open_end) if open_end else (None, None)
     if proved and room != 0:
         raise PlotError("the two answers about the excluded end of a fit disagree")
     # With a minimum below half a point the range of the exact mean holds the dot itself,
@@ -335,6 +351,17 @@ def _minimax(signals, targets, fixed, open_end=0):
     # Below the total allowance the weights fit the dots and above it they do not. A minimum
     # exactly on it fits where t - 1/2, the allowance itself, is enough.
     budget = HALF + PLOT_ALLOWANCE
+    # On the allowance, with one-sided rounding, only those best sets of weights fit that keep
+    # every row away from the excluded end, and the set found first need not be one of them.
+    # Where some set keeps room, the weights returned are the ones that keep the most, so that
+    # what is counted with the weights of a fit is counted for weights that fit.
+    # The proof of the lower bound was made from the set found first. The bound holds for every
+    # set of weights; its terms name the rows with the worst error under that first set, and a
+    # term with a multiplier of zero may name a row that has a smaller error under the set returned.
+    if open_end and t == budget and room > 0:
+        if not _best_set(a, b, apart, z, t):
+            raise PlotError("the shares that keep room at the excluded end are no best set")
+        w = apart
     return {"minimax": t, "excess_over_rounding": t - HALF, "tolerance_must_exceed_it": beyond,
             "room_at_excluded_end": room,
             "fits": t < budget or (t == budget and not beyond),
@@ -426,11 +453,12 @@ def _ranges(dots, means, middle):
     """
     low, high = middle - HALF, middle + HALF
     # The ends of the ratios are quotients of a dot and an end of the range of a mean. This
-    # calculation is written for dots above zero and for means whose whole range lies above
-    # zero, where the quotients stand in the order used below. Other signs can have ratios
-    # too; they are not worked out here, and the build stops.
+    # calculation is written for dots above zero and for means whose range begins above zero,
+    # also where the range does not hold its lower end: there the quotients stand in the order
+    # used below. A range that begins at zero or below can have ratios too, as can other signs;
+    # they are not worked out here, and the build stops.
     if min(dots) <= 0 or min(means) + low <= 0:
-        raise PlotError("the ratios are worked out only for dots and weighted means above zero")
+        raise PlotError("the ratios are worked out only for dots above zero and means whose range begins above zero")
     gaps = [d - m for d, m in zip(dots, means, strict=True)]
     return {"shift": (max(gaps) - high, min(gaps) - low),
             "ratio": (max(d / (m + high) for d, m in zip(dots, means)),

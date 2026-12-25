@@ -160,9 +160,12 @@ Figure 8. It compares horizontal positions with form 1210 on page 15
 interval bars of form 990 on page 3 (Figure 1a) and of form 1276 on page 13
 (the two panels of Figure 6a that draw all models), and the heights in
 form 1210 (the three alignment signals in Figure 7a). The form identifiers
-belong to this exact PDF. Tick positions,
-calibrated values and the optimization certificates are recorded in
-`results/stage_a.json` under `stage_a.figure8_plot`. The 0.10-point
+belong to this exact PDF. `results/stage_a.json` records under
+`stage_a.figure8_plot` the tick positions and the 20 calibrated rows of
+Figure 8, the 20 highest of the 73 positions of Figure 7a and the heights of
+its 17 matched models, summaries of the comparisons for Figures 1a, 6a and 11
+(counts and largest differences, not each bar or tick) and the optimization
+certificates. The 0.10-point
 allowance for drawing error is an assumption of that analysis.
 
 Stage B now verifies the manifest itself before reading its entries and

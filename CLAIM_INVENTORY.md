@@ -54,13 +54,14 @@ comparisons were added after seeing those results.
   index fits four signals plus an offset. See §9.
 - **C3.** In Figure 7a the heights draw the three signals of the Alignment
   Index more finely than Figure 12 prints them, without naming the models.
-  For 17 of the 20 rows exactly one drawn model has three heights whose
-  stated weighted mean is the row's dot in Figure 11, to within 0.000005
-  point; the search allowed 0.0001 and used neither the labels of Figure 12
-  nor Figure 8. In these 17 rows each of the 51 labels is the whole number
-  nearest to the drawn value, and the 12 models that are also in Figure 8
-  stand in Figure 7a at their Figure 8 dot rounded to two decimals. See §4.1
-  of the report.
+  For 17 of the 20 rows exactly one of the 73 drawn models has three heights
+  whose stated weighted mean lies within 0.0001 point of the row's dot in
+  Figure 11, each of the 17 within 0.000005 point; the search used neither
+  the labels of Figure 12 nor Figure 8, and it assumes the stated weights. In
+  these 17 rows each of the 51 labels is the whole number nearest to the
+  drawn value, and for the 12 models that are also in Figure 8 the horizontal
+  position in Figure 7a agrees with the Figure 8 dot rounded to two decimals,
+  to within 0.00001 point. See §4.1 of the report.
 - **C8.** Using the ends of the drawn bars in Figure 8, the rule gives
   all 20 printed rank ranges among those 20 models. The population used
   for ranking is still unknown. See §6.

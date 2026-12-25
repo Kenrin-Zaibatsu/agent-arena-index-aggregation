@@ -72,9 +72,10 @@ positions of the dots more precisely than the whole-number labels. The
 build reads their coordinates and checks the axis and the bar midpoints.
 Three other drawings carry the same 20 values. Figure 7a draws the index to
 two decimals, and its highest 20 positions match the 20 dots rounded to two
-decimals, to within 0.00001 point. Figures 1a and 6a draw each model as a dot
-on a vertical interval bar, and the middles of their 20 highest bars lie
-within 0.00004 point of the dots of Figure 8. These checks compare drawings
+decimals, to within 0.00001 point. Figure 1a and the two panels of Figure 6a
+headed “All models” draw each model as a dot on a vertical interval bar. In
+each of these three panels the middles of the 20 highest bars, taken from the
+top, lie within 0.00004 point of the 20 dots of Figure 8. These checks compare drawings
 of one PDF. They cannot establish the accuracy of the drawings against the
 underlying scores.
 
@@ -96,9 +97,11 @@ signals were all rounded to nearest, all down or all up.
 About rounding, the drawings show this much. Each index label of Figure 8 is
 the whole number nearest to its dot. Figure 7a also draws the three signals
 of the Alignment Index more finely than Figure 12 prints them, without naming
-the models. For 17 of the 20 rows, exactly one drawn model has three heights
-whose weighted average, with the paper's weights, is the row's dot in
-Figure 11. In these rows each of the 51 labels is the whole number nearest to
+the models. For 17 of the 20 rows, exactly one of the 73 drawn models has
+three heights whose weighted average, taken with the paper's weights, lies
+within 0.0001 point of the row's dot in Figure 11; each of these 17 lies
+within 0.000005 point of it. The search assumes those weights and so does not
+test them. In these rows each of the 51 labels is the whole number nearest to
 the drawn value. For the nine signals of Figure 10 this audit found no finer
 drawing in the PDF.
 
@@ -209,10 +212,13 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   reviewed that revision, recomputed those additions with separate code and
   corrected eight points; two of those corrections add to the analysis of the
   dots. GPT-6.3 Astra in Codex read those corrections, recomputed the numbers
-  of the dots with code of its own that reads the drawings from the PDF, and
+  then given for the dots with code of its own that reads the drawings from the PDF, and
   returned 17 points, among them two further readings of the PDF (Figures 1a
   and 6a, and the heights of Figure 7a). Claude Fable 5.2 checked the 17
   points, repeated the two readings with its own code and corrected all 17.
+  GPT-6.3 Astra in Codex then read those corrections as well, in the session
+  in which it had made its revision, and returned 16 further points, which
+  Claude Fable 5.2 checked and corrected.
   Those last corrections have been checked only within the writer's model
   family. So every part of this audit was written by one of the two models in
   rows 1 and 2 of the table under test, and every check of it came from their
@@ -235,11 +241,25 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
 - The planted-fault check (last line) makes one change at a time to a copy
   of the code and confirms that a test then fails. Among its changes it takes
   out, one at a time, every safeguard of `src/report_bc.py`, of the reader
-  page (`src/page.py`) and of the Figure 8 check (`src/figure8.py`). A
-  safeguard can join several conditions. For the safeguards of the Figure 8
-  check, and of the section on the dots in the report and on the reader page,
-  it also takes out each condition by itself and confirms that the test case
-  written for that condition fails. Of the fifteen other safeguards of
+  page (`src/page.py`), of the Figure 8 check (`src/figure8.py`) and of the
+  section on the dots in the report. A safeguard can join several conditions.
+  For the safeguards of the Figure 8 check, and of the section on the dots in
+  the report and on the reader page, it also takes out one condition at a
+  time: each alternative that a stop of the Figure 8 check joins with `or`,
+  and each requirement that a safeguard of the two sections joins with `and`.
+  Only the outermost conditions are separated; one that is itself built from
+  several is taken out as one. Such a removal counts only if every test case
+  written for that condition then fails because nothing stopped. For two
+  conditions of the Figure 8 check that cannot be shown: a count of dots or
+  of bars other than 20 leaves the two lists of rows unequal in length, and
+  the next safeguard stops. For these two the removal counts when every case
+  fails by that safeguard. A failure by any other safeguard or by an error
+  is printed as such and does not count. Where a safeguard is taken out
+  whole, any failure of a case written for it counts, and the check prints
+  how each case failed.
+  The four conditions of the helper that asks a spread to lie on both sides
+  of zero and within half a point are taken out by four entries of their own.
+  Of the fifteen other safeguards of
   `src/report.py` it takes out two. The other thirteen have no test that
   makes them stop.
 
@@ -309,7 +329,7 @@ lists the files it lacks.
 | `results/RESULTS.md` | The results in full |
 | `results/stage_a.json`, `results/stage_b.json`, `results/stage_c.json` | The same results for programs. The build writes the first and the third; the run of the released program writes the second |
 | `ledger/cells.tsv` | The labels read from Figures 8 to 12, with page and row |
-| `src/figure8.py` | The separate check of plotted positions in Figures 1a, 6a, 7a, 8 and 11. `stage_a.figure8_plot` in `results/stage_a.json` gives the coordinates, the best shares and the exact bounds |
+| `src/figure8.py` | The separate check of plotted positions in Figures 1a, 6a, 7a, 8 and 11. `stage_a.figure8_plot` in `results/stage_a.json` holds the ticks and the 20 rows read from Figure 8, the 20 highest positions of Figure 7a and the heights of its 17 matched models, summaries of the comparisons for Figures 1a, 6a and 11, the best shares and the exact bounds |
 | `external/MANIFEST.tsv` | The board files, the files of the public sample and three posts of the team, each with size, hash and source. The posts themselves are not published here |
 | `PREREGISTRATION.md` | The tests fixed before the figures were read into this project, and what each outcome would mean; §11 of the report lists what was added later |
 | `CLAIM_INVENTORY.md` | The claims of the paper that this audit touches |

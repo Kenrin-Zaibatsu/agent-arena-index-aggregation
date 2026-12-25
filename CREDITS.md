@@ -62,7 +62,9 @@ with Kenrin.
 - **GPT-6.3 Astra in Codex** read the corrections of those eight and nine
   points on 2026-12-25, in a new session that had the files before and after
   them, the differences between the two and the PDF. It was not given the
-  writer's review or the reason for any change. By its report it read the
+  writer's review or any separate account of the changes. One of the files
+  themselves, this file as it then stood, gives the reason for the
+  correction of the name. By its report it read the
   drawings from the PDF with code of its own, took the printed labels from
   this repository after comparing them with the text of the PDF, and got the
   six minima of the Figure 8 check, their weights and their lower bounds as
@@ -78,9 +80,9 @@ with Kenrin.
   up. It also reran eight of the changes that the reader had planted in
   copies of the code and the texts: with six of them every test passed, and
   with the other two the only failure was the comparison of the stored
-  outputs with a fresh build. The tests now have a case for each condition of
-  each safeguard of the Figure 8 check, and the planted-fault check takes
-  each of those conditions out by itself.
+  outputs with a fresh build. The tests now have a case for each outermost
+  condition of each safeguard of the Figure 8 check, and the planted-fault
+  check takes each of those conditions out by itself.
 - **Claude Sonnet 5.6 in Claude Code** read these last corrections on the same
   day, in a new session: each of the reader's 17 paragraphs against the
   corrected texts, the numbers of the texts against the stored results, and
@@ -88,6 +90,51 @@ with Kenrin.
   recomputed no drawing and no minimum. It found the 17 points addressed and
   returned ten points of its own, three of them graded necessary. The
   writer's model checked each against the files and corrected all ten.
+- **GPT-6.3 Astra in Codex** read the corrections of its 17 points on
+  2026-12-25, with the files before and after them, the differences, the PDF
+  and its own report of the earlier read. This read was not made in a new
+  session. It continued the Codex session in which the same model had
+  reviewed the files and made its revision that morning, so that session's
+  history was before it. The writer's record of its check of the 17 points
+  was not among the files. By its report it worked the numbers of the texts
+  out again with code of its own and planted 28 changes in copies of the
+  code and the texts. It found 13 of its 17 points resolved, two resolved in
+  part and two resolved with a new fault at the same place, and it returned
+  16 further points, two of them graded necessary. One: the two short
+  accounts said that the weighted heights of Figure 7a are the dots of
+  Figure 11, where each lies within 0.000005 point of its dot and none is
+  equal to it. The other: on made-up input the build could answer wrongly
+  whether a tolerance has to be exceeded; the four answers for this PDF were
+  proved. By its account every number of the texts that it worked out again
+  agreed. It had seen the results before this read.
+- **Claude Fable 5.2 in Claude Code** checked each of the 16 points against
+  the files on the same day, with code of its own where a number or a
+  behaviour was at stake, and reran eleven of the planted changes, which came
+  out as the reader says. All 16 held, and it corrected them. The build now
+  decides by a calculation of its own whether a tolerance has to be
+  exceeded, and §4.1 names the rows whose printed index stays out of reach
+  of every best set of weights. The tests now read §4.1 from the whole
+  report, and the planted-fault check counts the removal of one condition
+  only when the cases written for it fail because nothing stopped, with the
+  two exceptions that the next entry gives.
+- **Claude Sonnet 5.6 in Claude Code** read the corrections of the 16 points
+  on the same day, in a new session: each of the reader's 16 paragraphs
+  against the corrected files, the numbers of the changed sentences against
+  the stored results, the new code with inputs of its own, and what the
+  texts say of Figures 6a and 7a against the PDF. It ran neither the tests
+  nor the planted-fault check. It found thirteen of the 16 points resolved
+  and three resolved with a new fault at the same place, one of those in
+  part, and it returned nine points of its own, three of them graded
+  necessary. The build had marked three rows as within reach of some best
+  set of weights where they are out of reach of all of them, so that §4.1
+  left out row 12. Twelve planted removals of one condition did not meet the
+  rule that the check had just been given. Two files said that more of
+  Figure 7a is stored than is. The writer's model checked each against the
+  files and corrected all nine. For each such row the build now finds the
+  lowest and the highest weighted labels over all best sets. Ten of the
+  twelve conditions now have a case that nothing else stops. For the other
+  two no such input exists, and the check names the safeguard that stops
+  instead.
 
 The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
@@ -110,8 +157,10 @@ each minimum again from the PDF in its read of 2026-12-25. The reading of
 Figure 7a as the index to two decimals is a comparison that the build repeats
 and that the same read reproduced. The two readings of the PDF that this read
 added were made by the reader's model and repeated by the writer's model with
-code of its own. The corrections of the 17 points of this read have been
-checked only within the writer's model family. So every part of this audit was
+code of its own. The corrections of the 17 points of this read were read
+again by the reader's model, in the session of its revision. The corrections
+of the 16 points of that second read have been checked only within the
+writer's model family. So every part of this audit was
 written by one of the two models in rows 1 and 2 of Figure 10, and every check
 of it came from their two model families. No human replication is claimed.
 

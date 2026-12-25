@@ -254,8 +254,10 @@ def _dual(a, b, residuals, t, z):
     # Unknowns: the n multipliers, then k as the difference of two nonnegative numbers.
     below = [[-v for v in col] + [1, -1] for col in columns]        # k <= c_j for every share
     status, _, x = exact_lp.solve(right + [-z, z], below, [0] * len(columns), [[1] * n + [0, 0]], [1])
-    lam = x[:n] if status == exact_lp.OPTIMAL else []
-    if status != exact_lp.OPTIMAL or min(lam) < 0 or sum(lam) != 1:
+    if status != exact_lp.OPTIMAL:
+        raise PlotError("no multipliers for the lower bound")
+    lam = x[:n]
+    if min(lam) < 0 or sum(lam) != 1:
         raise PlotError("bad dual multipliers")
     k = min(_dot(lam, col) for col in columns)
     lower_bound = k * z - _dot(lam, right)
@@ -264,6 +266,24 @@ def _dual(a, b, residuals, t, z):
     return {"lower_bound": lower_bound, "k": k,
             "terms": [{"row": i + 1, "sign": s, "multiplier": v}
                       for (i, s), v in zip(active, lam, strict=True)]}
+
+
+def _room_at_excluded_end(a, b, t, z, open_end):
+    """How far every row can stay from the excluded end while no row errs by more than t.
+
+    Row errors are e_i = a_i w - b_i. With one-sided rounding an error of t on the side
+    `open_end` cannot be reached, so on that side the error has to stay below t by some room
+    s, and on the other side it may reach t. This returns the largest s over all nonnegative
+    shares summing to z. It is zero exactly when every best set of weights has a row at the
+    excluded end, and then the dots need more than t - 1/2.
+    """
+    n = len(a[0])
+    lhs = [[open_end * x for x in row] + [1] for row in a] + [[-open_end * x for x in row] + [0] for row in a]
+    rhs = [t + open_end * v for v in b] + [t - open_end * v for v in b]
+    status, _, solution = exact_lp.solve([0] * n + [-1], lhs, rhs, [[1] * n + [0]], [z])
+    if status != exact_lp.OPTIMAL:
+        raise PlotError("no answer about the excluded end of a fit")
+    return solution[-1]
 
 
 def _minimax(signals, targets, fixed, open_end=0):
@@ -294,30 +314,99 @@ def _minimax(signals, targets, fixed, open_end=0):
     # lies exactly on the allowance may or may not be able to avoid that end.
     if open_end and t == HALF + PLOT_ALLOWANCE:
         raise PlotError("a fit under one-sided rounding lies exactly on the allowance")
-    # A row with a positive multiplier in the proof has the worst error in every best
-    # set of weights. If such a row sits at the excluded end, no best set avoids it, and
-    # the dots need more than t - 1/2, not t - 1/2 itself.
-    beyond = bool(open_end) and any(x["sign"] == open_end and x["multiplier"] > 0 for x in dual["terms"])
+    # Do the dots need more than t - 1/2, or is t - 1/2 itself enough? Rounded to nearest
+    # both ends of the range of a score can be reached, and it is enough. With one-sided
+    # rounding it is enough only if some best set of weights keeps every row away from the
+    # excluded end, and `_room_at_excluded_end` decides that. The proof of the lower bound
+    # can show one of the two answers by itself: a row with a positive multiplier has the
+    # worst error in every best set, so if such a row sits at the excluded end no best set
+    # avoids it. A multiplier of zero shows nothing, so the proof is used as a check only.
+    proved = bool(open_end) and any(x["sign"] == open_end and x["multiplier"] > 0 for x in dual["terms"])
+    room = _room_at_excluded_end(a, b, t, z, open_end) if open_end else None
+    if proved and room != 0:
+        raise PlotError("the two answers about the excluded end of a fit disagree")
+    # With a minimum below half a point the range of the exact mean holds the dot itself,
+    # so the dots need no tolerance and nothing has to be exceeded.
+    beyond = bool(open_end) and room == 0 and t >= HALF
     return {"minimax": t, "excess_over_rounding": t - HALF, "tolerance_must_exceed_it": beyond,
+            "room_at_excluded_end": room,
             "fits": t <= HALF + PLOT_ALLOWANCE,
             "weights": dict(zip(SIGNALS, [*fixed, *w], strict=True)), "dual": dual}
+
+
+def _meet(low, high, mean, middle):
+    """Whether ranges with the common part from `low` to `high` share a possible exact value.
+
+    One of the ranges is that of the exact weighted mean, half a point on either side of
+    `mean + middle`. The common part may be a single point. That point counts unless it is
+    the end of that range which one-sided rounding excludes: the upper end when the signals
+    were rounded down, the lower end when they were rounded up.
+    """
+    excluded = mean + middle + HALF if middle > 0 else mean + middle - HALF if middle < 0 else None
+    return low < high or (low == high and low != excluded)
 
 
 def _rows_with_index_label(signals, weights, dots, printed, middle):
     """Rows in which one exact index is possible for these weights, the dot and the printed index together.
 
-    It has to lie inside the range that the rounding of the signals leaves around
-    the weighted labels, within the allowance of the dot and within half a point of
-    the printed index. Only rows with room strictly inside are counted, so an
-    excluded end of the range cannot matter.
+    It has to lie in the range that the rounding of the signals leaves around the
+    weighted labels, within the allowance of the dot and within half a point of the
+    printed index, whose ends both count (a half point is taken to round either way).
     """
     count = 0
     for row, dot, label in zip(signals, dots, printed, strict=True):
         mean = _dot(row, weights)
         low = max(mean + middle - HALF, dot - PLOT_ALLOWANCE, label - HALF)
         high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE, label + HALF)
-        count += low < high
+        count += _meet(low, high, mean, middle)
     return count
+
+
+def _over_best_sets(signals, targets, fixed, t, number):
+    """The lowest and the highest weighted mean of the labels of one row over all best sets of weights.
+
+    A best set is one whose worst error is the minimum t: nonnegative shares with the
+    right sum and no row further than t from its target. Rows are numbered from 1.
+    """
+    n = len(SIGNALS) - len(fixed)
+    z = 1 - sum(fixed, F(0))
+    a = [row[len(fixed):] for row in signals]
+    b = [v - _dot(fixed, row[:len(fixed)]) for row, v in zip(signals, targets, strict=True)]
+    lhs = [[sign * x for x in row] for row in a for sign in (1, -1)]
+    rhs = [t + sign * v for v in b for sign in (1, -1)]
+    base = _dot(fixed, signals[number - 1][:len(fixed)])
+    ends = []
+    for sign in (1, -1):
+        status, value, _ = exact_lp.solve([sign * x for x in a[number - 1]], lhs, rhs, [[1] * n], [z])
+        if status != exact_lp.OPTIMAL:
+            raise PlotError("no range of a row over the best sets of weights")
+        ends.append(base + sign * value)
+    return ends[0], ends[1]
+
+
+def _out_of_reach(mean, label, middle):
+    """No exact weighted mean that the rounding of the signals permits lies within half a point of the printed index."""
+    return not _meet(max(mean + middle - HALF, label - HALF), min(mean + middle + HALF, label + HALF), mean, middle)
+
+
+def _labels_out_of_reach(signals, weights, printed, middle, over_best_sets):
+    """The rows whose printed index these weights cannot give, whatever is allowed for the dots.
+
+    `weights` is the best set returned. There may be others, so `over_best_sets` gives
+    for a row the lowest and the highest weighted mean of its labels over all of them.
+    The row is out of reach in every best set when both ends are out of reach on the
+    same side of the printed index; the values between two such ends then are as well.
+    """
+    out = []
+    for number, (row, label) in enumerate(zip(signals, printed, strict=True), start=1):
+        mean = _dot(row, weights)
+        if _out_of_reach(mean, label, middle):
+            lowest, highest = over_best_sets(number)
+            every = (_out_of_reach(lowest, label, middle) and _out_of_reach(highest, label, middle)
+                     and (lowest + middle > label) == (highest + middle > label))
+            out.append({"row": number, "weighted_labels": mean, "lowest": lowest, "highest": highest,
+                        "printed": label, "in_every_best_set": every})
+    return out
 
 
 def _ranges(dots, means, middle):
@@ -329,6 +418,10 @@ def _ranges(dots, means, middle):
     pair below does not; rounded up it is the other way round.
     """
     low, high = middle - HALF, middle + HALF
+    # The ends of the ratios are quotients of a dot and an end of the range of a mean. They
+    # are in this order, and bound the ratios at all, only where both are above zero.
+    if min(dots) <= 0 or min(means) + low <= 0:
+        raise PlotError("the ratios need dots and weighted means above zero")
     gaps = [d - m for d, m in zip(dots, means, strict=True)]
     return {"shift": (max(gaps) - high, min(gaps) - low),
             "ratio": (max(d / (m + high) for d, m in zip(dots, means)),
@@ -389,6 +482,11 @@ def run(data):
         for fit in (fits[name]["six"], fits[name]["nine"]):
             fit["rows_with_index_label"] = _rows_with_index_label(
                 signals, list(fit["weights"].values()), dots, printed, middle)
+    # For the two fits of the first table: the printed indexes that no best set of their weights gives.
+    for fit, fixed in ((fits["nearest"]["six"], [F(2, 7)] * 3), (fits["nearest"]["nine"], [])):
+        fit["label_out_of_reach"] = _labels_out_of_reach(
+            signals, list(fit["weights"].values()), printed, ROUNDING["nearest"],
+            lambda number, fixed=fixed, t=fit["minimax"]: _over_best_sets(signals, dots, fixed, t, number))
     control_error = [d - m for d, m in zip(alignment, control, strict=True)]
     return {
         "n": len(dots), **checks, "max_figure7a_error": scatter_error,

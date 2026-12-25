@@ -26,7 +26,7 @@ from pathlib import Path
 import figure8
 import keyed
 import stage_c
-from wording import ReportError, _both_sides, _d, _down, _require, _signed, _up
+from wording import ReportError, _above, _below, _both_sides, _d, _down, _listed, _require, _signed, _up
 
 TEMPLATE = Path(__file__).with_name("page_template.html")
 
@@ -59,11 +59,13 @@ READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the
                "of the plotted positions and further checks of three unusual board dates. Claude Fable 5.2 then "
                "reviewed those additions, recomputed them with separate code and corrected eight points; two of "
                "those corrections add to the analysis of the dots. GPT-6.3 Astra in Codex read those "
-               "corrections, recomputed the numbers of the dots with code of its own that reads the drawings "
+               "corrections, recomputed the numbers then given for the dots with code of its own that reads the drawings "
                "from the PDF, and returned 17 points, among them two further readings of the PDF (Figures 1a and 6a, and the "
                "heights of Figure 7a). Claude Fable 5.2 checked the 17 points, repeated the two readings with "
-               "its own code and corrected all 17. Those last corrections have been checked only within the "
-               "writer's model family. So every "
+               "its own code and corrected all 17. GPT-6.3 Astra in Codex then read those corrections as "
+               "well, in the session in which it had made its revision, and returned 16 further points, "
+               "which Claude Fable 5.2 checked and corrected. Those last corrections have been checked only "
+               "within the writer's model family. So every "
                "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
                "every check of it came from their two model families.")
 LICENCE = "https://creativecommons.org/licenses/by/4.0/"   # the paper's licence
@@ -176,13 +178,27 @@ def _plot_section(a: dict, n: int) -> list[str]:
     found, heights = len(seen["matched"]), seen["height_minus_label"]
     _require(0 < found and seen["values"] == 3 * found and _both_sides(heights),
              "the heights of Figure 7a on the page lie on both sides of the labels of Figure 12 and within half a point")
+    _require(seen["max_weighted_error"] < figure8.DRAWN / 10,
+             "the weighted heights of Figure 7a on the page lie close to the dots of Figure 11")
+    # Rows whose printed index no best set of weights gives, with six tool weights and with nine.
+    far = [{row["row"] for row in p[key]["label_out_of_reach"] if row["in_every_best_set"]} for key in ("six", "nine")]
+    common = _listed([f"row {number}" for number in sorted(far[0] & far[1])])
+    _require(common != "",
+             "one printed index of the page is out of reach of every best set of weights")
+
+    def enough(fit):
+        """A tolerance per dot that is enough: the threshold rounded up, and the next number
+        with six decimals where the threshold itself is not enough. Below zero none is needed."""
+        return (_above if fit["tolerance_must_exceed_it"] else _up)(max(fit["excess_over_rounding"], 0), 6)
+
     w('<h2 id="h-plot">How much do the dots in Figure 8 tell us?</h2>')
     w(f"<p><strong>Added after the original checks.</strong> The slider uses whole numbers. Figure 8 "
       f"draws the same index with finer spacing. Its dots and interval half-widths round to the printed values. "
       f"Figure 7a draws the index to two decimals. Its highest {n} positions are the {n} dots of Figure 8 "
-      f"rounded to two decimals, to within {_d(figure8.GRID_ERROR, 5)} point. Figures 1a and 6a draw each model "
-      f"as a dot on a vertical interval bar, and the middles of their {n} highest bars lie within "
-      f"{_up(widest, 5)} point of the dots of Figure 8. So four drawings of the PDF agree on these {n} values. "
+      f"rounded to two decimals, to within {_d(figure8.GRID_ERROR, 5)} point. Figure 1a and the two panels of "
+      f"Figure 6a headed “All models” draw each model as a dot on a vertical interval bar. In each of these "
+      f"three panels the middles of the {n} highest bars, taken from the top, lie within {_up(widest, 5)} point "
+      f"of the {n} dots of Figure 8. So four drawings of the PDF agree on these {n} values. "
       f"This checks consistency within the "
       f"PDF. It cannot tell us how close the drawings are to the underlying data.</p>")
     w("<p>For this check the dots replace the whole-number index labels as targets. We keep the nine "
@@ -201,14 +217,17 @@ def _plot_section(a: dict, n: int) -> list[str]:
     w('</figure>')
     w(f"<p>For each bar we chose one set of nonnegative weights adding to one for all {n} rows, without a "
       f"shift or multiplier. Even the best nine weights miss the limit by about {_d(nine - cap, 6)} point. "
-      f"For the nine weights, {_up(p['nine']['excess_over_rounding'], 6)} point of uncertainty per dot would be "
-      f"enough to fit the dots alone. Fitting the rounded index labels at the same time could require more.</p>")
-    # Rounded down to two decimals: “more than” then holds of each exact threshold.
-    more = {way: {key: _down(fits[key]["excess_over_rounding"], 2) for key in ("six", "nine")}
+      f"For the nine weights, {enough(p['nine'])} point of uncertainty per dot would be "
+      f"enough to fit the dots alone. Neither kind of weights, the six tool weights or all nine, gives every "
+      f"printed index when chosen to fit the dots best: the weighted labels of {common} then lie more than one "
+      f"point from the printed index. Weights that also had to give the printed indexes could not do with a "
+      f"smaller tolerance.</p>")
+    # The largest number with two decimals below each exact threshold: “more than” then holds of it.
+    more = {way: {key: _below(fits[key]["excess_over_rounding"], 2) for key in ("six", "nine")}
             for way, fits in (("nearest", p), ("down", down), ("up", up))}
     w(f"<p>The paper does not say how the signal scores were rounded, and the chart takes them as rounded to "
       f"the nearest whole number. If all nine were rounded down, "
-      f"{_up(down['nine']['excess_over_rounding'], 6)} point per dot would be enough for the best nine weights, "
+      f"{enough(down['nine'])} point per dot would be enough for the best nine weights, "
       f"so this check would not exclude them. If all nine were rounded up, the best nine weights would need "
       f"more than {more['up']['nine']} point per dot. The six tool weights fail in all three cases: they would "
       f"need more than {more['nearest']['six']} point per dot if the signals were rounded to nearest, more than "
@@ -218,8 +237,11 @@ def _plot_section(a: dict, n: int) -> list[str]:
       f"number nearest to its dot: the dots lie on both sides of "
       f"the labels and within half a point of them. The same holds in Figure 11, which draws the Alignment "
       f"Index in the same way. Figure 7a also draws the three signals of the Alignment Index more finely than "
-      f"Figure 12 prints them, without naming the models. For {found} of the {n} rows, exactly one drawn model "
-      f"has three heights whose weighted average, with the paper's weights, is the row's dot in Figure 11. In "
+      f"Figure 12 prints them, without naming the models. For {found} of the {n} rows, exactly one of the "
+      f"{p['figure7a_positions']} drawn models has three heights whose weighted average, taken with the paper's "
+      f"weights, lies within {_d(figure8.DRAWN, 4)} point of the row's dot in Figure 11; each of these {found} "
+      f"lies within {_up(seen['max_weighted_error'], 6)} point of it. The search assumes those weights and so "
+      f"does not test them. In "
       f"these rows each of the {seen['values']} labels is the whole number nearest to the drawn value. For the "
       f"nine signal scores of Figure 10 this audit found no finer drawing in the PDF.</p>")
     w(f"<p>With the paper's weights and the nine signals taken as rounded to the nearest whole number, even "
@@ -651,7 +673,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       "Revision with the check of the dots and further checks of three board dates: GPT-6.3 Astra in Codex, "
       "2026-12-25. Review and correction of that revision: Claude Fable 5.2 in Claude Code, 2026-12-25. Read of "
       "those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25. Correction "
-      "after that read: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers "
+      "after that read: Claude Fable 5.2 in Claude Code, 2026-12-25. Second read of the corrections: "
+      "GPT-6.3 Astra in Codex, 2026-12-25. Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. "
+      "The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
       "</p></footer>")

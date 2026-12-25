@@ -15,7 +15,8 @@ import report_bc
 import source
 
 
-from wording import ReportError, _both_sides, _d, _down, _require, _signed, _up  # noqa: F401  (ReportError is used by build.py)
+from wording import (ReportError, _above, _below, _both_sides, _d, _down, _listed, _require,  # noqa: F401
+                     _signed, _up)  # ReportError is used by build.py
 
 
 def _rows(numbers: list[int]) -> str:
@@ -72,14 +73,20 @@ def _figure8(p: dict) -> list[str]:
     _require(down["shift"][0] < down["shift"][1] and down["ratio"][0] < down["ratio"][1]
              and up["shift"][0] < up["shift"][1] and up["ratio"][0] < up["ratio"][1],
              "an addition and a multiplier exist under rounding down and under rounding up")
+    # Rows whose printed index no best set of these weights gives (see `figure8._labels_out_of_reach`).
+    far_six = [row for row in six["label_out_of_reach"] if row["in_every_best_set"]]
+    far_nine = [row for row in nine["label_out_of_reach"] if row["in_every_best_set"]]
+    _require(len(far_six) > 0 and len(far_nine) > 0,
+             "no best set of weights under rounding to nearest gives every printed index")
     f11 = p["figure11"]
     control = f11["dot_minus_weighted_labels"]
     _require(_both_sides(p["dot_minus_label"]) and _both_sides(p["half_width_minus_label"])
-             and _both_sides(f11["dot_minus_label"]) and _both_sides(f11["half_width_minus_label"])
-             and _both_sides(control),
+             and _both_sides(f11["dot_minus_label"]) and _both_sides(f11["half_width_minus_label"]),
              "the drawn dots and half-widths lie on both sides of their labels and within half a point")
-    _require(control["min"] < -allowance and control["max"] > allowance,
-             "the control excludes signals all rounded down and signals all rounded up")
+    # More than the allowance on both sides of zero, so the control lies on both sides as well.
+    _require(-half < control["min"] and control["min"] < -allowance and control["max"] > allowance
+             and control["max"] < half,
+             "the control lies within half a point and excludes signals all rounded down and all rounded up")
     seen = p["figure7a_heights"]
     found, heights = len(seen["matched"]), seen["height_minus_label"]
     _require(found < p["n"] and found + len(seen["unmatched"]) == p["n"] and seen["values"] == 3 * found
@@ -99,17 +106,30 @@ def _figure8(p: dict) -> list[str]:
         return f"{s['above']} rows above zero and {s['below']} below"
 
     def enough(fit):
-        """A tolerance per dot that is enough: the threshold rounded up."""
-        return _up(fit["excess_over_rounding"], 6)
+        """A tolerance per dot that is enough: the threshold rounded up, and the next number
+        with six decimals where the threshold itself is not enough. None of the six is below
+        zero: the safeguards above ask each minimum to exceed the allowance or to have to be exceeded,
+        which `figure8._minimax` says only of a minimum of half a point or more."""
+        return (_above if fit["tolerance_must_exceed_it"] else _up)(fit["excess_over_rounding"], 6)
 
-    def ends(way):
-        """The two ranges of one way of rounding, each end rounded inward."""
-        return (f"between about {_up(way['shift'][0], 4)} and {_down(way['shift'][1], 4)}",
-                f"between about {_up(way['ratio'][0], 6)} and {_down(way['ratio'][1], 6)}")
+    def ends(way, excluded=None):
+        """The two ranges of one way of rounding, each end rounded inward. Rounded down the
+        lower end of each range does not fit, rounded up the upper end (`figure8._ranges`):
+        that end is printed as the next number inside, also when it has no further digits."""
+        low, high = (_above if excluded == "low" else _up), (_below if excluded == "high" else _down)
+        return (f"between about {low(way['shift'][0], 4)} and {high(way['shift'][1], 4)}",
+                f"between about {low(way['ratio'][0], 6)} and {high(way['ratio'][1], 6)}")
+
+    def far(rows):
+        """The rows out of reach, each with its weighted labels over all best sets and its printed index."""
+        def labels(row):
+            low, high = _d(row["lowest"]), _d(row["highest"])
+            return f"about {low}" if low == high else f"between about {low} and {high}"
+        return _listed([f"row {row['row']} (weighted labels {labels(row)}, printed index {row['printed']})"
+                        for row in rows])
 
     missing = seen["unmatched"]
-    numbers = [str(row["row"]) for row in missing]
-    absent = " and ".join(filter(None, [", ".join(numbers[:-1]), numbers[-1]]))
+    absent = _listed([str(row["row"]) for row in missing])
     absent_names = ", ".join(row["model"] for row in missing)
     return [
         "### 4.1. What the dots in Figure 8 add (post hoc)",
@@ -161,8 +181,14 @@ def _figure8(p: dict) -> list[str]:
         f"beyond the allowance. **Under these assumptions reweighting alone cannot fit all rows.** "
         f"The middle column is rounded to six decimals. The last column gives a tolerance on the dots "
         f"alone that is enough, rounded up to six decimals; a half point is taken to round either way. "
-        f"Requiring the same weights to reproduce the rounded index labels as well could only raise "
-        f"what is needed or leave it unchanged. For each minimum the build verifies a feasible set of "
+        f"The weights behind these two tolerances do not give every printed index. A best set of "
+        f"weights is one that reaches the smallest worst error; there may be more than one. In some rows "
+        f"every best set leaves the weighted labels more than one point from the printed index, and "
+        f"rounding to the nearest whole number accounts for at most half a point in the weighted mean and "
+        f"half a point in the index. With six tool weights this holds for {far(far_six)}. With all nine "
+        f"it holds for {far(far_nine)}. To fit the printed "
+        f"indexes too, the weights would have to be chosen again, and that added requirement cannot "
+        f"reduce the tolerance that is needed. For each minimum the build verifies a feasible set of "
         f"weights and an equal lower bound in exact arithmetic. `stage_a.figure8_plot` in "
         f"`results/stage_a.json` gives the rows, the weights and, for each lower bound, the "
         f"combination of rows that proves it.",
@@ -185,7 +211,7 @@ def _figure8(p: dict) -> list[str]:
         f"The entries are rounded up to six decimals. Under rounding down or up the tolerance has to "
         f"be larger than the exact threshold: a score rounded down never reaches its label plus one, "
         f"a score rounded up never reaches its label minus one, and in each of these "
-        f"{len(one_sided)} calculations a row that decides the result lies at that end. The entries "
+        f"{len(one_sided)} calculations every best set of weights has a row at that end. The entries "
         f"are larger than those thresholds.",
         "",
         f"With {_d(allowance)} point per dot, changing weights alone fails in {failing} "
@@ -222,16 +248,17 @@ def _figure8(p: dict) -> list[str]:
         f"{_down(seen['nearest_unmatched'], 1)} points away. The search asks for the stated weights "
         f"with nothing added, so a match alone does not test them. Two things that the search does "
         f"not use bear the matches out: in all {found} rows each of the three heights lies within "
-        f"half a point of the row's label in Figure 12, and the {seen['in_figure8']} models that are "
-        f"also in Figure 8 stand in Figure 7a at their Figure 8 dot rounded to two decimals.",
+        f"half a point of the row's label in Figure 12, and for the {seen['in_figure8']} models that "
+        f"are also in Figure 8 the horizontal position in Figure 7a agrees with the Figure 8 dot rounded "
+        f"to two decimals, to within {grid} point.",
         "",
         f"In these {found} rows the "
         f"{seen['values']} heights minus their labels in Figure 12 run from {spread(heights)} point, "
         f"{heights['above']} above zero and {heights['below']} below. All three heights of a row lie "
         f"at or above their labels in {seen['rows_allowed']['down']} rows and at or below them in "
         f"{seen['rows_allowed']['up']}. So each of these {seen['values']} labels is the whole number "
-        f"nearest to the drawn value, and they are neither the drawn values rounded down nor rounded "
-        f"up. This is seen for the three alignment signals in {found} rows. For the nine signals of "
+        f"nearest to the drawn value. No single choice of rounding down or rounding up gives all "
+        f"{seen['values']} labels. This is seen for the three alignment signals in {found} rows. For the nine signals of "
         f"Figure 10 this audit found no finer drawing in the PDF; Figure 6d (p. 13) draws them for "
         f"seven models, on a scale of ranks. So the drawings do not show how the nine signal labels "
         f"of Figure 10 relate to their scores.",
@@ -247,8 +274,8 @@ def _figure8(p: dict) -> list[str]:
         f"With the stated weights, the dots treated as exact and the nine signals taken as rounded "
         f"to the nearest whole number, an addition {ends(p)[0]} points fits every row. A multiplier, "
         f"considered separately, fits {ends(p)[1]}. Had all nine signals been rounded down, the "
-        f"addition would lie {ends(down)[0]} and the multiplier {ends(down)[1]}. Had they been "
-        f"rounded up, the addition would lie {ends(up)[0]} and the multiplier {ends(up)[1]}. All "
+        f"addition would lie {ends(down, 'low')[0]} and the multiplier {ends(down, 'low')[1]}. Had they been "
+        f"rounded up, the addition would lie {ends(up, 'high')[0]} and the multiplier {ends(up, 'high')[1]}. All "
         f"twelve ends are rounded inward, so every "
         f"value in a printed range fits; `results/stage_a.json` holds them as fractions. So an "
         f"addition and a multiplier each remain possible under each of the three ways of rounding, "
@@ -307,11 +334,13 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "and 17 December (§9). Claude Fable 5.2 then reviewed those additions, recomputed them "
       "with separate code and corrected eight points; two of those corrections add to the "
       "analysis of the dots (§11). GPT-6.3 Astra in Codex read those corrections, recomputed "
-      "the numbers of §4.1 with code of its own that reads the drawings from the PDF, and "
+      "the numbers then in §4.1 with code of its own that reads the drawings from the PDF, and "
       "returned 17 points, among them two further readings of the PDF: Figures 1a and 6a, and "
       "the heights of Figure 7a. Claude Fable 5.2 checked the 17 points, repeated the two readings with its "
-      "own code and corrected all 17. Those last corrections have been checked only within the "
-      "writer's model family. So "
+      "own code and corrected all 17. GPT-6.3 Astra in Codex then read those corrections as well, "
+      "in the session in which it had made its revision, recomputed the numbers then in §4.1 and returned "
+      "16 further points. Claude Fable 5.2 checked them and corrected all 16. Those last corrections "
+      "have been checked only within the writer's model family. So "
       "every part of this audit was written by one of the two models in rows 1 and 2 of "
       "Figure 10, and every check of it came from their two model families. `CREDITS.md` "
       "gives the history.")
@@ -691,7 +720,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "comparison of three ways of rounding the signals and the two-decimal reading of "
       "Figure 7a were added the same day, in a review of that check. The readings of "
       "Figures 1a and 6a and of the heights of Figure 7a were added later that day, after "
-      "the model that had made the check read the corrections of that review. The "
+      "the model that had made the check read the corrections of that review. After its "
+      "second read of the corrections, the rows whose printed index stays out of reach of "
+      "the best weights were added to §4.1. The "
       "pre-registered tests use whole-number labels throughout.")
     missing = b["missing_signal"]["agent_leaderboard"]["index_without"]
     mean_missing = sum(missing.values()) / len(missing)

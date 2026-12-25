@@ -5644,10 +5644,64 @@
      "value": 0.12528147998122557
     },
     "fits": false,
+    "label_out_of_reach": [
+     {
+      "highest": {
+       "exact": "1460049839156183989296692323433/1153270423554139920880069700",
+       "value": 1266.0082226479142
+      },
+      "in_every_best_set": true,
+      "lowest": {
+       "exact": "1460049839156183989296692323433/1153270423554139920880069700",
+       "value": 1266.0082226479142
+      },
+      "printed": 1265,
+      "row": 9,
+      "weighted_labels": {
+       "exact": "1460049839156183989296692323433/1153270423554139920880069700",
+       "value": 1266.0082226479142
+      }
+     },
+     {
+      "highest": {
+       "exact": "12277444907895201944845501309/9941986409949482076552325",
+       "value": 1234.9086391436324
+      },
+      "in_every_best_set": true,
+      "lowest": {
+       "exact": "12277444907895201944845501309/9941986409949482076552325",
+       "value": 1234.9086391436324
+      },
+      "printed": 1236,
+      "row": 12,
+      "weighted_labels": {
+       "exact": "12277444907895201944845501309/9941986409949482076552325",
+       "value": 1234.9086391436324
+      }
+     },
+     {
+      "highest": {
+       "exact": "1382715040856976345751566029207/1153270423554139920880069700",
+       "value": 1198.9512716330103
+      },
+      "in_every_best_set": true,
+      "lowest": {
+       "exact": "1382715040856976345751566029207/1153270423554139920880069700",
+       "value": 1198.9512716330103
+      },
+      "printed": 1200,
+      "row": 19,
+      "weighted_labels": {
+       "exact": "1382715040856976345751566029207/1153270423554139920880069700",
+       "value": 1198.9512716330103
+      }
+     }
+    ],
     "minimax": {
      "exact": "144223727451701493834323053/230654084710827984176013940",
      "value": 0.6252814799812255
     },
+    "room_at_excluded_end": null,
     "rows_with_index_label": 10,
     "tolerance_must_exceed_it": false,
     "weights": {
@@ -5785,6 +5839,10 @@
        "exact": "88186427299395113403735996/172472585140158516425989075",
        "value": 0.511306925838278
       },
+      "room_at_excluded_end": {
+       "exact": "0/1",
+       "value": 0.0
+      },
       "rows_with_index_label": 20,
       "tolerance_must_exceed_it": true,
       "weights": {
@@ -5915,6 +5973,10 @@
       "minimax": {
        "exact": "4545485393147305151/7064158633754865650",
        "value": 0.6434574347506136
+      },
+      "room_at_excluded_end": {
+       "exact": "0/1",
+       "value": 0.0
       },
       "rows_with_index_label": 13,
       "tolerance_must_exceed_it": true,
@@ -6053,6 +6115,10 @@
        "exact": "170600086658340456265113843/230654084710827984176013940",
        "value": 0.7396360956374239
       },
+      "room_at_excluded_end": {
+       "exact": "0/1",
+       "value": 0.0
+      },
       "rows_with_index_label": 9,
       "tolerance_must_exceed_it": true,
       "weights": {
@@ -6175,6 +6241,10 @@
       "minimax": {
        "exact": "29913364190225013843/28088783905368941300",
        "value": 1.064957610518244
+      },
+      "room_at_excluded_end": {
+       "exact": "0/1",
+       "value": 0.0
       },
       "rows_with_index_label": 11,
       "tolerance_must_exceed_it": true,
@@ -6950,10 +7020,30 @@
      "value": 0.29541566670546726
     },
     "fits": false,
+    "label_out_of_reach": [
+     {
+      "highest": {
+       "exact": "41436556908474063055476/34565572992535277875",
+       "value": 1198.781137446286
+      },
+      "in_every_best_set": true,
+      "lowest": {
+       "exact": "41436556908474063055476/34565572992535277875",
+       "value": 1198.781137446286
+      },
+      "printed": 1200,
+      "row": 19,
+      "weighted_labels": {
+       "exact": "41436556908474063055476/34565572992535277875",
+       "value": 1198.781137446286
+      }
+     }
+    ],
     "minimax": {
      "exact": "27493998286913941334/34565572992535277875",
      "value": 0.7954156667054673
     },
+    "room_at_excluded_end": null,
     "rows_with_index_label": 11,
     "tolerance_must_exceed_it": false,
     "weights": {

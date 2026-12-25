@@ -8,6 +8,14 @@ the labels or the solver's answer so that the one condition it is written for
 holds and the others of its safeguard do not, and names the message it expects.
 `tests/mutation_check.py` takes each safeguard out in turn, and then each
 condition alone, and requires the cases written for it to fail.
+
+A case with a condition number is made so that nothing else stops it: with
+its condition taken out the code goes on to its end. Two conditions have no
+such input, the counts of dots and of bars in Figure 8: a count other than 20
+leaves the two lists of rows unequal in length, and the next safeguard stops.
+`mutation_check.BACKED` names them. A case numbered 0 belongs to its
+safeguard as a whole: a plainer fault of the same kind, which a later
+safeguard would stop as well.
 """
 from __future__ import annotations
 
@@ -31,6 +39,7 @@ AXIS1A = (800, 1000, 1200, 1400)
 EDGE1A = "31.572"
 IDENTITY = [[int(i == j) for i in range(9)] for j in range(9)]
 ONES = [[1] * 9]
+FIRST = [1] + [0] * 8          # a row that reads the first signal only
 NINTH = F(1, 9)
 BAR1 = "314.633635 252.98 m\n329.596407 252.98 l\n\nS"
 BAR2 = "296.994253 242.18 m\n314.2398 242.18 l\n\nS"
@@ -91,6 +100,26 @@ def _first_two_rows_exchanged(stream):
     return _bars_exchanged(stream)
 
 
+def _second_bar_on_the_first_line(stream):
+    """The bar of the second row is drawn at the height of the first row; its two ends stay where they are."""
+    return _swap(stream, BAR2, BAR2.replace("242.18", "252.98"))
+
+
+def _second_row_on_the_first_line(stream):
+    """The second dot and its bar are drawn at the height of the first row; the third row stays where it is."""
+    x2, x3 = (text.split()[4] for text in DOTS8[1:])
+    stream = _swap(stream, DOTS8[1], f"1 0 0 1 {x2} 0 cm /P0 Do")
+    stream = _swap(stream, DOTS8[2], f"1 0 0 1 {x3} -21.6 cm /P0 Do")
+    return _second_bar_on_the_first_line(stream)
+
+
+def _in_every_panel(stream, change):
+    """The same change in the three panels of Figure 7a, so that they still agree with each other."""
+    for panel in range(3):
+        stream = change(stream, panel)
+    return stream
+
+
 def _one_more(stream, marker):
     """The last mark of this kind is drawn a second time on the same spot."""
     last = list(re.finditer(r"cm /" + marker + r" Do", stream))[-1].end()
@@ -127,8 +156,52 @@ def _solver(monkeypatch, value, solution):
     monkeypatch.setattr(exact_lp, "solve", lambda *a, **k: (exact_lp.OPTIMAL, value, solution))
 
 
+def _failure_reported(monkeypatch, call):
+    """The real solver, except that it reports its answer number `call` as a failure and leaves the numbers in.
+
+    With numbers that would pass every later check, only the check of the status can stop.
+    """
+    real, calls = exact_lp.solve, []
+
+    def solve(*a, **k):
+        calls.append(None)
+        status, value, solution = real(*a, **k)
+        return (exact_lp.INFEASIBLE if len(calls) == call else status), value, solution
+
+    monkeypatch.setattr(exact_lp, "solve", solve)
+
+
+def _failed(monkeypatch, call, run):
+    _failure_reported(monkeypatch, call)
+    return run()
+
+
+def _room_reported(monkeypatch, room):
+    """The proof shows a row at the excluded end; the second calculation is made to say that there is room."""
+    monkeypatch.setattr(figure8, "_room_at_excluded_end", lambda *a: room)
+    return figure8._minimax(ONES, [F(3, 2)], [], figure8.OPEN_END["down"])
+
+
+def _first_answer(monkeypatch, value, solution):
+    """The first question gets this answer, reported as a success; later ones go to the real solver."""
+    real, calls = exact_lp.solve, []
+
+    def solve(*a, **k):
+        calls.append(None)
+        return (exact_lp.OPTIMAL, value, solution) if len(calls) == 1 else real(*a, **k)
+
+    monkeypatch.setattr(exact_lp, "solve", solve)
+
+
+def _answered(monkeypatch, rows, targets, value, shares):
+    """The fit of these rows is answered with these shares and this error; the later questions get honest answers."""
+    _first_answer(monkeypatch, value, [*shares, value])
+    return figure8._minimax(rows, targets, [])
+
+
 def _witness(monkeypatch, value, shares, last):
-    _solver(monkeypatch, value, [*shares, last])
+    """The fit is answered with these shares and this error; the proof of the lower bound is worked out honestly."""
+    _first_answer(monkeypatch, value, [*shares, last])
     return figure8._minimax(IDENTITY, [F(0)] * 9, [])
 
 
@@ -186,12 +259,18 @@ CASES = [
      lambda data, mp: _form(28, 1210, AXIS8)),
     ("unexpected tick labels on page", 1, "labels_not_on_the_page",
      lambda data, mp: _form(28, 1232, (1200, 1300, 1500))),
-    ("missing or disordered ticks", 1, "one_tick_gone",
+    ("missing or disordered ticks", 0, "one_tick_gone",
      lambda data, mp: _plot(data, _middle_tick_gone)),
-    ("missing or disordered ticks", 1, "two_ticks_for_three_labels",
+    ("missing or disordered ticks", 0, "two_ticks_for_three_labels",
      lambda data, mp: figure8._axis([F(1), F(2)], AXIS8)),
-    ("missing or disordered ticks", 2, "ticks_out_of_order",
+    ("missing or disordered ticks", 0, "ticks_out_of_order",
      lambda data, mp: figure8._axis([F(1), F(3), F(2)], AXIS8)),
+    # A fourth tick a hair before the last one. The first three still lie where the three labels say.
+    ("missing or disordered ticks", 1, "a_tick_drawn_twice_a_hair_apart",
+     lambda data, mp: figure8._axis([F(1), F(2), F(3) - F(1, 10 ** 8), F(3)], AXIS8)),
+    # Read from right to left, three evenly spaced ticks are evenly spaced as well.
+    ("missing or disordered ticks", 2, "ticks_from_right_to_left",
+     lambda data, mp: figure8._axis([F(3), F(2), F(1)], AXIS8)),
     ("inconsistent tick spacing", 1, "middle_tick_moved",
      lambda data, mp: _plot(data, lambda s: s.replace("272.460487", "272.460687"))),
     ("expected 20 dots, bars and labels", 1, "one_dot_drawn_twice",
@@ -200,10 +279,15 @@ CASES = [
      lambda data, mp: _plot(data, lambda s: _swap(s, "329.596407 252.98 l", "329.596407 252.99 l"))),
     ("expected 20 dots, bars and labels", 3, "one_row_of_labels_gone",
      lambda data, mp: _plot(data, rows=data["figure8"][:19])),
-    ("dot and bar rows do not align", 1, "first_two_rows_exchanged",
+    ("dot and bar rows do not align", 0, "first_two_rows_exchanged",
      lambda data, mp: _plot(data, _first_two_rows_exchanged)),
-    ("dot and bar rows do not align", 2, "two_bars_exchanged",
+    ("dot and bar rows do not align", 0, "two_bars_exchanged",
      lambda data, mp: _plot(data, _bars_exchanged)),
+    # Each dot keeps its bar and its place in the order; only the heights of the rows are wrong.
+    ("dot and bar rows do not align", 1, "two_rows_drawn_on_one_line",
+     lambda data, mp: _plot(data, _second_row_on_the_first_line)),
+    ("dot and bar rows do not align", 2, "a_bar_drawn_on_the_line_above",
+     lambda data, mp: _plot(data, _second_bar_on_the_first_line)),
     ("dot outside bar", 1, "bar_starts_past_its_dot",
      lambda data, mp: _plot(data, lambda s: _swap(s, "314.633635 252.98 m", "323.000000 252.98 m"))),
     ("dot and bar midpoint disagree", 1, "bar_end_moved",
@@ -215,10 +299,17 @@ CASES = [
     ("expected four ticks per panel of Figure 7a", 1, "one_tick_gone",
      lambda data, mp: figure8._scatter(
          _swap(_stream(1210), "74.181818 25 m\n74.181818 22.5 l", "74.181818 25 m\n74.181819 22.5 l"), _dots(data))),
-    ("expected 73 distinct positions in Figure 7a", 1, "one_position_drawn_twice",
+    ("expected 73 distinct positions in Figure 7a", 0, "one_position_drawn_twice",
      lambda data, mp: figure8._scatter(_one_more(_stream(1210), "M0"), _dots(data))),
-    ("expected 73 distinct positions in Figure 7a", 2, "two_models_at_one_position",
+    ("expected 73 distinct positions in Figure 7a", 0, "two_models_at_one_position",
      lambda data, mp: figure8._scatter(_last_position(_stream(1210), 0, 0), _dots(data))),
+    # The same fault in all three panels: they agree with each other, and the 20 highest positions are untouched.
+    ("expected 73 distinct positions in Figure 7a", 1, "the_lowest_position_drawn_twice_in_every_panel",
+     lambda data, mp: figure8._scatter(
+         _in_every_panel(_stream(1210), lambda s, panel: _one_more(s, f"M{panel}")), _dots(data))),
+    ("expected 73 distinct positions in Figure 7a", 2, "two_models_at_one_position_in_every_panel",
+     lambda data, mp: figure8._scatter(
+         _in_every_panel(_stream(1210), lambda s, panel: _last_position(s, panel, 0)), _dots(data))),
     ("Figure 7a panels disagree", 1, "one_panel_moved",
      lambda data, mp: figure8._scatter(
          _swap(_stream(1210), FIRST7[1], FIRST7[1].replace("297.7241818182", "297.8241818182")), _dots(data))),
@@ -241,13 +332,16 @@ CASES = [
     ("the highest bars of a panel are not the dots of Figure 8", 1, "one_dot_moved_by_a_hundredth",
      lambda data, mp: figure8._same_index(_bars1a(), _one_dot_moved(data), 71)),
     # No row has the claimed error of 1, so the solver is asked for multipliers of no rows and finds none.
-    ("bad dual multipliers", 1, "no_row_reaches_the_claimed_error",
+    ("no multipliers for the lower bound", 1, "no_row_reaches_the_claimed_error",
      lambda data, mp: figure8._dual([[1], [1]], [1, 1], [0, 0], 1, 1)),
+    # Rows (2, 0) and (2, 1) with errors 0 and 1: the second row alone proves 1, and the solver finds that.
+    ("no multipliers for the lower bound", 1, "a_failure_reported_with_usable_numbers",
+     lambda data, mp: _failed(mp, 1, lambda: figure8._dual([[2, 0], [2, 1]], [0, 0], [0, 1], 1, 1))),
     # Rows (2, 0) and (2, 1): the multipliers (-1, 2) add to one and would prove 2; all weight on the second share gives 1.
-    ("bad dual multipliers", 2, "a_negative_multiplier",
+    ("bad dual multipliers", 1, "a_negative_multiplier",
      lambda data, mp: _multipliers(mp, [[2, 0], [2, 1]], [F(-1), F(2)])),
     # One row (2, 1): the multiplier 2 is not negative and would prove 2; all weight on the second share gives 1.
-    ("bad dual multipliers", 3, "multipliers_that_do_not_add_to_one",
+    ("bad dual multipliers", 2, "multipliers_that_do_not_add_to_one",
      lambda data, mp: _multipliers(mp, [[2, 1]], [F(2)])),
     # The residuals supplied would imply an error of 1; both rows have zero error for the only admissible weight.
     ("lower and upper bounds disagree", 1, "claimed_error_too_high",
@@ -257,19 +351,47 @@ CASES = [
      lambda data, mp: figure8._minimax(ONES, [F(1)], [F(-1)])),
     ("no optimal minimax solution", 1, "fixed_shares_above_one",
      lambda data, mp: figure8._minimax(IDENTITY, [F(0)] * 9, [F(1), F(1)])),
+    ("no optimal minimax solution", 1, "a_failure_reported_with_usable_numbers",
+     lambda data, mp: _failed(mp, 1, lambda: figure8._minimax(IDENTITY, [F(0)] * 9, []))),
     # The identity matrix with target zero: the error of a set of weights is its largest share.
-    ("bad primal witness", 1, "a_negative_share",
+    ("bad primal witness", 0, "a_negative_share",
      lambda data, mp: _witness(mp, F(1, 3), [-NINTH, 3 * NINTH] + [NINTH] * 7, F(1, 3))),
-    ("bad primal witness", 2, "shares_that_do_not_add_to_one",
+    ("bad primal witness", 0, "shares_that_do_not_add_to_one",
      lambda data, mp: _witness(mp, NINTH, [NINTH] * 8 + [F(0)], NINTH)),
+    # One row that reads the first signal, which is 1, with its dot at 3. No weights bring it nearer
+    # than 2, and the whole weight on the first signal reaches 2. The next two answers reach 2 as
+    # well, so the proof of the bound holds for them, but they are no admissible weights.
+    ("bad primal witness", 1, "a_negative_share_that_reaches_the_minimum",
+     lambda data, mp: _answered(mp, [FIRST], [F(3)], F(2), [F(1), F(-1), F(1)] + [F(0)] * 6)),
+    ("bad primal witness", 2, "shares_that_add_to_two_and_reach_the_minimum",
+     lambda data, mp: _answered(mp, [FIRST], [F(3)], F(2), [F(1), F(1)] + [F(0)] * 7)),
     ("bad primal witness", 3, "the_last_unknown_is_not_the_reported_error",
      lambda data, mp: _witness(mp, NINTH, [NINTH] * 9, F(0))),
-    ("bad primal witness", 4, "the_reported_error_is_not_the_error_of_the_weights",
+    ("bad primal witness", 0, "the_reported_error_is_not_the_error_of_the_weights",
      lambda data, mp: _witness(mp, F(0), [NINTH] * 9, F(0))),
+    # Two rows: nine labels of 1 with the dot at 3, and four times the first signal with the dot at 0.
+    # The minimum is 2, reached with at most half the weight on the first signal. With all of it
+    # there the second row is 4 off: the reported minimum is right and these weights do not reach it.
+    ("bad primal witness", 4, "the_right_minimum_with_weights_that_miss_it",
+     lambda data, mp: _answered(mp, [ONES[0], [4] + [0] * 8], [F(3), F(0)], F(2), [F(1)] + [F(0)] * 8)),
     # Nine labels of 1, all rounded down, and a dot at 2.1: the worst error is exactly 0.6, and
     # every weighted mean of the scores lies below 2, so the dot is not within a tenth of it.
     ("a fit under one-sided rounding lies exactly on the allowance", 1, "nine_ones_and_a_dot_at_2_1",
      lambda data, mp: figure8._minimax(ONES, [F(21, 10) - F(1, 2)], [], figure8.OPEN_END["down"])),
+    # Nine labels of 1, rounded down, and a centred target of 1.5: the third question to the solver is
+    # how far the rows can stay from the excluded end.
+    ("no answer about the excluded end of a fit", 1, "a_failure_reported_with_usable_numbers",
+     lambda data, mp: _failed(mp, 3, lambda: figure8._minimax(ONES, [F(3, 2)], [], figure8.OPEN_END["down"]))),
+    ("the two answers about the excluded end of a fit disagree", 1, "room_where_the_proof_shows_none",
+     lambda data, mp: _room_reported(mp, F(1))),
+    # Nine labels of 1 and a target of 1: every set of weights is a best one, and the row gives 1 in all.
+    ("no range of a row over the best sets of weights", 1, "a_failure_reported_with_usable_numbers",
+     lambda data, mp: _failed(mp, 1, lambda: figure8._over_best_sets(ONES, [F(1)], [], F(0), 1))),
+    ("the ratios need dots and weighted means above zero", 1, "a_dot_at_zero",
+     lambda data, mp: figure8._ranges([F(0)], [F(1)], F(0))),
+    # A weighted mean of 0.25 whose scores may lie half a point lower: the lower end is below zero.
+    ("the ratios need dots and weighted means above zero", 2, "a_mean_within_half_a_point_of_zero",
+     lambda data, mp: figure8._ranges([F(1)], [F(1, 4)], F(0))),
 ]
 
 
@@ -279,7 +401,9 @@ def test_every_condition_of_figure8_has_a_case():
     guards = [key for key, _, _ in stops(path, "PlotError")]
     # Every `raise PlotError` of the file is the whole body of an `if`, so the list misses none.
     assert path.read_text(encoding="utf-8").count("raise PlotError(") == len(guards)
-    assert sorted(set(in_source)) == sorted({(key, number) for key, number, _, _ in CASES})
+    assert sorted(set(in_source)) == sorted({(key, number) for key, number, _, _ in CASES if number})
+    # A case numbered 0 is one of a safeguard as a whole.
+    assert {key for key, number, _, _ in CASES if not number} <= set(guards)
     assert len(guards) == len(set(guards)) == len({slug(key) for key in guards})
     assert sorted(set(guards)) == sorted({key for key, _ in in_source})
 
@@ -291,6 +415,9 @@ def test_the_unchanged_drawing_passes(data, monkeypatch):
     assert figure8._scatter(_stream(1210), dots)[1] < F(1, 200)
     assert _form(28, 1232, AXIS8) == _stream(1232)
     assert figure8._minimax(IDENTITY, [F(0)] * 9, [])["minimax"] == NINTH
+    # The made-up rows of the cases of the witness, answered honestly: the minimum is 2 in both.
+    assert figure8._minimax([FIRST], [F(3)], [])["minimax"] == 2
+    assert figure8._minimax([ONES[0], [4] + [0] * 8], [F(3), F(0)], [])["minimax"] == 2
     bars = _bars1a()
     assert len(bars) == 71 and figure8._same_index(bars, dots, 71) < figure8.DRAWN
     # Flattened as the case of the second frame flattens it, the stream reads the same.
@@ -305,6 +432,15 @@ def test_the_unchanged_drawing_passes(data, monkeypatch):
     monkeypatch.undo()
     assert figure8._dual([[2, 0], [2, 1]], [0, 0], [0, 1], 1, 1)["lower_bound"] == 1
     assert figure8._minimax(ONES, [F(1)], [F(0)])["minimax"] == 0
+    # A failure reported for a question that is never asked changes nothing, and the cases of the
+    # excluded end stop for their change alone.
+    _failure_reported(monkeypatch, 4)
+    assert figure8._minimax(ONES, [F(3, 2)], [], figure8.OPEN_END["down"])["room_at_excluded_end"] == 0
+    monkeypatch.undo()
+    assert _room_reported(monkeypatch, F(0))["tolerance_must_exceed_it"]
+    monkeypatch.undo()
+    assert figure8._ranges([F(1)], [F(3, 4)], F(0)) == {"shift": (F(-1, 4), F(3, 4)), "ratio": (F(4, 5), F(4))}
+    assert figure8._over_best_sets(ONES, [F(1)], [], F(0), 1) == (1, 1)
 
 
 def test_on_the_allowance_a_fit_counts_only_where_both_ends_can_be_reached():
@@ -336,6 +472,41 @@ def test_a_threshold_must_be_exceeded_where_the_deciding_row_lies_at_the_exclude
     assert not figure8._minimax(ONES, [F(1, 2)], [], figure8.OPEN_END["down"])["tolerance_must_exceed_it"]
     for target in (F(1, 2), F(3, 2)):
         assert not figure8._minimax(ONES, [target], [], figure8.OPEN_END["nearest"])["tolerance_must_exceed_it"]
+    # A minimum below half a point: labels 1, rounded down, target 1.2. The scores lie from 1 up to 2
+    # and the dot at 1.7 is among them, so no tolerance is needed although the row lies at the excluded end.
+    below = figure8._minimax(ONES, [F(6, 5)], [], figure8.OPEN_END["down"])
+    assert (below["minimax"], below["room_at_excluded_end"], below["excess_over_rounding"]) == (F(1, 5), 0, F(-3, 10))
+    assert not below["tolerance_must_exceed_it"]
+
+
+def test_the_answer_about_the_excluded_end_does_not_depend_on_the_order_of_the_rows():
+    """Two rows, (10, 11, …, 11) with centred target 9.25 and (12, 11, …, 11) with 12.75.
+
+    With a share w for the first signal the errors are +(1.75 - w) and -(1.75 - w). Only w = 1 gives
+    the minimum 0.75, and then one row lies at each end, so the excluded end cannot be avoided
+    whichever way the signals were rounded. One of the two rows alone proves the lower bound: a proof
+    with that row only says nothing about the other end.
+    """
+    rows = [[F(10), *[F(11)] * 8], [F(12), *[F(11)] * 8]]
+    targets = [F(37, 4), F(51, 4)]
+    alone = []
+    for way in ("down", "up"):
+        for order in ((0, 1), (1, 0)):
+            fit = figure8._minimax([rows[i] for i in order], [targets[i] for i in order], [], figure8.OPEN_END[way])
+            assert fit["minimax"] == F(3, 4) and fit["room_at_excluded_end"] == 0, (way, order)
+            assert fit["tolerance_must_exceed_it"], (way, order)
+            alone.append(any(term["sign"] == figure8.OPEN_END[way] and term["multiplier"] > 0
+                             for term in fit["dual"]["terms"]))
+    assert False in alone        # for at least one of the four, the proof alone would not have shown it
+    # Where some best set avoids the excluded end, the threshold itself is enough. The first row is
+    # nine tens with target 9: its error is +1 for all weights. The second is (10, 12, …, 12) with
+    # target 12.5: its error runs from -2.5 to -0.5, and a best set may put it at -1 or at -0.5.
+    rows, targets = [[F(10)] * 9, [F(10), *[F(12)] * 8]], [F(9), F(25, 2)]
+    down = figure8._minimax(rows, targets, [], figure8.OPEN_END["down"])
+    assert (down["minimax"], down["room_at_excluded_end"], down["tolerance_must_exceed_it"]) == (1, F(1, 2), False)
+    up = figure8._minimax(rows, targets, [], figure8.OPEN_END["up"])
+    assert (up["minimax"], up["room_at_excluded_end"], up["tolerance_must_exceed_it"]) == (1, 0, True)
+    assert figure8._minimax(rows, targets, [], figure8.OPEN_END["nearest"])["room_at_excluded_end"] is None
 
 
 @pytest.mark.parametrize("key, number, name, run", CASES,

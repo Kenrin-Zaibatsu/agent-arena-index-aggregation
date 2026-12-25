@@ -13,7 +13,9 @@ Nothing in the project folder is changed.
 
 Besides the entries typed below, every `_require(...)` call of
 `src/report_bc.py` and of `src/page.py` is found by reading the file and taken
-out in turn, so a new guard there cannot be forgotten here. In the same way
+out in turn, so a new guard there cannot be forgotten here. So is every
+`_require(...)` call of the Figure 8 section of the report
+(`report._figure8`). In the same way
 every `if ...: raise PlotError(...)` of `src/figure8.py` is found and its
 condition replaced by `False`. The changes of the
 page's script come from `tests/page_changes.py`; they need Node, and without
@@ -21,10 +23,26 @@ it they are left out and counted as such.
 
 Where a guard joins several conditions, taking the guard out whole shows only
 that one of its test cases fails. For three places each condition is therefore
-taken out alone as well, and the test case written for that condition has to
-fail: the guards of `src/figure8.py`, the guards of the Figure 8 section of
-the report (`report._figure8`) and those of the same section of the page
-(`page._plot_section`). The guards of `src/report_bc.py` and the other guards
+taken out alone as well: the guards of `src/figure8.py`, the guards of the
+Figure 8 section of the report and those of the same section of the page
+(`page._plot_section`). A condition here is an outermost one: an alternative
+that an `if ...: raise` joins with `or`, or a requirement that a `_require`
+call joins with `and`. One that is itself built from several is taken out as
+one. Such a removal counts only when every test case written for that
+condition fails because nothing stopped (pytest's “DID NOT RAISE”). When a
+later guard stops instead, or the code runs into an error, the case does not
+show that this one condition is needed; the line then says which of the two
+it was, and the entry counts as not caught.
+
+For two conditions of `src/figure8.py` that cannot be shown: a count of dots
+or of bars other than 20 in Figure 8 leaves the rows of the dots and the rows
+of the bars unequal in number, and the next guard stops whatever the input.
+`BACKED` names these two conditions with that guard. For them the removal
+counts when every case fails by that guard, and by nothing else.
+
+For a guard taken out whole the line says in the same words how its cases
+failed, and any failure counts.
+The guards of `src/report_bc.py` and the other guards
 of `src/page.py` are taken out whole only. Of the fifteen guards of
 `src/report.py` outside that section, two are taken out by entries typed
 below; the other thirteen have no test that makes them stop, and no entry.
@@ -46,6 +64,14 @@ from guards import calls, clause, require_clauses, slug, stop_clauses, stops  # 
 from page_changes import SCRIPT_CHANGES  # noqa: E402
 
 WORKERS = 4
+# Conditions of the guards of `src/figure8.py` that a later guard backs: (message of the guard, number of
+# the condition) -> the messages of the guards that stop the same input once the condition is taken out.
+BACKED = {
+    # With 20 bars, a number of dots other than 20 gives a list of their rows that is not as long as
+    # the list of the rows of the bars, and with 20 dots a number of bars other than 20 does.
+    ("expected 20 dots, bars and labels", 1): ("dot and bar rows do not align",),
+    ("expected 20 dots, bars and labels", 2): ("dot and bar rows do not align",),
+}
 REVISION = "3d1ce1904b8452159035df739af7ec47b849c77b"
 # Every file the code pins or reads, copied beside the copy of `src/`.
 NEEDED = [
@@ -148,7 +174,7 @@ MUTATIONS = [
     ("plot allowance doubled", "figure8.py", "PLOT_ALLOWANCE = F(1, 10)", "PLOT_ALLOWANCE = F(1, 5)",
      "test_figure8_allowance"),
     ("drawing treated like rounded labels", "figure8.py",
-     "    low, high = middle - HALF, middle + HALF\n    gaps =", "    low, high = middle - 1, middle + 1\n    gaps =",
+     "    low, high = middle - HALF, middle + HALF\n    # The ends", "    low, high = middle - 1, middle + 1\n    # The ends",
      "test_figure8_ranges"),
     ("the two ends of the multipliers exchanged", "figure8.py",
      '"ratio": (max(d / (m + high) for d, m in zip(dots, means)),\n'
@@ -161,8 +187,8 @@ MUTATIONS = [
      'OPEN_END = {"nearest": 0, "down": -1, "up": 1}', 'OPEN_END = {"nearest": 0, "down": 1, "up": -1}',
      "test_a_threshold_must_be_exceeded_where_the_deciding_row_lies_at_the_excluded_end"),
     ("a threshold at an excluded end is taken as reached", "figure8.py",
-     "    beyond = bool(open_end) and any(", "    beyond = False and any(",
-     "test_figure8_thresholds_that_must_be_exceeded"),
+     "    beyond = bool(open_end) and room == 0 and t >= HALF\n", "    beyond = False\n",
+     "test_a_threshold_must_be_exceeded"),
     ("a fit on the allowance is refused for rounding to nearest too", "figure8.py",
      "    if open_end and t == HALF + PLOT_ALLOWANCE:", "    if t == HALF + PLOT_ALLOWANCE:",
      "test_on_the_allowance_a_fit_counts_only_where_both_ends_can_be_reached"),
@@ -184,6 +210,93 @@ MUTATIONS = [
     ("a share at zero must combine to the same number as the others", "figure8.py",
      "    k = min(_dot(lam, col) for col in columns)", "    k = max(_dot(lam, col) for col in columns)",
      "test_figure8_bound_with_a_share_at_zero"),
+    ("the excluded end decided by the proof of the lower bound alone", "figure8.py",
+     "    beyond = bool(open_end) and room == 0 and t >= HALF\n", "    beyond = proved\n",
+     "test_the_answer_about_the_excluded_end"),
+    ("a minimum below half a point still asks for more", "figure8.py",
+     "    beyond = bool(open_end) and room == 0 and t >= HALF\n", "    beyond = bool(open_end) and room == 0\n",
+     "test_a_threshold_must_be_exceeded"),
+    ("the room at the excluded end measured at the other end", "figure8.py",
+     "lhs = [[open_end * x for x in row] + [1] for row in a] + [[-open_end * x for x in row] + [0] for row in a]",
+     "lhs = [[open_end * x for x in row] + [0] for row in a] + [[-open_end * x for x in row] + [1] for row in a]",
+     "test_a_threshold_must_be_exceeded or test_the_answer_about_the_excluded_end"),
+    ("three ranges that meet in one point are not counted", "figure8.py",
+     "    return low < high or (low == high and low != excluded)", "    return low < high",
+     "test_the_count_of_rows_uses_the_printed_index"),
+    ("the excluded end counts as a common point", "figure8.py",
+     "(low == high and low != excluded)", "low == high",
+     "test_the_count_of_rows_uses_the_printed_index or test_a_label_is_out_of_reach"),
+    ("a row counts as out of reach in every best set when one end of its range is", "figure8.py",
+     "every = (_out_of_reach(lowest, label, middle) and _out_of_reach(highest, label, middle)",
+     "every = (_out_of_reach(lowest, label, middle) or _out_of_reach(highest, label, middle)",
+     "test_a_label_is_out_of_reach or test_the_range_of_a_row_over_the_best_sets"),
+    ("two ends out of reach on opposite sides count as out of reach in every best set", "figure8.py",
+     "                     and (lowest + middle > label) == (highest + middle > label))",
+     "                     and True)",
+     "test_a_label_is_out_of_reach"),
+    ("the range of a row over the best sets taken at a larger error", "figure8.py",
+     "    rhs = [t + sign * v for v in b for sign in (1, -1)]\n    base =",
+     "    rhs = [t + 1 + sign * v for v in b for sign in (1, -1)]\n    base =",
+     "test_the_range_of_a_row_over_the_best_sets"),
+    ("report counts rows out of reach in the returned set only", "report.py",
+     'far_six = [row for row in six["label_out_of_reach"] if row["in_every_best_set"]]',
+     'far_six = list(six["label_out_of_reach"])',
+     "test_figure8_report_stops_on_a_changed_conclusion and six_only_in_the_set_returned"),
+    ("report prints the excluded low end of an addition as it stands", "report.py",
+     "{low(way['shift'][0], 4)}", "{_up(way['shift'][0], 4)}",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report prints the excluded high end of an addition as it stands", "report.py",
+     "{high(way['shift'][1], 4)}", "{_down(way['shift'][1], 4)}",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report prints the excluded low end of a multiplier as it stands", "report.py",
+     "{low(way['ratio'][0], 6)}", "{_up(way['ratio'][0], 6)}",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report prints the excluded high end of a multiplier as it stands", "report.py",
+     "{high(way['ratio'][1], 6)}", "{_down(way['ratio'][1], 6)}",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("page prints a tolerance below zero", "page.py",
+     '(max(fit["excess_over_rounding"], 0), 6)', '(fit["excess_over_rounding"], 6)',
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report prints a threshold that has to be exceeded as it stands", "report.py",
+     '(_above if fit["tolerance_must_exceed_it"] else _up)', "_up",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report prints an excluded end of a range as it stands", "report.py",
+     'low, high = (_above if excluded == "low" else _up), (_below if excluded == "high" else _down)',
+     "low, high = _up, _down",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("page prints a threshold that has to be exceeded as it stands", "page.py",
+     '(_above if fit["tolerance_must_exceed_it"] else _up)', "_up",
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("page says “more than” of a number that is the threshold", "page.py",
+     '_below(fits[key]["excess_over_rounding"], 2)', '_down(fits[key]["excess_over_rounding"], 2)',
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("report: the section on the dots is written and left out", "report.py",
+     '    out.extend(_figure8(a["figure8_plot"]))\n', '    _figure8(a["figure8_plot"])\n',
+     "test_the_report_holds_the_section_on_the_dots_once"),
+    ("report: the search is said to use the signal labels", "report.py",
+     "The signal labels are not used in this search.", "The signal labels are used in this search.",
+     "test_the_report_holds_the_section_on_the_dots_once"),
+    ("report: the two headings of the table of tolerances exchanged", "report.py",
+     "| Weights allowed to vary | Smallest worst error | Dot tolerance that is enough, after signal rounding |",
+     "| Weights allowed to vary | Dot tolerance that is enough, after signal rounding | Smallest worst error |",
+     "test_figure8_visual_and_report"),
+    ("report: the two headings of the table by way of rounding exchanged", "report.py",
+     "| Signals rounded | Six tool weights: dot tolerance that is enough | All nine: dot tolerance that is enough |",
+     "| Signals rounded | All nine: dot tolerance that is enough | Six tool weights: dot tolerance that is enough |",
+     "test_figure8_other_rounding_in_all_three_texts"),
+    ("page: the two labels of the chart exchanged", "page.py",
+     '(("Vary the six tool weights, keeping their total", six), ("Vary all nine weights", nine))',
+     '(("Vary all nine weights", six), ("Vary the six tool weights, keeping their total", nine))',
+     "test_figure8_visual_and_report"),
+    ("page: another limit in the note under the chart", "page.py",
+     "The dashed line marks the assumed limit of {_d(cap)}.", "The dashed line marks the assumed limit of 0.70.",
+     "test_figure8_visual_and_report"),
+    ("page: another allowance in the sentence that derives it", "page.py",
+     "That allows a difference of {_d(cap)} point", "That allows a difference of 0.70 point",
+     "test_figure8_visual_and_report"),
+    ("page: a text size set on the chart itself", "page.py",
+     '<figure class="errors">', '<figure class="errors" style="font-size:21px">',
+     "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
     # The safeguards of the Figure 8 section of the report and of the page are taken out
     # condition by condition in `clause_mutations` below. What a spread has to satisfy:
     ("a spread may reach half a point below its labels", "wording.py",
@@ -199,22 +312,23 @@ MUTATIONS = [
      ' and spread["max"] > 0 and spread["max"] < half', ' and spread["max"] > 0',
      "stops_on_a_changed_conclusion and max_at_half"),
     ("report rounds the low end of an addition outward", "report.py",
-     "{_up(way['shift'][0], 4)}", "{_d(way['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+     "{low(way['shift'][0], 4)}", "{_d(way['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("report rounds the high end of an addition outward", "report.py",
-     "{_down(way['shift'][1], 4)}", "{_d(way['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+     "{high(way['shift'][1], 4)}", "{_d(way['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("report rounds the high end of a multiplier outward", "report.py",
-     "{_down(way['ratio'][1], 6)}", "{_d(way['ratio'][1], 6)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+     "{high(way['ratio'][1], 6)}", "{_d(way['ratio'][1], 6)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("report prints a tolerance that is not enough", "report.py",
-     'return _up(fit["excess_over_rounding"], 6)', 'return _d(fit["excess_over_rounding"], 6)',
+     'return (_above if fit["tolerance_must_exceed_it"] else _up)(fit["excess_over_rounding"], 6)',
+     'return _d(fit["excess_over_rounding"], 6)',
      "test_figure8_other_rounding_in_all_three_texts"),
     ("page says “more than” of numbers that are not below the thresholds", "page.py",
-     'more = {way: {key: _down(fits[key]["excess_over_rounding"], 2)', 'more = {way: {key: _up(fits[key]["excess_over_rounding"], 2)',
+     'more = {way: {key: _below(fits[key]["excess_over_rounding"], 2)', 'more = {way: {key: _up(fits[key]["excess_over_rounding"], 2)',
      "test_figure8_other_rounding_in_all_three_texts"),
     ("page gives the thresholds of rounding down for rounding up", "page.py",
      'for way, fits in (("nearest", p), ("down", down), ("up", up))}', 'for way, fits in (("nearest", p), ("down", up), ("up", down))}',
      "test_figure8_other_rounding_in_all_three_texts"),
     ("page prints a tolerance for rounding to nearest that is not enough", "page.py",
-     "{_up(p['nine']['excess_over_rounding'], 6)}", "{_d(p['nine']['excess_over_rounding'], 6)}",
+     "{enough(p['nine'])}", "{_d(p['nine']['excess_over_rounding'], 6)}",
      "test_figure8_other_rounding_in_all_three_texts"),
     ("report names the reviser as another model", "report.py",
      'w("On 2026-12-25 the same model, GPT-6.3 Astra in Codex, reviewed the corrected files and "',
@@ -523,6 +637,15 @@ def guard_mutations() -> list[tuple[str, str, str, str, str]]:
             for key, segment in calls(ROOT / "src" / name)]
 
 
+def section_guard_mutations() -> list[tuple[str, str, str, str, str]]:
+    """One entry per `_require` call of the Figure 8 section of the report: the call is replaced by `None`."""
+    path = ROOT / "src" / "report.py"
+    section = {key for key, _, _, _ in require_clauses(path, "_figure8")}
+    return [(f"report section guard removed: {key}", "report.py", segment, "None",
+             f"test_figure8_report_stops_on_a_changed_conclusion and {slug(key)}")
+            for key, segment in calls(path) if key in section]
+
+
 def plot_guard_mutations() -> list[tuple[str, str, str, str, str]]:
     """One entry per `if ...: raise PlotError(...)` of figure8.py: its condition is replaced by `False`."""
     return [(f"plot guard removed: {key}", "figure8.py", whole, changed, f"test_figure8_guard and {slug(key)}")
@@ -535,7 +658,9 @@ def clause_mutations() -> list[tuple[str, str, str, str, str]]:
     In the Figure 8 section of the report and of the page a condition joined with
     `and` is replaced by `True`. In figure8.py a condition joined with `or` is
     replaced by `False`; a guard with a single condition is left to
-    `plot_guard_mutations`. The test cases written for the condition must fail.
+    `plot_guard_mutations`. The test cases written for the condition must fail,
+    each because nothing stopped (`independent`) or, for a condition of
+    `BACKED`, because the guard named there stopped (`backed`).
     """
     found = []
     for what, name, function, test in (
@@ -558,8 +683,47 @@ def script_mutations() -> list[tuple[str, str, str, str, str]]:
             for label, find, replace in SCRIPT_CHANGES]
 
 
-def _run(copy: Path, tests: str | None) -> tuple[int, str]:
-    env = dict(os.environ, ARENA_AUDIT_SRC=str(copy))
+def kinds(output: str) -> list[str]:
+    """How each failed test failed, read from the lines of pytest's short summary."""
+    found = []
+    for line in output.splitlines():
+        if line.startswith("FAILED "):
+            found.append("nothing stopped" if "DID NOT RAISE" in line
+                         else "another safeguard stopped" if "Regex pattern did not match" in line
+                         else "an error")
+    return found
+
+
+def independent(code: int, summary: str, how: list[str]) -> bool:
+    """Every selected test ran and failed, and each of them because nothing stopped."""
+    return (code == 1 and "failed" in summary and "error" not in summary and "passed" not in summary
+            and bool(how) and set(how) == {"nothing stopped"})
+
+
+def stopped_by(output: str) -> list[str]:
+    """The messages that stopped where another one was expected.
+
+    pytest prints each on a line of its own, as `Actual message: '...'` (as `Input: '...'` before version 8.4).
+    """
+    found = []
+    for line in output.splitlines():
+        for mark in ("Actual message:", "Input:"):
+            if line.startswith("E ") and mark in line:
+                found.append(line.split(mark, 1)[1].strip().strip("'\""))
+                break
+    return found
+
+
+def backed(code: int, summary: str, how: list[str], messages: list[str], guards: tuple[str, ...]) -> bool:
+    """Every selected test ran and failed, each because one of these later guards stopped, and nothing else."""
+    return (code == 1 and "failed" in summary and "error" not in summary and "passed" not in summary
+            and bool(how) and set(how) == {"another safeguard stopped"} and len(messages) == len(how)
+            and all(any(guard in message for guard in guards) for message in messages))
+
+
+def _run(copy: Path, tests: str | None) -> tuple[int, str, list[str], list[str]]:
+    # A wide terminal, so that pytest does not shorten the lines of its summary.
+    env = dict(os.environ, ARENA_AUDIT_SRC=str(copy), COLUMNS="1000")
     command = [sys.executable, "-I", "-B", "-m", "pytest", "tests", "-q",
                "-p", "no:cacheprovider"]
     if tests:
@@ -568,7 +732,7 @@ def _run(copy: Path, tests: str | None) -> tuple[int, str]:
     # (the two can differ in their text encoding) must not end the run.
     run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
     lines = run.stdout.strip().splitlines()
-    return run.returncode, lines[-1] if lines else ""
+    return run.returncode, lines[-1] if lines else "", kinds(run.stdout), stopped_by(run.stdout)
 
 
 def _project(tmp: str, number: int) -> Path:
@@ -580,7 +744,10 @@ def _project(tmp: str, number: int) -> Path:
     return project
 
 
-def _one(project: Path, entry: tuple[str, str, str, str, str]) -> tuple[bool, str]:
+def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool,
+         guards: tuple[str, ...] = ()) -> tuple[bool, str]:
+    """`alone`: the entry takes out one condition, and counts only if its cases fail because nothing
+    stopped, or, where `guards` are named, because one of these later guards stopped."""
     label, name, find, replace, tests = entry
     copy = project / "src"
     if copy.exists():
@@ -591,11 +758,20 @@ def _one(project: Path, entry: tuple[str, str, str, str, str]) -> tuple[bool, st
     if text.count(find) != 1:
         return False, f"NOT APPLIED  {label}: the text was found {text.count(find)} times"
     path.write_bytes(text.replace(find, replace).encode("utf-8"))
-    code, summary = _run(copy, tests)
+    code, summary, how, messages = _run(copy, tests)
     # A caught change is a test that ran and failed. An error while setting a
     # test up does not count.
     caught = code == 1 and "failed" in summary and "error" not in summary
-    return caught, f"{'caught     ' if caught else 'NOT CAUGHT '}  {label}  [{summary.strip('= ')}]"
+    told = ""
+    if alone or "guard removed" in label:
+        told = "  {" + ", ".join(f"{how.count(kind)} {kind}" for kind in sorted(set(how))) + "}"
+    if guards:
+        told += f"  backed by: {'; '.join(sorted(set(messages)))}"
+        if caught and not backed(code, summary, how, messages, guards):
+            return False, f"NOT AS NAMED {label}  [{summary.strip('= ')}]{told}"
+    elif alone and caught and not independent(code, summary, how):
+        return False, f"NOT ALONE    {label}  [{summary.strip('= ')}]{told}"
+    return caught, f"{'caught     ' if caught else 'NOT CAUGHT '}  {label}  [{summary.strip('= ')}]{told}"
 
 
 def main() -> int:
@@ -606,7 +782,13 @@ def main() -> int:
             print(f"  {name}")
         print("README, 'Run it', says where the PDF and the released package come from")
         return 1
-    entries = MUTATIONS + guard_mutations() + plot_guard_mutations() + clause_mutations()
+    by_condition = clause_mutations()
+    entries = MUTATIONS + guard_mutations() + section_guard_mutations() + plot_guard_mutations() + by_condition
+    alone = {label for label, _, _, _, _ in by_condition}
+    later = {f"plot condition {number} removed: {key}": guards for (key, number), guards in BACKED.items()}
+    if not set(later) <= alone:
+        print(f"BACKED names conditions that the source does not have: {sorted(set(later) - alone)}")
+        return 1
     if shutil.which("node"):
         entries += script_mutations()
     else:
@@ -617,14 +799,15 @@ def main() -> int:
         # First the unchanged copy: every test must pass there, or a later
         # failure would say nothing about the change.
         shutil.copytree(ROOT / "src", projects[0] / "src")
-        code, summary = _run(projects[0] / "src", None)
+        code, summary, _, _ = _run(projects[0] / "src", None)
         print(f"unchanged copy: {summary}")
         if code != 0 or "failed" in summary or "error" in summary:
             print("the unchanged copy does not pass; nothing below can be trusted")
             return 1
 
         def work(number: int) -> list[tuple[int, bool, str]]:
-            return [(i, *_one(projects[number], entries[i])) for i in range(number, len(entries), WORKERS)]
+            return [(i, *_one(projects[number], entries[i], entries[i][0] in alone, later.get(entries[i][0], ())))
+                    for i in range(number, len(entries), WORKERS)]
 
         with ThreadPoolExecutor(WORKERS) as pool:
             results = sorted(item for part in pool.map(work, range(WORKERS)) for item in part)
@@ -632,6 +815,9 @@ def main() -> int:
         print(line)
     caught = sum(1 for _, ok, _ in results if ok)
     print(f"{caught} of {len(entries)} changes were caught")
+    print(f"{len(alone)} of them take out one condition; each of those counts only if every case written "
+          f"for it failed because nothing stopped, or for the {len(later)} conditions that a later guard "
+          f"backs, because that guard stopped")
     return 0 if caught == len(entries) else 1
 
 

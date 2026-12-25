@@ -8,7 +8,9 @@ compared, header and rows in order, with values worked out here. Its script is
 run under Node (`tests/page_harness.js`) and what it shows is compared with
 exact fractions; those tests are skipped when Node is not installed.
 
-The report is written here in the same way (`rendered`). No test reads a
+The report is written here in the same way (`rendered`), and its section on
+the dots is cut out of that whole report (`section41`), so a section that is
+written but left out of the report is seen. No test reads a
 sentence of the report or of the page from the stored file: a stored file can
 be older than the code that writes it. `test_stage_a.py` compares the stored
 files with a fresh build. The README, the credits and the claim inventory are
@@ -36,7 +38,7 @@ import source
 import statements
 
 from conftest import ROOT, SRC
-from guards import calls, clause, require_clauses, slug
+from guards import calls, clause, require_clauses, slug, stop_clauses, stops
 from page_changes import SCRIPT_CHANGES
 
 HARNESS = Path(__file__).with_name("page_harness.js")
@@ -158,6 +160,21 @@ def rendered(data, results, released, boards) -> str:
     return tidy(report.markdown(data, results, statements.check(data), released, boards))
 
 
+HEADING41 = "### 4.1. What the dots in Figure 8 add (post hoc)"
+
+
+def cut41(rendered: str) -> str:
+    """§4.1 as it stands in the whole report: from its heading to the heading of §5."""
+    assert rendered.count(HEADING41) == 1
+    start = rendered.index(HEADING41)
+    return rendered[start:rendered.index(" ## 5. Two controls", start)]
+
+
+@pytest.fixture(scope="module")
+def section41(rendered) -> str:
+    return cut41(rendered)
+
+
 @pytest.fixture(scope="module")
 def stage_c_file(boards) -> dict:
     """The same board calculations as the two tables by date, as the build writes them to JSON."""
@@ -217,17 +234,63 @@ def test_headline_wording_is_pinned(read):
     assert tidy(read.by_id["lead"]) == LEAD
 
 
-def test_figure8_visual_and_report(read, text, results):
+CHART_ROW = (r'<div class="error-row"><span>([^<]+)</span><strong>([\d.]+)</strong>'
+             r'<span class="track" aria-hidden="true" style="--limit:([\d.]+)%">'
+             r'<span style="width:([\d.]+)%"></span></span></div>')
+TOLERANCES = ("| Weights allowed to vary | Smallest worst error | Dot tolerance that is enough, after signal rounding | "
+              "|---|---:|---:| "
+              "| Six tools sharing 1/7, each main signal fixed at 2/7 | 0.795416 | 0.295416 | "
+              "| All nine | 0.625281 | 0.125282 |")
+BY_ROUNDING = ("| Signals rounded | Six tool weights: dot tolerance that is enough | All nine: dot tolerance that is "
+               "enough | |---|---:|---:| "
+               "| To nearest | 0.295416 | 0.125282 | | Down | 0.143458 | 0.011307 | | Up | 0.564958 | 0.239637 |")
+
+
+def test_the_report_holds_the_section_on_the_dots_once(rendered, results):
+    """What `_figure8` writes stands in the report, once, and says how the models of Figure 7a were found."""
+    section41 = cut41(rendered)
+    assert section41 == tidy(" ".join(report._figure8(results["figure8_plot"])))
+    assert rendered.count("What the dots in Figure 8 add") == 1
+    assert ("For each row of Figure 11 the build looks among the 73 drawn models for one whose three heights, "
+            "weighted 0.5, 0.25 and 0.25 as the paper states, give the row's dot to within 0.0001 point. The signal "
+            "labels are not used in this search.") in section41
+    assert "The signal labels are used in this search" not in rendered
+
+
+def test_figure8_visual_and_report(read, text, results, section41):
     p = results["figure8_plot"]
-    # Data labels, bar lengths and reference ticks share one 0–1 scale.
-    bars = re.findall(r'--limit:([\d.]+)%"><span style="width:([\d.]+)%"', text)
-    assert len(bars) == 2
-    for (limit, width), key in zip(bars, ("six", "nine")):
-        assert F(limit) == 60
-        assert abs(F(width) / 100 - p[key]["minimax"]) < F(1, 1000000)
-    report_text = tidy(" ".join(report._figure8(p)))
-    for phrase in ("0.795416", "0.625281", "0.10 point", "0.60", "0.025281", "0.125282"):
-        assert phrase in read.text and phrase in report_text
+    # Each row of the chart: its label, the amount printed beside it and the length of its bar belong together.
+    rows = re.findall(CHART_ROW, text)
+    assert text.count('class="error-row"') == len(rows) == 2
+    assert [(label, amount) for label, amount, _, _ in rows] == [
+        ("Vary the six tool weights, keeping their total", "0.795416"), ("Vary all nine weights", "0.625281")]
+    for (_, amount, limit, width), key in zip(rows, ("six", "nine"), strict=True):
+        assert F(limit) == 60                                               # the dashed line, on the scale from 0 to 1
+        assert abs(F(amount) - p[key]["minimax"]) <= F(1, 2 * 10 ** 6)      # the amount is this row's minimum
+        assert abs(F(width) / 100 - p[key]["minimax"]) < F(1, 1000000)      # and so is the length of its bar
+    # The allowance, in the sentence that derives it and in the note under the chart.
+    # (The reader of the page puts a space after the bold words.)
+    assert ("Suppose each dot is accurate to 0.10 point . If the nine signals were rounded to the nearest integer, "
+            "their weighted average can move by up to 0.50 point. That allows a difference of 0.60 point between the "
+            "weighted labels and a dot.") in read.text
+    assert ("The dashed line marks the assumed limit of 0.60. The scale runs from 0 to 1. The two values are rounded "
+            "to six decimals.") in read.text
+    assert "Even the best nine weights miss the limit by about 0.025281 point." in read.text
+    assert (p["plot_allowance"], p["total_allowance"]) == (F(1, 10), F(3, 5))
+    report_text = section41
+    assert ("Allowing a further **0.10 point per dot** gives a total allowance of **0.60 point**. The tolerance on "
+            "the drawing is an assumption.") in report_text
+    assert "Even the best set of nine weights leaves about 0.025281 point beyond the allowance." in report_text
+    # The two tables of the report, each with its headings and its rows in order.
+    assert TOLERANCES in report_text and BY_ROUNDING in report_text
+    # The README gives the two minima with the weights that each belongs to, and the allowance they miss.
+    readme = hand_written("README.md")
+    assert ("Suppose that each dot is accurate to **0.10 point** and that each signal was rounded to the nearest "
+            "integer. The weighted average of the nine labels can then differ from the dot by at most **0.60 "
+            "point**. With no addition or multiplier, the smallest possible worst error across the 20 rows is "
+            "0.795416 point when varying the six tool weights within their combined share, or 0.625281 when varying "
+            "all nine weights as nonnegative shares summing to one") in readme
+    assert (f"{float(p['six']['minimax']):.6f}", f"{float(p['nine']['minimax']):.6f}") == ("0.795416", "0.625281")
     assert "The whole-number labels alone permit all three explanations." in read.text
     assert "74 of 75 models. The exception is MiniMax-M4" in read.text
     assert "five-signal average including Tool Hallucination" in read.text
@@ -271,6 +334,13 @@ def _six_no_worse_than_nine(p):
     p["six"]["minimax"] = p["nine"]["minimax"]
 
 
+def _nineteen_rows(p):
+    """Nineteen rows throughout, so that only the number itself is at stake."""
+    p["n"] = p["figure7a_rounded_matches"] = 19
+    p["other_rounding"]["down"]["nine"]["rows_with_index_label"] = 19
+    p["figure7a_heights"]["unmatched"] = p["figure7a_heights"]["unmatched"][:2]
+
+
 def _a_fourth_panel(p):
     p["panels_with_bars"]["Figure 6b"] = dict(p["panels_with_bars"]["Figure 1a"])
 
@@ -286,6 +356,15 @@ def _a_row_unaccounted_for(p):
 
 def _no_model_found(p):
     p["figure7a_heights"]["matched"], p["figure7a_heights"]["values"] = [], 0
+
+
+def _out_of_reach_in_the_returned_set_only(key):
+    """The rows stay out of reach of the weights returned, but no longer of every best set."""
+    def change(p):
+        assert p[key]["label_out_of_reach"]
+        for row in p[key]["label_out_of_reach"]:
+            row["in_every_best_set"] = False
+    return change
 
 
 HALF = F(1, 2)
@@ -309,7 +388,9 @@ R_LABELS = "the nine weights that fit under rounding down leave room for every p
 R_SIX = "the best six tool weights leave less than one point in every row"
 R_RANGES = "an addition and a multiplier exist under rounding down and under rounding up"
 R_SIDES = "the drawn dots and half-widths lie on both sides of their labels and within half a point"
-R_CONTROL = "the control excludes signals all rounded down and signals all rounded up"
+R_CONTROL = "the control lies within half a point and excludes signals all rounded down and all rounded up"
+R_REACH = "no best set of weights under rounding to nearest gives every printed index"
+CONTROL = ("figure11", "dot_minus_weighted_labels")
 R_HEIGHTS = "the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows"
 R_HEIGHT_SIDES = "the heights of Figure 7a lie on both sides of the labels of Figure 12 and within half a point"
 BARS = ("panels_with_bars",)
@@ -318,7 +399,7 @@ SEEN = ("figure7a_heights",)
 
 # (the message of the safeguard, the number of the condition, a name, the change that makes that one condition fail)
 REPORT_PLOT_CASES = [
-    (R_BOUND, 1, "nineteen_rows", _p("n", value=19)),
+    (R_BOUND, 1, "nineteen_rows", _nineteen_rows),
     (R_BOUND, 2, "a_rank_range_differs", _p("rank_mismatches", value=[3])),
     (R_BOUND, 3, "control_half_a_point_off", _p("max_alignment_error", value=HALF)),
     (R_BOUND, 4, "another_allowance", _both(_p("plot_allowance", value=F(1, 20)), _p("total_allowance", value=F(11, 20)))),
@@ -357,10 +438,13 @@ REPORT_PLOT_CASES = [
     *_spreads(R_SIDES, ((1, "dots_of_figure_8", ("dot_minus_label",)),
                         (2, "half_widths_of_figure_8", ("half_width_minus_label",)),
                         (3, "dots_of_figure_11", ("figure11", "dot_minus_label")),
-                        (4, "half_widths_of_figure_11", ("figure11", "half_width_minus_label")),
-                        (5, "control", ("figure11", "dot_minus_weighted_labels")))),
-    (R_CONTROL, 1, "lowest_within_the_allowance", _p("figure11", "dot_minus_weighted_labels", "min", value=F(-1, 10))),
-    (R_CONTROL, 2, "highest_within_the_allowance", _p("figure11", "dot_minus_weighted_labels", "max", value=F(1, 10))),
+                        (4, "half_widths_of_figure_11", ("figure11", "half_width_minus_label")))),
+    (R_CONTROL, 1, "lowest_half_a_point_off", _p(*CONTROL, "min", value=-HALF)),
+    (R_CONTROL, 2, "lowest_within_the_allowance", _p(*CONTROL, "min", value=F(-1, 10))),
+    (R_CONTROL, 3, "highest_within_the_allowance", _p(*CONTROL, "max", value=F(1, 10))),
+    (R_CONTROL, 4, "highest_half_a_point_off", _p(*CONTROL, "max", value=HALF)),
+    (R_REACH, 1, "six_only_in_the_set_returned", _out_of_reach_in_the_returned_set_only("six")),
+    (R_REACH, 2, "nine_only_in_the_set_returned", _out_of_reach_in_the_returned_set_only("nine")),
     (R_HEIGHTS, 1, "a_model_for_every_row", _a_model_for_every_row),
     (R_HEIGHTS, 2, "a_row_unaccounted_for", _a_row_unaccounted_for),
     (R_HEIGHTS, 3, "another_number_of_heights", _p(*SEEN, "values", value=50)),
@@ -404,6 +488,8 @@ P_FITS = "with signals rounded down or up only nine free weights rounded down fi
 P_RANGES = "an addition and a multiplier exist on the page under rounding down and under rounding up"
 P_SIDES = "the drawn index values of the page lie on both sides of their labels and within half a point"
 P_HEIGHTS = "the heights of Figure 7a on the page lie on both sides of the labels of Figure 12 and within half a point"
+P_CLOSE = "the weighted heights of Figure 7a on the page lie close to the dots of Figure 11"
+P_REACH = "one printed index of the page is out of reach of every best set of weights"
 
 PAGE_PLOT_CASES = [
     (P_BOUND, 1, "six_at_the_end_of_the_scale", _p("six", "minimax", value=F(1))),
@@ -431,6 +517,9 @@ PAGE_PLOT_CASES = [
     (P_HEIGHTS, 1, "no_model_found", _no_model_found),
     (P_HEIGHTS, 2, "another_number_of_heights", _p(*SEEN, "values", value=50)),
     *_spreads(P_HEIGHTS, ((3, "heights", (*SEEN, "height_minus_label")),)),
+    (P_CLOSE, 1, "weighted_heights_away_from_the_dot", _p(*SEEN, "max_weighted_error", value=figure8.DRAWN / 10)),
+    # Row 19 stays out of reach with nine weights; with six it is so only in the set returned.
+    (P_REACH, 1, "no_row_common_to_both", _out_of_reach_in_the_returned_set_only("six")),
 ]
 
 
@@ -450,7 +539,7 @@ def _passing_case(words: str, number: str) -> bool:
                      r"excluded)", words) is not None
 
 
-def test_figure8_other_rounding_in_all_three_texts(read, results):
+def test_figure8_other_rounding_in_all_three_texts(read, results, section41):
     """Each text gives the tolerances it prints with their own way of rounding and their own set of weights."""
     p = results["figure8_plot"]
     exact = {("nearest", "six"): p["six"], ("nearest", "nine"): p["nine"],
@@ -464,18 +553,24 @@ def test_figure8_other_rounding_in_all_three_texts(read, results):
         assert fit["excess_over_rounding"] <= F(enough[case]) < fit["excess_over_rounding"] + F(1, 10 ** 6), case
         assert fit["tolerance_must_exceed_it"] == (case[0] != "nearest"), case
         assert case[0] == "nearest" or F(enough[case]) > fit["excess_over_rounding"], case
-    report_text = tidy(" ".join(report._figure8(p)))
+    report_text = section41
     readme, inventory = hand_written("README.md"), hand_written("CLAIM_INVENTORY.md")
-    # The report: a table by way of rounding, and what is said of its entries.
-    for row in ("| To nearest | 0.295416 | 0.125282 |", "| Down | 0.143458 | 0.011307 |", "| Up | 0.564958 | 0.239637 |",
-                "| Six tools sharing 1/7, each main signal fixed at 2/7 | 0.795416 | 0.295416 |",
-                "| All nine | 0.625281 | 0.125282 |"):
-        assert row in report_text, row
+    # The report: a table of the two sets of weights and one by way of rounding, each with its headings,
+    # and what is said of their entries.
+    assert TOLERANCES in report_text and BY_ROUNDING in report_text
     for sentence in (
-            "Dot tolerance that is enough, after signal rounding",
             "Under rounding down or up the tolerance has to be larger than the exact threshold: a score rounded down "
             "never reaches its label plus one, a score rounded up never reaches its label minus one, and in each of "
-            "these 4 calculations a row that decides the result lies at that end.",
+            "these 4 calculations every best set of weights has a row at that end.",
+            "The weights behind these two tolerances do not give every printed index. A best set of weights is one "
+            "that reaches the smallest worst error; there may be more than one. In some rows every best set leaves "
+            "the weighted labels more than one point from the printed index, and rounding to the nearest whole "
+            "number accounts for at most half a point in the weighted mean and half a point in the index. With six "
+            "tool weights this holds for row 19 (weighted labels about 1198.78, printed index 1200). With all nine "
+            "it holds for row 9 (weighted labels about 1266.01, printed index 1265), row 12 (weighted labels about "
+            "1234.91, printed index 1236) and row 19 (weighted labels about 1198.95, printed index 1200). To fit "
+            "the printed indexes too, the weights would have to be chosen again, and that added requirement cannot "
+            "reduce the tolerance that is needed.",
             "With 0.10 point per dot, changing weights alone fails in 5 of these 6 cases. It fits in the other: nine "
             "free weights with the signals rounded down, where 0.011307 point per dot is enough.",
             "the same nine weights also leave room in all 20 rows for an exact index within half a point of the "
@@ -489,7 +584,10 @@ def test_figure8_other_rounding_in_all_three_texts(read, results):
         assert sentence in report_text, sentence
     # The page: each amount with its case.
     for sentence in (
-            "For the nine weights, 0.125282 point of uncertainty per dot would be enough to fit the dots alone.",
+            "For the nine weights, 0.125282 point of uncertainty per dot would be enough to fit the dots alone. "
+            "Neither kind of weights, the six tool weights or all nine, gives every printed index when chosen to fit "
+            "the dots best: the weighted labels of row 19 then lie more than one point from the printed index. "
+            "Weights that also had to give the printed indexes could not do with a smaller tolerance.",
             "If all nine were rounded down, 0.011307 point per dot would be enough for the best nine weights, so this "
             "check would not exclude them. If all nine were rounded up, the best nine weights would need more than "
             "0.23 point per dot. The six tool weights fail in all three cases: they would need more than 0.29 point "
@@ -523,17 +621,66 @@ def test_figure8_other_rounding_in_all_three_texts(read, results):
     for name, words in (("page", read.text), ("report", report_text), ("README", readme), ("inventory", inventory)):
         for gone in ("minimum dot tolerance", "would need only about", "If the dots show the scores",
                      "would need an added number as well", "The result for the six tool weights does not",
-                     "the same two fits", "dual certificates", "has no finer drawing", "The PDF shows"):
+                     "the same two fits", "dual certificates", "has no finer drawing", "The PDF shows",
+                     "Requiring the same weights", "at the same time could require more",
+                     "a row that decides the result lies at that end"):
             assert gone not in words, (name, gone)
 
 
-def test_what_the_drawings_show_about_rounding_in_all_texts(read, results):
-    """The index labels and the three alignment signals are the whole numbers nearest to drawn values; the nine signals are not drawn."""
+def test_a_number_that_must_not_be_reached_is_printed_past_it(results):
+    """A threshold that has to be exceeded, a “more than” and an excluded end of a range, when they have no further digits."""
+    from wording import _above, _below, _down, _listed, _up
+    assert (_up(F(1, 4), 6), _above(F(1, 4), 6)) == ("0.250000", "0.250001")
+    assert (_down(F(1, 4), 2), _below(F(1, 4), 2)) == ("0.25", "0.24")
+    assert (_up(F(11, 1000), 4), _above(F(11, 1000), 4)) == ("0.0110", "0.0111")
+    assert (_down(F(1001, 1000), 6), _below(F(1001, 1000), 6)) == ("1.001000", "1.000999")
+    # A number with further digits is printed alike by both.
+    assert _above(F("0.0113069"), 6) == _up(F("0.0113069"), 6) == "0.011307"
+    assert _below(F("0.2396"), 2) == _down(F("0.2396"), 2) == "0.23"
+    assert [_listed(x) for x in ([], ["8"], ["8", "13"], ["8", "13", "16"])] == ["", "8", "8 and 13", "8, 13 and 16"]
+    # Made-up results in which four of the printed numbers have no further digits.
+    p = copy.deepcopy(results["figure8_plot"])
+    down, up_ = p["other_rounding"]["down"], p["other_rounding"]["up"]
+    assert down["nine"]["tolerance_must_exceed_it"] and not p["nine"]["tolerance_must_exceed_it"]
+    down["nine"]["excess_over_rounding"] = F(11307, 10 ** 6)       # must be exceeded
+    p["nine"]["excess_over_rounding"] = F(125282, 10 ** 6)         # is itself enough
+    p["six"]["excess_over_rounding"] = F(29, 100)                  # “more than” on the page
+    # All twelve ends of the ranges. Rounded down the two lower ends do not fit, rounded up the two upper
+    # ends; to nearest all four fit.
+    down["shift"], down["ratio"] = (F("1.7835"), F("2.2404")), (F("1.001478"), F("1.001728"))
+    up_["shift"], up_["ratio"] = (F("2.7835"), F("3.2404")), (F("1.002308"), F("1.002420"))
+    p["shift"], p["ratio"] = (F("2.2835"), F("2.7404")), (F("1.001893"), F("1.002074"))
+    report_text = tidy(" ".join(report._figure8(p)))
+    assert "| Down | 0.143458 | 0.011308 |" in report_text and "| To nearest | 0.290000 | 0.125282 |" in report_text
+    assert "where 0.011308 point per dot is enough" in report_text
+    assert ("an addition between about 2.2835 and 2.7404 points fits every row. A multiplier, considered separately, "
+            "fits between about 1.001893 and 1.002074. Had all nine signals been rounded down, the addition would lie "
+            "between about 1.7836 and 2.2404 and the multiplier between about 1.001479 and 1.001728. Had they been "
+            "rounded up, the addition would lie between about 2.7835 and 3.2403 and the multiplier between about "
+            "1.002308 and 1.002419. All twelve ends") in report_text
+    # A minimum below half a point needs no tolerance: none below zero is printed.
+    below = copy.deepcopy(p)
+    below["other_rounding"]["down"]["nine"].update(excess_over_rounding=F(-3, 10), tolerance_must_exceed_it=False)
+    with pytest.raises(report.ReportError, match="each of the four thresholds has to be exceeded"):
+        report._figure8(below)                                     # the report of this paper stops: its sentence says “larger”
+    shown = Read()
+    shown.feed(" ".join(page._plot_section({"figure8_plot": below}, 20)))
+    assert "If all nine were rounded down, 0.000000 point per dot would be enough for the best nine weights" in shown.text
+    words = Read()
+    words.feed(" ".join(page._plot_section({"figure8_plot": p}, 20)))
+    assert "0.125282 point of uncertainty per dot would be enough to fit the dots alone" in words.text
+    assert "If all nine were rounded down, 0.011308 point per dot would be enough for the best nine weights" in words.text
+    assert "they would need more than 0.28 point per dot if the signals were rounded to nearest" in words.text
+
+
+def test_what_the_drawings_show_about_rounding_in_all_texts(read, results, section41):
+    """The index labels and the three alignment signals are the whole numbers nearest to drawn values; no finer
+    numerical drawing of the nine scores was found."""
     p = results["figure8_plot"]
     seen = p["figure7a_heights"]
     found, values = len(seen["matched"]), seen["values"]
     assert (found, values, p["n"]) == (17, 51, 20)
-    report_text = tidy(" ".join(report._figure8(p)))
+    report_text = section41
     readme, inventory = hand_written("README.md"), hand_written("CLAIM_INVENTORY.md")
     for sentence in (
             "In Figure 8 the dot minus its index label runs from about −0.4962 to +0.3829 point, with 10 rows above "
@@ -548,13 +695,14 @@ def test_what_the_drawings_show_about_rounding_in_all_texts(read, results):
             "Sol (Max), GPT-5.6 Terra (Max), GPT-5.6 Luna (Max)), where the nearest is at least 2.6 points away.",
             "The search asks for the stated weights with nothing added, so a match alone does not test them. Two "
             "things that the search does not use bear the matches out: in all 17 rows each of the three heights "
-            "lies within half a point of the row's label in Figure 12, and the 12 models that are also in Figure 8 "
-            "stand in Figure 7a at their Figure 8 dot rounded to two decimals.",
+            "lies within half a point of the row's label in Figure 12, and for the 12 models that are also in "
+            "Figure 8 the horizontal position in Figure 7a agrees with the Figure 8 dot rounded to two decimals, to "
+            "within 0.00001 point.",
             "In these 17 rows the 51 heights minus their labels in Figure 12 run from about −0.4933 to +0.4597 point, "
             "23 above zero and 28 below. All three heights of a row lie at or above their labels in 2 rows and at or "
             "below them in 3.",
-            "So each of these 51 labels is the whole number nearest to the drawn value, and they are neither the "
-            "drawn values rounded down nor rounded up.",
+            "So each of these 51 labels is the whole number nearest to the drawn value. No single choice of rounding "
+            "down or rounding up gives all 51 labels.",
             "For the nine signals of Figure 10 this audit found no finer drawing in the PDF; Figure 6d (p. 13) draws "
             "them for seven models, on a scale of ranks. So the drawings do not show how the nine signal labels of "
             "Figure 10 relate to their scores.",
@@ -572,35 +720,46 @@ def test_what_the_drawings_show_about_rounding_in_all_texts(read, results):
                               (p["figure11"]["dot_minus_weighted_labels"], "−0.3152", "+0.2573")):
         assert (signed(spread["min"], 4), signed(spread["max"], 4)) == (low, high)
     shared = ("Figure 7a also draws the three signals of the Alignment Index more finely than Figure 12 prints them, "
-              "without naming the models. For 17 of the 20 rows, exactly one drawn model has three heights whose "
-              "weighted average, with the paper's weights, is the row's dot in Figure 11. In these rows each of the 51 "
-              "labels is the whole number nearest to the drawn value.")
+              "without naming the models. For 17 of the 20 rows, exactly one of the 73 drawn models has three heights "
+              "whose weighted average, taken with the paper's weights, lies within 0.0001 point of the row's dot in "
+              "Figure 11; each of these 17 lies within 0.000005 point of it. The search assumes those weights and so "
+              "does not test them. In these rows each of the 51 labels is the whole number nearest to the drawn value.")
     for name, words in (("page", read.text), ("README", readme)):
         assert "Each index label of Figure 8 is the whole number nearest to its dot" in words, name
         assert shared in words, name
         assert "where the build finds the model" not in words, name
+    # A match is within a tolerance; no text calls a weighted average the dot, or a position the dot.
+    weighted = [row["weighted_heights_minus_dot"] for row in seen["rows"]]
+    assert len(weighted) == 17 and 0 not in weighted and max(map(abs, weighted)) < F(5, 10 ** 6)
+    assert p["figure7a_positions"] == 73
+    for name, words in (("page", read.text), ("README", readme), ("report", report_text), ("inventory", inventory)):
+        for gone in ("is the row's dot in Figure 11", "stand in Figure 7a at their Figure 8 dot",
+                     "neither the drawn values rounded down nor rounded up"):
+            assert gone not in words, (name, gone)
     assert "What the drawings show about rounding. Each index label of Figure 8 is the whole number nearest" in read.text
     assert "About rounding, the drawings show this much. Each index label of Figure 8 is the whole number" in readme
     assert "The same holds in Figure 11, which draws the Alignment Index in the same way." in read.text
     assert "For the nine signal scores of Figure 10 this audit found no finer drawing in the PDF." in read.text
     assert "For the nine signals of Figure 10 this audit found no finer drawing in the PDF." in readme
-    assert ("For 17 of the 20 rows exactly one drawn model has three heights whose stated weighted mean is the row's "
-            "dot in Figure 11, to within 0.000005 point; the search allowed 0.0001 and used neither the labels of "
-            "Figure 12 nor Figure 8. In these 17 rows each of the 51 labels is the whole number nearest to the drawn "
-            "value, and the 12 models that are also in Figure 8 stand in Figure 7a at their Figure 8 dot rounded to "
-            "two decimals.") in inventory
+    assert ("For 17 of the 20 rows exactly one of the 73 drawn models has three heights whose stated weighted mean "
+            "lies within 0.0001 point of the row's dot in Figure 11, each of the 17 within 0.000005 point; the search "
+            "used neither the labels of Figure 12 nor Figure 8, and it assumes the stated weights. In these 17 rows "
+            "each of the 51 labels is the whole number nearest to the drawn value, and for the 12 models that are "
+            "also in Figure 8 the horizontal position in Figure 7a agrees with the Figure 8 dot rounded to two "
+            "decimals, to within 0.00001 point.") in inventory
+    assert figure8.GRID_ERROR == F(1, 100000)
     assert figure8.DRAWN == F(1, 10000) and seen["in_figure8"] == 12
     assert seen["max_weighted_error"] <= F("0.000005")
 
 
-def test_the_other_drawings_of_the_index_in_all_three_texts(read, results):
-    """Figures 1a, 6a and 7a carry the same twenty values as Figure 8; each text says how closely."""
+def test_the_other_drawings_of_the_index_in_all_three_texts(read, results, section41):
+    """Figures 1a, 6a and 7a carry the same twenty values as Figure 8; each text says how closely, and in which panels."""
     p = results["figure8_plot"]
     bars = p["panels_with_bars"]
     one = bars["Figure 1a"]["max_difference"]
     six_a = max(bars["Figure 6a, by cost"]["max_difference"], bars["Figure 6a, by time"]["max_difference"])
     assert (up(one, 6), up(six_a, 6), up(max(one, six_a), 5)) == ("0.000007", "0.000037", "0.00004")
-    report_text = tidy(" ".join(report._figure8(p)))
+    report_text = section41
     readme = hand_written("README.md")
     for sentence in (
             "Figure 7a (p. 15) has the index on its horizontal axis and draws 73 models in each of its three panels. "
@@ -619,17 +778,21 @@ def test_the_other_drawings_of_the_index_in_all_three_texts(read, results):
         assert sentence in report_text, sentence
     for name, words in (("page", read.text), ("README", readme)):
         assert "rounded to two decimals, to within 0.00001 point" in words, name
-        assert ("Figures 1a and 6a draw each model as a dot on a vertical interval bar, and the middles of their 20 "
-                "highest bars lie within 0.00004 point of the dots of Figure 8.") in words, name
+        assert ("Figure 1a and the two panels of Figure 6a headed “All models” draw each model as a dot on a vertical "
+                "interval bar. In each of these three panels the middles of the 20 highest bars, taken from the top, "
+                "lie within 0.00004 point of the 20 dots of Figure 8.") in words, name
         assert "agree within" not in words and "agree with these centres within" not in words, name
+        assert "Figures 1a and 6a draw each model" not in words and "their 20 highest bars" not in words, name
+    assert sorted(bars) == ["Figure 1a", "Figure 6a, by cost", "Figure 6a, by time"]
+    assert [bars[name]["bars"] for name in sorted(bars)] == [71, 67, 67]
     assert "rounded to two decimals" in report_text and "agree within" not in report_text
 
 
-def test_figure8_printed_ranges_lie_inside_the_exact_ones(read, results):
+def test_figure8_printed_ranges_lie_inside_the_exact_ones(read, results, section41):
     """An end of a range said to fit is rounded inward, and each text says for which rounding of the signals it holds."""
     p = results["figure8_plot"]
     (lo, hi), (rlo, rhi) = p["shift"], p["ratio"]
-    surfaces = {"page": read.text, "report": tidy(" ".join(report._figure8(p))), "README": hand_written("README.md")}
+    surfaces = {"page": read.text, "report": section41, "README": hand_written("README.md")}
     found = {}
     for name, words in surfaces.items():
         shift = re.search(r"addition \(?(?:between )?about (\d\.\d+) (?:to|and) (\d\.\d+)", words)
@@ -703,14 +866,113 @@ def test_readme_says_which_safeguards_the_planted_fault_check_takes_out():
     assert (len(others), len(taken_out)) == (15, 2)
     assert ("Of the fifteen other safeguards of `src/report.py` it takes out two. The other thirteen have no test "
             "that makes them stop.") in hand_written("README.md")
-    # Whole, one at a time: every safeguard of the three files that the README names.
+    # Whole, one at a time: every safeguard of the three files that the README names, and of the report's section.
     whole = mutation_check.guard_mutations()
     assert {name for _, name, _, _, _ in whole} == {"report_bc.py", "page.py"}
     assert len(whole) == sum(len(calls(SRC / name)) for name in ("report_bc.py", "page.py"))
     assert {name for _, name, _, _, _ in mutation_check.plot_guard_mutations()} == {"figure8.py"}
     assert len(mutation_check.plot_guard_mutations()) == (SRC / "figure8.py").read_text(encoding="utf-8").count("raise PlotError(")
-    # By condition: the Figure 8 check and the two sections on it.
-    assert {name for _, name, _, _, _ in mutation_check.clause_mutations()} == {"report.py", "page.py", "figure8.py"}
+    in_section = [(key, segment) for key, segment in calls(SRC / "report.py") if key in section]
+    assert [(name, find, replace) for _, name, find, replace, _ in mutation_check.section_guard_mutations()] == [
+        ("report.py", segment, "None") for _, segment in in_section]
+    assert len(in_section) == len(section) == 13
+    readme = hand_written("README.md")
+    assert ("every safeguard of `src/report_bc.py`, of the reader page (`src/page.py`), of the Figure 8 check "
+            "(`src/figure8.py`) and of the section on the dots in the report") in readme
+
+
+def test_the_planted_fault_check_takes_out_every_outermost_condition():
+    """What the README calls one condition, and that the list of removals holds each of them with its own test case."""
+    import mutation_check
+    path = SRC / "figure8.py"
+    joined = stop_clauses(path, "PlotError")
+    several = {key for key, number, _, _ in joined if number > 1}
+    expected = [(name, whole, changed, f"{test} and {slug(key)} and {clause(number)}")
+                for name, function, test in (
+                    ("report.py", "_figure8", "test_figure8_report_stops_on_a_changed_conclusion"),
+                    ("page.py", "_plot_section", "test_page_plot_section_stops_on_a_changed_conclusion"))
+                for key, number, whole, changed in require_clauses(SRC / name, function)]
+    expected += [("figure8.py", whole, changed, f"test_figure8_guard and {slug(key)} and {clause(number)}")
+                 for key, number, whole, changed in joined if key in several]
+    found = [(name, find, replace, tests) for _, name, find, replace, tests in mutation_check.clause_mutations()]
+    assert found == expected
+    # Counted here by file, so that a shorter list is seen: the requirements of the two sections, and the
+    # alternatives of those stops of the Figure 8 check that join more than one.
+    by_file = {name: sum(1 for entry in found if entry[0] == name) for name in ("report.py", "page.py", "figure8.py")}
+    assert by_file == {"report.py": 55, "page.py": 27, "figure8.py": 19}
+    # Each removal changes the text it is taken from, and no two are alike.
+    assert all(find != replace for _, find, replace, _ in found) and len(set(found)) == len(found)
+    # Only outermost conditions are separated. A stop whose one condition is built with `and` counts as one.
+    stops_of = {key: [number for k, number, _, _ in joined if k == key] for key, _, _, _ in joined}
+    for key in ("a model of Figures 8 and 12 stands at another index in Figure 7a",
+                "a fit under one-sided rounding lies exactly on the allowance",
+                "the two answers about the excluded end of a fit disagree"):
+        assert stops_of[key] == [1], key
+    # The four conditions of `_both_sides` are a helper's, not a safeguard's: four typed entries take them out.
+    spread = [label for label, name, _, _, _ in mutation_check.MUTATIONS if name == "wording.py" and label.startswith("a spread")]
+    assert len(spread) == 4
+    readme = hand_written("README.md")
+    for sentence in (
+            "it also takes out one condition at a time: each alternative that a stop of the Figure 8 check joins "
+            "with `or`, and each requirement that a safeguard of the two sections joins with `and`.",
+            "Only the outermost conditions are separated; one that is itself built from several is taken out as one.",
+            "Such a removal counts only if every test case written for that condition then fails because nothing "
+            "stopped.",
+            "For two conditions of the Figure 8 check that cannot be shown: a count of dots or of bars other than "
+            "20 leaves the two lists of rows unequal in length, and the next safeguard stops. For these two the "
+            "removal counts when every case fails by that safeguard. A failure by any other safeguard or by an "
+            "error is printed as such and does not count.",
+            "Where a safeguard is taken out whole, any failure of a case written for it counts, and the check "
+            "prints how each case failed.",
+            "The four conditions of the helper that asks a spread to lie on both sides of zero and within half a "
+            "point are taken out by four entries of their own."):
+        assert sentence in readme, sentence
+    assert "each condition by itself" not in readme
+    # The conditions that a later safeguard backs: all of the Figure 8 check, each one in the list of removals.
+    assert sorted(mutation_check.BACKED) == [("expected 20 dots, bars and labels", 1),
+                                             ("expected 20 dots, bars and labels", 2)]
+    plot = {(key, number) for key, number, _, _ in joined if key in several}
+    assert set(mutation_check.BACKED) <= plot
+    messages = {key for key, _, _ in stops(path, "PlotError")}
+    assert all(guard in messages for guards in mutation_check.BACKED.values() for guard in guards)
+    assert all(key not in guards for (key, _), guards in mutation_check.BACKED.items())
+    assert ("a case for each outermost condition of each safeguard of the Figure 8 check"
+            in hand_written("CREDITS.md"))
+
+
+def test_the_planted_fault_check_tells_how_a_test_failed():
+    """A removal of one condition counts when the case written for it fails because nothing stopped, and only
+    then; for a condition that a later safeguard always backs, when that safeguard stopped, and only then."""
+    import mutation_check
+    kinds = mutation_check.kinds
+    nothing = "FAILED tests/test_page.py::test_x[a-clause01_b] - Failed: DID NOT RAISE <class 'wording.ReportError'>"
+    other = "FAILED tests/test_page.py::test_x[a-clause01_c] - AssertionError: Regex pattern did not match."
+    crash = "FAILED tests/test_page.py::test_x[a-clause01_d] - IndexError: list index out of range"
+    assert kinds(f"{nothing}\n1 failed in 1.00s") == ["nothing stopped"]
+    assert kinds(f"{nothing}\n{other}\n{crash}\n3 failed") == ["nothing stopped", "another safeguard stopped", "an error"]
+    assert kinds("2 passed in 1.00s") == []
+    independent = mutation_check.independent
+    assert independent(1, "1 failed, 3 deselected in 1.00s", ["nothing stopped"])
+    assert independent(1, "4 failed, 300 deselected in 1.00s", ["nothing stopped"] * 4)
+    assert not independent(1, "1 failed, 1 passed in 1.00s", ["nothing stopped"])           # a case that still passes
+    assert not independent(1, "2 failed in 1.00s", ["nothing stopped", "another safeguard stopped"])
+    assert not independent(1, "1 failed in 1.00s", ["an error"])
+    assert not independent(1, "1 failed, 1 error in 1.00s", ["nothing stopped"])            # an error in the set-up
+    assert not independent(0, "2 passed in 1.00s", []) and not independent(1, "1 failed in 1.00s", [])
+    # Which safeguard stopped instead, as pytest prints it now and as it printed it before.
+    told = ("E       AssertionError: Regex pattern did not match.\n"
+            "E         Expected regex: 'missing\\\\ or\\\\ disordered\\\\ ticks'\n"
+            "E         Actual message: 'inconsistent tick spacing'\n" + other)
+    assert mutation_check.stopped_by(told) == ["inconsistent tick spacing"]
+    assert mutation_check.stopped_by("E        Regex: 'a'\nE        Input: 'dot outside bar'") == ["dot outside bar"]
+    backed = mutation_check.backed
+    later = ["another safeguard stopped"]
+    assert backed(1, "1 failed in 1.00s", later, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
+    assert not backed(1, "1 failed in 1.00s", later, ["dot outside bar"], ("inconsistent tick spacing",))
+    assert not backed(1, "1 failed in 1.00s", ["nothing stopped"], [], ("inconsistent tick spacing",))
+    assert not backed(1, "1 failed in 1.00s", ["an error"], [], ("inconsistent tick spacing",))
+    assert not backed(1, "1 failed, 1 passed in 1.00s", later, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
+    assert not backed(1, "2 failed in 1.00s", later * 2, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
 
 
 def test_what_was_not_seen_is_the_signal_scores(read, rendered):
@@ -757,7 +1019,9 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "Codex, 2026-12-25.",
                    "Review and correction of that revision: Claude Fable 5.2 in Claude Code, 2026-12-25.",
                    "Read of those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25.",
-                   "Correction after that read: Claude Fable 5.2 in Claude Code, 2026-12-25."):
+                   "Correction after that read: Claude Fable 5.2 in Claude Code, 2026-12-25.",
+                   "Second read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25.",
+                   "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers of Figure 10"):
         assert footer in read.text, footer
     for name, words in texts.items():
         assert "the board checks" not in words and "checks of the dots and of the board dates" not in words, name
@@ -777,7 +1041,26 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "three signals of the Alignment Index more finely than Figure 12 prints them.",
                    "All 17 held, two of them in part, and it corrected them.",
                    "the tests solve it again with a second solver when SciPy is installed",
-                   "The corrections of the 17 points of this read have been checked only within the writer's model family.",
+                   "The corrections of the 17 points of this read were read again by the reader's model, in the "
+                   "session of its revision. The corrections of the 16 points of that second read have been checked "
+                   "only within the writer's model family.",
+                   "It was not given the writer's review or any separate account of the changes. One of the files "
+                   "themselves, this file as it then stood, gives the reason for the correction of the name.",
+                   "**Claude Sonnet 5.6 in Claude Code** read the corrections of the 16 points on the same day, in a "
+                   "new session",
+                   "It found thirteen of the 16 points resolved and three resolved with a new fault at the same "
+                   "place, one of those in part, and it returned nine points of its own, three of them graded "
+                   "necessary",
+                   "The writer's model checked each against the files and corrected all nine.",
+                   "**GPT-6.3 Astra in Codex** read the corrections of its 17 points on 2026-12-25, with the files "
+                   "before and after them, the differences, the PDF and its own report of the earlier read. This read "
+                   "was not made in a new session. It continued the Codex session in which the same model had "
+                   "reviewed the files and made its revision that morning, so that session's history was before it.",
+                   "It found 13 of its 17 points resolved, two resolved in part and two resolved with a new fault at "
+                   "the same place, and it returned 16 further points, two of them graded necessary.",
+                   "By its account every number of the texts that it worked out again agreed.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 16 points against the files on the same day",
+                   "All 16 held, and it corrected them.",
                    "**Claude Sonnet 5.6 in Claude Code** read these last corrections on the same day, in a new session",
                    "It found the 17 points addressed and returned ten points of its own, three of them graded necessary.",
                    "GPT-6.3 Astra's review of 2026-12-25 covered those changes"):
@@ -786,8 +1069,21 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     assert any(row["model"].startswith("Claude Sonnet 5.5") for row in data["figure10"])
     for name in ("README.md", "report", "page"):
         assert "returned 17 points, among them two further readings of the PDF" in texts[name], name
+        assert ("GPT-6.3 Astra in Codex then read those corrections as well, in the session in which it had made its "
+                "revision") in texts[name], name
+        assert "16 further points" in texts[name], name
         assert "Those last corrections have been checked only within the writer's model family." in texts[name], name
         assert "the other model family has not checked those two" not in texts[name], name
+    # The earlier read recomputed what §4.1 then held; the section has gained numbers since.
+    assert "recomputed the numbers then in §4.1 with code of its own that reads the drawings from the PDF" in texts["report"]
+    # §4.1 gained numbers after each of the two reads, so neither is said to have recomputed “the numbers of §4.1”.
+    assert "recomputed the numbers then in §4.1 and returned 16 further points" in texts["report"]
+    assert "recomputed the numbers of §4.1" not in texts["report"]
+    for name in ("README.md", "page"):
+        assert "recomputed the numbers then given for the dots with code of its own" in texts[name], name
+        assert "recomputed the numbers of the dots" not in texts[name], name
+    assert "or the reason for any change" not in texts["CREDITS.md"]
+    assert "no explanation of the changes accompanied the files" not in texts["CREDITS.md"]
 
 
 def _sized(style: str) -> dict[str, str]:
@@ -800,9 +1096,55 @@ def _sized(style: str) -> dict[str, str]:
     return sized
 
 
+class NoteOfTheChart(HTMLParser):
+    """The chart's note with everything it stands in: tag, class and `style` attribute of each, outermost first."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.open: list[tuple[str, str, str]] = []
+        self.found: list[list[tuple[str, str, str]]] = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("meta", "input", "br", "link", "img", "hr"):
+            return
+        self.open.append((tag, a.get("class") or "", a.get("style") or ""))
+        if (tag, a.get("class")) == ("p", "soft") and ("figure", "errors") in [(t, c) for t, c, _ in self.open]:
+            self.found.append(list(self.open))
+
+    def handle_startendtag(self, tag, attrs):
+        pass
+
+    def handle_endtag(self, tag):
+        if self.open and self.open[-1][0] == tag:
+            self.open.pop()
+
+
+def _inline_sizes(text: str) -> list[tuple[str, str]]:
+    """(tag, style) for the chart's note and each thing it stands in that sets a text size in its own `style`."""
+    parser = NoteOfTheChart()
+    parser.feed(text)
+    assert len(parser.found) == 1 and not parser.open
+    assert [tag for tag, _, _ in parser.found[0]] == ["html", "body", "main", "figure", "p"]
+    return [(tag, style) for tag, _, style in parser.found[0]
+            if re.search(r"(?:^|;)\s*font(?:-size)?\s*:", style, flags=re.I)]
+
+
 def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
-    """One text size for running text: neither the chart's note nor anything it stands in sets a size."""
+    """One text size for running text: neither the chart's note nor anything it stands in sets a size,
+    in the style sheet or in a `style` attribute of its own."""
+    # In the page as written: no `style` attribute with a size on the note, the chart or what they stand in.
+    assert _inline_sizes(text) == []
+    figure = '<figure class="errors">'
+    assert text.count(figure) == 1
+    assert _inline_sizes(text.replace(figure, '<figure class="errors" style="font-size:21px">')) == [
+        ("figure", "font-size:21px")]
+    assert _inline_sizes(text.replace('<p class="soft">The dashed line', '<p class="soft" style="color:red; font: 9px serif">The dashed line')) == [
+        ("p", "color:red; font: 9px serif")]
+    assert _inline_sizes(text.replace(figure, '<figure class="errors" style="FONT-SIZE:21px">')) == [
+        ("figure", "FONT-SIZE:21px")]
     style = text[text.index("<style>") + len("<style>"):text.index("</style>")]
+    assert text.count("<style>") == 1 and "<link" not in text.replace('<link rel="icon"', "")
     assert ".errors .soft { margin: 4px 0 0; }" in style
     # Every rule that sets a size, by selector. The note is a paragraph of class `soft` in a figure of class
     # `errors`, inside `main`: none of these, and no rule for `p` or `figure`, is in the list.
@@ -1350,6 +1692,11 @@ def _no_exception_to_the_stated_slopes(parts):
     parts[3]["post_hoc"]["december_17"]["index_on_blocks"]["exceptions"].clear()
 
 
+def _six_weights_out_of_reach_in_the_returned_set_only(parts):
+    for row in parts[1]["figure8_plot"]["six"]["label_out_of_reach"]:
+        row["in_every_best_set"] = False
+
+
 PAGE_GUARDS = [
     ("with no constant no row of the page fits", _one_row_fits),
     ("the ends of the constant's range are whole hundredths inside the slider", _a("a3", "low", value=F(2151, 1000))),
@@ -1389,6 +1736,10 @@ PAGE_GUARDS = [
      _a("figure8_plot", "dot_minus_label", "min", value=F(1, 100))),
     ("the heights of Figure 7a on the page lie on both sides of the labels of Figure 12 and within half a point",
      _a("figure8_plot", "figure7a_heights", "height_minus_label", "max", value=F(-1, 100))),
+    ("the weighted heights of Figure 7a on the page lie close to the dots of Figure 11",
+     _a("figure8_plot", "figure7a_heights", "max_weighted_error", value=F(1, 100000))),
+    ("one printed index of the page is out of reach of every best set of weights",
+     _six_weights_out_of_reach_in_the_returned_set_only),
     ("the extra board checks cover the first two dates and one exception on the unmatched date",
      _no_exception_to_the_stated_slopes),
     ("the gap is smaller than every printed half-width of the index", _narrow_interval),

@@ -74,10 +74,10 @@ Three other drawings carry the same 20 values. Figure 7a draws the index to
 two decimals, and its highest 20 positions match the 20 dots rounded to two
 decimals, to within 0.00001 point. Figure 1a and the two panels of Figure 6a
 headed “All models” draw each model as a dot on a vertical interval bar. In
-each of these three panels the middles of the 20 highest bars, taken from the
-top, lie within 0.00004 point of the 20 dots of Figure 8. These checks compare drawings
-of one PDF. They cannot establish the accuracy of the drawings against the
-underlying scores.
+each of these three panels the 20 highest middles of the bars, in descending
+order, lie within 0.00004 point of the 20 dots of Figure 8 in the order of its
+rows. These checks compare drawings of one PDF. They cannot establish the
+accuracy of the drawings against the underlying scores.
 
 In this check the dots replace the whole-number index labels as targets.
 Suppose that each dot is accurate to **0.10 point** and that each signal
@@ -218,7 +218,9 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   points, repeated the two readings with its own code and corrected all 17.
   GPT-6.3 Astra in Codex then read those corrections as well, in the session
   in which it had made its revision, and returned 16 further points, which
-  Claude Fable 5.2 checked and corrected.
+  Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in Codex read those
+  corrections too, in a new session, and returned 20 more points, which
+  Claude Fable 5.2 checked and corrected as well.
   Those last corrections have been checked only within the writer's model
   family. So every part of this audit was written by one of the two models in
   rows 1 and 2 of the table under test, and every check of it came from their
@@ -239,7 +241,10 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   writes nothing. It does not compare any other file with `SHA256SUMS`.
 - The third line runs the tests; `-rs` makes it print why a test was skipped.
 - The planted-fault check (last line) makes one change at a time to a copy
-  of the code and confirms that a test then fails. Among its changes it takes
+  of the code and confirms that a test then fails. The tests write down which
+  of them were selected for a change and what each did, and the check reads
+  that record. A change counts only if every selected test has a result, so
+  a run that ends early does not count. Among its changes it takes
   out, one at a time, every safeguard of `src/report_bc.py`, of the reader
   page (`src/page.py`), of the Figure 8 check (`src/figure8.py`) and of the
   section on the dots in the report. A safeguard can join several conditions.
@@ -248,20 +253,28 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   time: each alternative that a stop of the Figure 8 check joins with `or`,
   and each requirement that a safeguard of the two sections joins with `and`.
   Only the outermost conditions are separated; one that is itself built from
-  several is taken out as one. Such a removal counts only if every test case
-  written for that condition then fails because nothing stopped. For two
-  conditions of the Figure 8 check that cannot be shown: a count of dots or
-  of bars other than 20 leaves the two lists of rows unequal in length, and
-  the next safeguard stops. For these two the removal counts when every case
-  fails by that safeguard. A failure by any other safeguard or by an error
-  is printed as such and does not count. Where a safeguard is taken out
-  whole, any failure of a case written for it counts, and the check prints
-  how each case failed.
-  The four conditions of the helper that asks a spread to lie on both sides
-  of zero and within half a point are taken out by four entries of their own.
-  Of the fifteen other safeguards of
-  `src/report.py` it takes out two. The other thirteen have no test that
-  makes them stop.
+  several is taken out as one, and a safeguard with a single condition has
+  that one. Such a removal counts only if every test case selected for that
+  condition then fails because nothing stopped. Five conditions have no case
+  of that kind: with one of them gone, an input that makes it hold is still
+  stopped. For a count of dots or of bars other than 20 in Figure 8 the next
+  safeguard stops. For panels of Figure 7a that disagree, and for a fit in
+  which no share is left free, the code fails with an error or a later
+  safeguard stops, depending on the input. The fifth is the report's
+  requirement that not every row of Figure 11 has its model in Figure 7a:
+  there the code fails with an error for the results as the build stores
+  them, not for every made-up input. The check names how the cases written
+  for each of the five end, and for them the removal counts when every case
+  fails in exactly the way named. A failure in any other way is printed as
+  such and does not count. Where a safeguard is taken out whole, one failing
+  test among those selected for it is enough, also when another of them was
+  skipped. An error before or after the call of a selected test keeps a
+  change from counting. Under each change the check prints every selected
+  test that did not pass, with how it ended. The four conditions of the
+  helper that asks a spread to lie on both sides of zero and within half a
+  point are taken out by four entries of their own. Of the sixteen other
+  safeguards of `src/report.py` it takes out four. The other twelve have no
+  test that makes them stop.
 
 The build is offline. Besides its own code, which includes the frame of the
 reader page `src/page_template.html`, it reads:

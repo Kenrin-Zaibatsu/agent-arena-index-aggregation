@@ -26,7 +26,8 @@ from pathlib import Path
 import figure8
 import keyed
 import stage_c
-from wording import ReportError, _above, _below, _both_sides, _d, _down, _listed, _require, _signed, _up
+from wording import (ReportError, _above, _below, _both_sides, _d, _down, _inward, _listed, _printable,
+                     _require, _signed, _up)
 
 TEMPLATE = Path(__file__).with_name("page_template.html")
 
@@ -64,7 +65,9 @@ READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the
                "heights of Figure 7a). Claude Fable 5.2 checked the 17 points, repeated the two readings with "
                "its own code and corrected all 17. GPT-6.3 Astra in Codex then read those corrections as "
                "well, in the session in which it had made its revision, and returned 16 further points, "
-               "which Claude Fable 5.2 checked and corrected. Those last corrections have been checked only "
+               "which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in Codex read those corrections "
+               "too, in a new session, and returned 20 more points, which Claude Fable 5.2 checked and "
+               "corrected as well. Those last corrections have been checked only "
                "within the writer's model family. So every "
                "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
                "every check of it came from their two model families.")
@@ -155,9 +158,12 @@ def _plot_section(a: dict, n: int) -> list[str]:
     p = a["figure8_plot"]
     cap = p["total_allowance"]
     six, nine = p["six"]["minimax"], p["nine"]["minimax"]
-    _require(six < 1 and six > nine and nine > cap and cap == Fraction(1, 2) + p["plot_allowance"]
-             and p["shift"][0] < p["shift"][1] and p["ratio"][0] < p["ratio"][1],
+    _require(six < 1 and six > nine and nine > cap and cap == Fraction(1, 2) + p["plot_allowance"],
              "changing weights alone exceeds the assumed allowance of the plot check")
+    # The two ranges of the last paragraph, with the decimals they are printed with. A range
+    # that holds no number with those decimals would be printed with its ends crossed.
+    _require(_printable(*p["shift"], 4) and _printable(*p["ratio"], 6),
+             "the range of the addition and that of the multiplier each hold a number with the decimals of the page")
     _require(p["figure7a_rounded_matches"] == n and p["figure7a_grid_error"] < figure8.GRID_ERROR,
              "the highest positions of Figure 7a are the dots of the page rounded to two decimals")
     bars = p["panels_with_bars"]
@@ -197,8 +203,8 @@ def _plot_section(a: dict, n: int) -> list[str]:
       f"Figure 7a draws the index to two decimals. Its highest {n} positions are the {n} dots of Figure 8 "
       f"rounded to two decimals, to within {_d(figure8.GRID_ERROR, 5)} point. Figure 1a and the two panels of "
       f"Figure 6a headed “All models” draw each model as a dot on a vertical interval bar. In each of these "
-      f"three panels the middles of the {n} highest bars, taken from the top, lie within {_up(widest, 5)} point "
-      f"of the {n} dots of Figure 8. So four drawings of the PDF agree on these {n} values. "
+      f"three panels the {n} highest middles of the bars, in descending order, lie within {_up(widest, 5)} point "
+      f"of the {n} dots of Figure 8 in the order of its rows. So four drawings of the PDF agree on these {n} values. "
       f"This checks consistency within the "
       f"PDF. It cannot tell us how close the drawings are to the underlying data.</p>")
     w("<p>For this check the dots replace the whole-number index labels as targets. We keep the nine "
@@ -246,8 +252,8 @@ def _plot_section(a: dict, n: int) -> list[str]:
       f"nine signal scores of Figure 10 this audit found no finer drawing in the PDF.</p>")
     w(f"<p>With the paper's weights and the nine signals taken as rounded to the nearest whole number, even "
       f"taking the dots as exact leaves room for either a common addition "
-      f"(about {_up(p['shift'][0], 4)} to {_down(p['shift'][1], 4)} points) or a common multiplier "
-      f"(about {_up(p['ratio'][0], 6)} to {_down(p['ratio'][1], 6)}). The ends are rounded inward. If all nine "
+      f"(about {' to '.join(_inward(*p['shift'], 4))} points) or a common multiplier "
+      f"(about {' to '.join(_inward(*p['ratio'], 6))}). The ends are rounded inward. If all nine "
       f"signals were rounded down or up, the two ranges would lie elsewhere, and an addition and a multiplier "
       f"would each still fit. See §4.1 of the {_file('results/RESULTS.md', 'full report')} for the calculation.</p>")
 
@@ -410,7 +416,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
 
     # ---- what else fits ----
     w('<h2 id="h-else">What else would fit the whole-number labels?</h2>')
-    _require(not a4["empty"], "one ratio fits every row of the page")
+    # Printed with five decimals, each end rounded inward: the two printed ends must lie in the range.
+    _require(_printable(a4["low"], a4["high"], 5), "one ratio with five decimals fits every row of the page")
     tight = a["a5"][0]
     _require(all(item["no_solution"] for item in a["a5"]) and tight["delta"] == Fraction(5, 10000),
              "rounding of the printed tool weights closes no row of the page")
@@ -420,8 +427,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
              "free tool weights that fit lie away from Table 4 for Execute and Web retrieval")
     w("<ul>")
     w(f"<li><strong>One multiplier.</strong> If the index were the weighted average times one number, the same "
-      f"for all rows, all {n} rows would fit for any multiplier from {_up(a4['low'], 5)} to "
-      f"{_down(a4['high'], 5)} (ends rounded inward). The {n} indexes run from {min(r['P'] for r in g)} to "
+      f"for all rows, all {n} rows would fit for any multiplier from "
+      f"{' to '.join(_inward(a4['low'], a4['high'], 5))} (ends rounded inward). The {n} indexes run from {min(r['P'] for r in g)} to "
       f"{max(r['P'] for r in g)}; over that range a multiplier near 1.002 moves the gap by about half a "
       f"point, which is less than rounding allows.</li>")
     w(f"<li><strong>Other tool weights.</strong> Table 4 prints its weights to three decimals. If each printed "
@@ -675,7 +682,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       "those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25. Correction "
       "after that read: Claude Fable 5.2 in Claude Code, 2026-12-25. Second read of the corrections: "
       "GPT-6.3 Astra in Codex, 2026-12-25. Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. "
-      "The numbers "
+      "Third read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude "
+      "Fable 5.2 in Claude Code, 2026-12-25. The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
       "</p></footer>")

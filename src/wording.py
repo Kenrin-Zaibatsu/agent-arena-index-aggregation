@@ -33,16 +33,24 @@ def _signed(x, places: int = 2) -> str:
     return f"{float(x):+.{places}f}".replace("-", "\u2212")
 
 
+def _steps(count: int, places: int) -> str:
+    """`count` steps of the last of this many decimals, written out digit by digit.
+
+    The count is a whole number, and no division is made: a quotient worked out in binary
+    floating point can lose the last step of a large number or of one with many decimals.
+    """
+    whole, rest = divmod(abs(count), 10 ** places)
+    return ("-" if count < 0 else "") + str(whole) + (f".{rest:0{places}d}" if places else "")
+
+
 def _down(x, places: int = 2) -> str:
     """Rounded down. For an end that a sentence calls “at least”, or the upper end of a range said to fit."""
-    scale = 10 ** places
-    return f"{math.floor(Fraction(x) * scale) / scale:.{places}f}"
+    return _steps(math.floor(Fraction(x) * 10 ** places), places)
 
 
 def _up(x, places: int = 2) -> str:
     """Rounded up. For an end that a sentence calls “at most”, or the lower end of a range said to fit."""
-    scale = 10 ** places
-    return f"{math.ceil(Fraction(x) * scale) / scale:.{places}f}"
+    return _steps(math.ceil(Fraction(x) * 10 ** places), places)
 
 
 def _above(x, places: int = 2) -> str:
@@ -52,12 +60,33 @@ def _above(x, places: int = 2) -> str:
     x itself does not do: a tolerance that has to be exceeded, or the lower end of a range
     when that end does not fit.
     """
-    scale = 10 ** places
-    return f"{(math.floor(Fraction(x) * scale) + 1) / scale:.{places}f}"
+    return _steps(math.floor(Fraction(x) * 10 ** places) + 1, places)
 
 
 def _below(x, places: int = 2) -> str:
     """The largest number with this many decimals that is smaller than x: for “more than”, and for
     the upper end of a range when that end does not fit."""
-    scale = 10 ** places
-    return f"{(math.ceil(Fraction(x) * scale) - 1) / scale:.{places}f}"
+    return _steps(math.ceil(Fraction(x) * 10 ** places) - 1, places)
+
+
+def _inward(low, high, places: int, excluded: str | None = None) -> tuple[str, str]:
+    """The two ends of a range of values that fit, each rounded inward to this many decimals.
+
+    `excluded` names an end that does not itself fit, "low" or "high"; that end is printed
+    as the next number inside. Each printed end is taken from its own end of the range, so in
+    a range narrower than one step of the last decimal the two can pass each other, and then
+    neither lies in the range. `_printable` says whether they do not.
+    """
+    return ((_above if excluded == "low" else _up)(low, places),
+            (_below if excluded == "high" else _down)(high, places))
+
+
+def _printable(low, high, places: int, excluded: str | None = None) -> bool:
+    """Whether a number with this many decimals lies in the range, so that its printed ends do.
+
+    The printed lower end is the smallest such number that the range allows from below and the
+    printed upper end the largest that it allows from above. Where the first is not above the
+    second, both lie in the range and so does every value between them.
+    """
+    first, last = _inward(low, high, places, excluded)
+    return Fraction(first) <= Fraction(last)

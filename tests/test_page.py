@@ -155,9 +155,15 @@ def read(text) -> Read:
 
 
 @pytest.fixture(scope="module")
-def rendered(data, results, released, boards) -> str:
-    """The full report as the modules under test write it, on one line."""
-    return tidy(report.markdown(data, results, statements.check(data), released, boards))
+def written(data, results, released, boards) -> str:
+    """The full report as the modules under test write it, with its line breaks."""
+    return report.markdown(data, results, statements.check(data), released, boards)
+
+
+@pytest.fixture(scope="module")
+def rendered(written) -> str:
+    """The same report on one line."""
+    return tidy(written)
 
 
 HEADING41 = "### 4.1. What the dots in Figure 8 add (post hoc)"
@@ -237,13 +243,15 @@ def test_headline_wording_is_pinned(read):
 CHART_ROW = (r'<div class="error-row"><span>([^<]+)</span><strong>([\d.]+)</strong>'
              r'<span class="track" aria-hidden="true" style="--limit:([\d.]+)%">'
              r'<span style="width:([\d.]+)%"></span></span></div>')
-TOLERANCES = ("| Weights allowed to vary | Smallest worst error | Dot tolerance that is enough, after signal rounding | "
-              "|---|---:|---:| "
-              "| Six tools sharing 1/7, each main signal fixed at 2/7 | 0.795416 | 0.295416 | "
-              "| All nine | 0.625281 | 0.125282 |")
-BY_ROUNDING = ("| Signals rounded | Six tool weights: dot tolerance that is enough | All nine: dot tolerance that is "
-               "enough | |---|---:|---:| "
-               "| To nearest | 0.295416 | 0.125282 | | Down | 0.143458 | 0.011307 | | Up | 0.564958 | 0.239637 |")
+# The two tables of §4.1, line by line.
+TOLERANCE_LINES = ["| Weights allowed to vary | Smallest worst error | Dot tolerance that is enough, after signal rounding |",
+                   "|---|---:|---:|",
+                   "| Six tools sharing 1/7, each main signal fixed at 2/7 | 0.795416 | 0.295416 |",
+                   "| All nine | 0.625281 | 0.125282 |"]
+BY_ROUNDING_LINES = ["| Signals rounded | Six tool weights: dot tolerance that is enough | All nine: dot tolerance that is enough |",
+                     "|---|---:|---:|",
+                     "| To nearest | 0.295416 | 0.125282 |", "| Down | 0.143458 | 0.011307 |", "| Up | 0.564958 | 0.239637 |"]
+TOLERANCES, BY_ROUNDING = " ".join(TOLERANCE_LINES), " ".join(BY_ROUNDING_LINES)
 
 
 def test_the_report_holds_the_section_on_the_dots_once(rendered, results):
@@ -255,6 +263,30 @@ def test_the_report_holds_the_section_on_the_dots_once(rendered, results):
             "weighted 0.5, 0.25 and 0.25 as the paper states, give the row's dot to within 0.0001 point. The signal "
             "labels are not used in this search.") in section41
     assert "The signal labels are used in this search" not in rendered
+
+
+def test_the_section_on_the_dots_keeps_its_lines(written, results):
+    """§4.1 stands in the report line for line: its heading on a line of its own, each table as a block of lines.
+
+    The comparison above reads the report on one line, where a heading run together with its
+    paragraph, or a table written as one long line, looks the same as the section as it should be.
+    """
+    lines = report._figure8(results["figure8_plot"])
+    assert all("\n" not in line for line in lines)
+    assert written.count("\n".join(lines)) == 1
+    in_report = written.split("\n")
+    assert lines[:2] == [HEADING41, ""] and in_report.count(HEADING41) == 1
+    assert in_report[in_report.index(HEADING41) - 1] == ""
+    # A table is a table only as lines of its own, with an empty line before and after.
+    for table in (TOLERANCE_LINES, BY_ROUNDING_LINES):
+        for where in (lines, in_report):
+            assert where.count(table[0]) == 1
+            at = where.index(table[0])
+            assert where[at:at + len(table)] == table
+            assert where[at - 1] == "" and where[at + len(table)] == ""
+    # Every other line of the section is a paragraph or empty: no line of it begins a second heading or table.
+    tables = TOLERANCE_LINES + BY_ROUNDING_LINES
+    assert [line for line in lines[1:] if line.startswith(("#", "|")) and line not in tables] == []
 
 
 def test_figure8_visual_and_report(read, text, results, section41):
@@ -335,7 +367,8 @@ def _six_no_worse_than_nine(p):
 
 
 def _nineteen_rows(p):
-    """Nineteen rows throughout, so that only the number itself is at stake."""
+    """The counts that the safeguards compare with the number of rows are set to nineteen with it, so
+    that only the number itself is at stake. The 20 records of the rows stay as they are."""
     p["n"] = p["figure7a_rounded_matches"] = 19
     p["other_rounding"]["down"]["nine"]["rows_with_index_label"] = 19
     p["figure7a_heights"]["unmatched"] = p["figure7a_heights"]["unmatched"][:2]
@@ -346,8 +379,12 @@ def _a_fourth_panel(p):
 
 
 def _a_model_for_every_row(p):
+    """Every row has its model, so none is without one and there is no distance to the nearest
+    model of such a row: the build keeps `None` there. No input of this kind is stopped by its
+    condition alone (`mutation_check.BACKED`): without it the sentence that prints that distance fails."""
     seen = p["figure7a_heights"]
     seen["matched"], seen["unmatched"], seen["values"] = list(range(1, 21)), [], 60
+    seen["nearest_unmatched"] = None
 
 
 def _a_row_unaccounted_for(p):
@@ -356,6 +393,13 @@ def _a_row_unaccounted_for(p):
 
 def _no_model_found(p):
     p["figure7a_heights"]["matched"], p["figure7a_heights"]["values"] = [], 0
+
+
+def _row_19_within_reach_of_nine_weights(p):
+    """Six tool weights leave row 19 out of reach and nine leave rows 9 and 12: no row is common to both."""
+    p["nine"]["label_out_of_reach"] = [row for row in p["nine"]["label_out_of_reach"] if row["row"] != 19]
+    assert {row["row"] for row in p["six"]["label_out_of_reach"]} == {19}
+    assert {row["row"] for row in p["nine"]["label_out_of_reach"]} == {9, 12}
 
 
 def _out_of_reach_in_the_returned_set_only(key):
@@ -386,7 +430,7 @@ R_FITS = "of the other ways of rounding only nine free weights with signals roun
 R_STRICT = "under rounding down or up each of the four thresholds has to be exceeded"
 R_LABELS = "the nine weights that fit under rounding down leave room for every printed index"
 R_SIX = "the best six tool weights leave less than one point in every row"
-R_RANGES = "an addition and a multiplier exist under rounding down and under rounding up"
+R_RANGES = "each range of an addition or of a multiplier holds a number with the decimals that are printed"
 R_SIDES = "the drawn dots and half-widths lie on both sides of their labels and within half a point"
 R_CONTROL = "the control lies within half a point and excludes signals all rounded down and all rounded up"
 R_REACH = "no best set of weights under rounding to nearest gives every printed index"
@@ -396,6 +440,13 @@ R_HEIGHT_SIDES = "the heights of Figure 7a lie on both sides of the labels of Fi
 BARS = ("panels_with_bars",)
 DOWN, UP = ("other_rounding", "down"), ("other_rounding", "up")
 SEEN = ("figure7a_heights",)
+
+# Ranges that hold values and none with the decimals they are printed with, four for an addition
+# and six for a multiplier: each lies between two neighbouring steps of its last printed decimal. Rounded down the lower end is excluded and
+# rounded up the upper end. The first three are the reader's examples.
+NARROW = {"shift": (F("0.50001"), F("0.50005")), "ratio": (F("1.0000001"), F("1.0000009")),
+          ("down", "shift"): (F(0), F("0.00005")), ("down", "ratio"): (F(1), F("1.00000005")),
+          ("up", "shift"): (F("2.78351"), F("2.7836")), ("up", "ratio"): (F("1.0023081"), F("1.002309"))}
 
 # (the message of the safeguard, the number of the condition, a name, the change that makes that one condition fail)
 REPORT_PLOT_CASES = [
@@ -408,8 +459,6 @@ REPORT_PLOT_CASES = [
     (R_BOUND, 7, "nine_on_the_allowance", _p("nine", "minimax", value=F(3, 5))),
     (R_BOUND, 8, "six_said_to_fit", _p("six", "fits", value=True)),
     (R_BOUND, 9, "nine_said_to_fit", _p("nine", "fits", value=True)),
-    (R_BOUND, 10, "no_addition", _closed("shift")),
-    (R_BOUND, 11, "no_multiplier", _closed("ratio")),
     (R_GRID, 1, "nineteen_matches", _p("figure7a_rounded_matches", value=19)),
     (R_GRID, 2, "off_the_grid", _p("figure7a_grid_error", value=figure8.GRID_ERROR)),
     (R_GRID, 3, "a_hundredth_from_the_dots", _p("max_figure7a_error", value=F(1, 100))),
@@ -431,10 +480,20 @@ REPORT_PLOT_CASES = [
     (R_STRICT, 6, "nearest_nine_not_reached", _p("nine", "tolerance_must_exceed_it", value=True)),
     (R_LABELS, 1, "one_row_without_room", _p(*DOWN, "nine", "rows_with_index_label", value=19)),
     (R_SIX, 1, "a_full_point", _p("six", "minimax", value=F(1))),
-    (R_RANGES, 1, "no_addition_rounded_down", _closed(*DOWN, "shift")),
-    (R_RANGES, 2, "no_multiplier_rounded_down", _closed(*DOWN, "ratio")),
-    (R_RANGES, 3, "no_addition_rounded_up", _closed(*UP, "shift")),
-    (R_RANGES, 4, "no_multiplier_rounded_up", _closed(*UP, "ratio")),
+    # For each of the six ranges: one with nothing inside, and one that holds values but none with
+    # the decimals printed, so that its two printed ends would pass each other.
+    (R_RANGES, 1, "no_addition", _closed("shift")),
+    (R_RANGES, 1, "an_addition_between_two_printed_steps", _p("shift", value=NARROW["shift"])),
+    (R_RANGES, 2, "no_multiplier", _closed("ratio")),
+    (R_RANGES, 2, "a_multiplier_between_two_printed_steps", _p("ratio", value=NARROW["ratio"])),
+    (R_RANGES, 3, "no_addition_rounded_down", _closed(*DOWN, "shift")),
+    (R_RANGES, 3, "an_addition_rounded_down_between_two_printed_steps", _p(*DOWN, "shift", value=NARROW["down", "shift"])),
+    (R_RANGES, 4, "no_multiplier_rounded_down", _closed(*DOWN, "ratio")),
+    (R_RANGES, 4, "a_multiplier_rounded_down_between_two_printed_steps", _p(*DOWN, "ratio", value=NARROW["down", "ratio"])),
+    (R_RANGES, 5, "no_addition_rounded_up", _closed(*UP, "shift")),
+    (R_RANGES, 5, "an_addition_rounded_up_between_two_printed_steps", _p(*UP, "shift", value=NARROW["up", "shift"])),
+    (R_RANGES, 6, "no_multiplier_rounded_up", _closed(*UP, "ratio")),
+    (R_RANGES, 6, "a_multiplier_rounded_up_between_two_printed_steps", _p(*UP, "ratio", value=NARROW["up", "ratio"])),
     *_spreads(R_SIDES, ((1, "dots_of_figure_8", ("dot_minus_label",)),
                         (2, "half_widths_of_figure_8", ("half_width_minus_label",)),
                         (3, "dots_of_figure_11", ("figure11", "dot_minus_label")),
@@ -485,6 +544,7 @@ P_BOUND = "changing weights alone exceeds the assumed allowance of the plot chec
 P_GRID = "the highest positions of Figure 7a are the dots of the page rounded to two decimals"
 P_BARS = "the highest bars of Figures 1a and 6a stand at the dots of the page"
 P_FITS = "with signals rounded down or up only nine free weights rounded down fit the dots of the page"
+P_PRINTED = "the range of the addition and that of the multiplier each hold a number with the decimals of the page"
 P_RANGES = "an addition and a multiplier exist on the page under rounding down and under rounding up"
 P_SIDES = "the drawn index values of the page lie on both sides of their labels and within half a point"
 P_HEIGHTS = "the heights of Figure 7a on the page lie on both sides of the labels of Figure 12 and within half a point"
@@ -496,8 +556,10 @@ PAGE_PLOT_CASES = [
     (P_BOUND, 2, "six_no_worse_than_nine", _six_no_worse_than_nine),
     (P_BOUND, 3, "nine_on_the_allowance", _p("nine", "minimax", value=F(3, 5))),
     (P_BOUND, 4, "total_is_not_half_plus_allowance", _p("total_allowance", value=F(59, 100))),
-    (P_BOUND, 5, "no_addition", _closed("shift")),
-    (P_BOUND, 6, "no_multiplier", _closed("ratio")),
+    (P_PRINTED, 1, "no_addition", _closed("shift")),
+    (P_PRINTED, 1, "an_addition_between_two_printed_steps", _p("shift", value=NARROW["shift"])),
+    (P_PRINTED, 2, "no_multiplier", _closed("ratio")),
+    (P_PRINTED, 2, "a_multiplier_between_two_printed_steps", _p("ratio", value=NARROW["ratio"])),
     (P_GRID, 1, "nineteen_matches", _p("figure7a_rounded_matches", value=19)),
     (P_GRID, 2, "off_the_grid", _p("figure7a_grid_error", value=figure8.GRID_ERROR)),
     (P_BARS, 1, "a_fourth_panel", _a_fourth_panel),
@@ -518,8 +580,11 @@ PAGE_PLOT_CASES = [
     (P_HEIGHTS, 2, "another_number_of_heights", _p(*SEEN, "values", value=50)),
     *_spreads(P_HEIGHTS, ((3, "heights", (*SEEN, "height_minus_label")),)),
     (P_CLOSE, 1, "weighted_heights_away_from_the_dot", _p(*SEEN, "max_weighted_error", value=figure8.DRAWN / 10)),
-    # Row 19 stays out of reach with nine weights; with six it is so only in the set returned.
-    (P_REACH, 1, "no_row_common_to_both", _out_of_reach_in_the_returned_set_only("six")),
+    # The page names the rows that are out of reach with six tool weights and with nine alike. None is
+    # left when the six have none, when the nine have none, and when each has rows and no row is in both.
+    (P_REACH, 1, "six_weights_only_in_the_set_returned", _out_of_reach_in_the_returned_set_only("six")),
+    (P_REACH, 1, "nine_weights_only_in_the_set_returned", _out_of_reach_in_the_returned_set_only("nine")),
+    (P_REACH, 1, "no_row_common_to_both", _row_19_within_reach_of_nine_weights),
 ]
 
 
@@ -638,6 +703,21 @@ def test_a_number_that_must_not_be_reached_is_printed_past_it(results):
     assert _above(F("0.0113069"), 6) == _up(F("0.0113069"), 6) == "0.011307"
     assert _below(F("0.2396"), 2) == _down(F("0.2396"), 2) == "0.23"
     assert [_listed(x) for x in ([], ["8"], ["8", "13"], ["8", "13", "16"])] == ["", "8", "8 and 13", "8, 13 and 16"]
+    # The step is the last printed decimal, also for a large number and for many decimals, where a
+    # quotient in binary floating point would lose it.
+    large = F(10 ** 11)
+    assert (_above(large, 6), _below(large, 6)) == ("100000000000.000001", "99999999999.999999")
+    assert (_up(large, 6), _down(large, 6)) == ("100000000000.000000", "100000000000.000000")
+    assert (_up(large + F(1, 10 ** 9), 6), _down(large - F(1, 10 ** 9), 6)) == ("100000000000.000001", "99999999999.999999")
+    assert (_above(F(1), 17), _below(F(1), 17)) == ("1.00000000000000001", "0.99999999999999999")
+    # Around zero and below it, and with no decimals at all.
+    assert (_up(F(-3, 1000), 2), _down(F(-3, 1000), 2), _above(F(-1, 4), 2), _below(F(0), 2)) == ("0.00", "-0.01", "-0.24", "-0.01")
+    assert (_up(F(13, 2), 0), _down(F(13, 2), 0), _above(F(7), 0), _below(F(7), 0)) == ("7", "6", "8", "6")
+    for x in (F(1, 3), F(-1, 3), F(10 ** 11) + F(1, 3), F(5, 10 ** 7)):
+        for places in (0, 4, 6, 17):
+            step = F(1, 10 ** places)
+            assert x <= F(_up(x, places)) < x + step and x - step < F(_down(x, places)) <= x, (x, places)
+            assert x < F(_above(x, places)) <= x + step and x - step <= F(_below(x, places)) < x, (x, places)
     # Made-up results in which four of the printed numbers have no further digits.
     p = copy.deepcopy(results["figure8_plot"])
     down, up_ = p["other_rounding"]["down"], p["other_rounding"]["up"]
@@ -671,6 +751,56 @@ def test_a_number_that_must_not_be_reached_is_printed_past_it(results):
     assert "0.125282 point of uncertainty per dot would be enough to fit the dots alone" in words.text
     assert "If all nine were rounded down, 0.011308 point per dot would be enough for the best nine weights" in words.text
     assert "they would need more than 0.28 point per dot if the signals were rounded to nearest" in words.text
+
+
+def test_a_range_without_a_number_of_the_printed_decimals_has_no_printed_ends(data, results, released, boards):
+    """Each end of a range is rounded inward from its own side. Where the range holds no number with the
+    decimals printed, the two printed ends pass each other, and neither lies in the range. A range
+    narrower than one printed step can still hold such a number, and is then printed."""
+    from wording import _inward, _printable
+    assert _inward(F("0.50009"), F("0.50011"), 4) == ("0.5001", "0.5001") and _printable(F("0.50009"), F("0.50011"), 4)
+    # The reader's three examples: an addition under rounding down, a multiplier under rounding down
+    # and an addition under rounding to nearest.
+    for low, high, places, excluded, ends in ((F(0), F("0.00005"), 4, "low", ("0.0001", "0.0000")),
+                                              (F(1), F("1.00000005"), 6, "low", ("1.000001", "1.000000")),
+                                              (F("0.50001"), F("0.50005"), 4, None, ("0.5001", "0.5000"))):
+        assert _inward(low, high, places, excluded) == ends and not _printable(low, high, places, excluded)
+        first, last = map(F, ends)
+        # Neither printed end lies in the range: the first is past its upper end, and the last is
+        # before its lower end, or on it where that end is excluded.
+        assert first > high and (last <= low if excluded == "low" else last < low)
+    # Where the printed ends are in order, both lie in the range, an excluded end left out.
+    for low, high, places, excluded in ((F("2.28344"), F("2.74047"), 4, None), (F("1.78344"), F("2.24047"), 4, "low"),
+                                        (F("2.7835"), F("3.2404"), 4, "high"), (F("2.5"), F("2.5"), 4, None),
+                                        (F("2.5"), F("2.5001"), 4, "low"), (F("2.4999"), F("2.5"), 4, "high")):
+        assert _printable(low, high, places, excluded), (low, high, excluded)
+        first, last = map(F, _inward(low, high, places, excluded))
+        assert (low < first if excluded == "low" else low <= first) and first <= last
+        assert (last < high if excluded == "high" else last <= high)
+    # A single point counts only where it has the decimals and is not excluded.
+    assert not _printable(F("2.5"), F("2.5"), 4, "low") and not _printable(F("2.5"), F("2.5"), 4, "high")
+    assert not _printable(F(1, 3), F(1, 3), 4) and not _printable(F("2.6"), F("2.5"), 4)
+    # The report and the page stop where they would print such a range.
+    for path, way in ((("shift",), "nearest"), (("other_rounding", "down", "ratio"), "down"),
+                      (("other_rounding", "up", "shift"), "up")):
+        p = copy.deepcopy(results["figure8_plot"])
+        _p(*path, value=NARROW[path[-1]] if way == "nearest" else NARROW[way, path[-1]])(p)
+        with pytest.raises(report.ReportError, match=re.escape(R_RANGES)):
+            report._figure8(p)
+    p = copy.deepcopy(results["figure8_plot"])
+    p["ratio"] = NARROW["ratio"]
+    with pytest.raises(page.ReportError, match=re.escape(P_PRINTED)):
+        page._plot_section({"figure8_plot": p}, 20)
+    # On the page the two ranges of the other ways of rounding are not printed, and it writes on.
+    p = copy.deepcopy(results["figure8_plot"])
+    p["other_rounding"]["down"]["shift"] = NARROW["down", "shift"]
+    assert page._plot_section({"figure8_plot": p}, 20)
+    # The ratio of §4 of the report is printed with five decimals in the same way.
+    narrow = copy.deepcopy(results)
+    narrow["a4"].update(low=F("1.001741"), high=F("1.001749"))
+    assert not narrow["a4"]["empty"]
+    with pytest.raises(report.ReportError, match="one ratio with five decimals fits all rows"):
+        report.markdown(data, narrow, statements.check(data), released, boards)
 
 
 def test_what_the_drawings_show_about_rounding_in_all_texts(read, results, section41):
@@ -776,16 +906,65 @@ def test_the_other_drawings_of_the_index_in_all_three_texts(read, results, secti
             "Other drawings of the index were not read for this, among them the two panels of Figure 6a for "
             "open-weights models and the index of the best models over time in Figures 1e, 1f, 6b and 6c."):
         assert sentence in report_text, sentence
+    # The whole sentence of each short text: which positions of Figure 7a, of how many, against what.
+    assert ("Figure 7a draws the index to two decimals. Its highest 20 positions are the 20 dots of Figure 8 rounded "
+            "to two decimals, to within 0.00001 point.") in read.text
+    assert ("Three other drawings carry the same 20 values. Figure 7a draws the index to two decimals, and its highest "
+            "20 positions match the 20 dots rounded to two decimals, to within 0.00001 point.") in readme
+    rows = p["rows"]
+    assert all(abs(row["figure7a_by_position"] - round(row["centre"], 2)) < F(1, 100000) for row in rows)
+    # The 20 positions are the highest of the 73: taken in the order of the rows they fall, as the dots do.
+    assert [row["figure7a_by_position"] for row in rows] == sorted((row["figure7a_by_position"] for row in rows), reverse=True)
+    assert [row["centre"] for row in rows] == sorted((row["centre"] for row in rows), reverse=True)
     for name, words in (("page", read.text), ("README", readme)):
-        assert "rounded to two decimals, to within 0.00001 point" in words, name
+        assert "lowest 20" not in words and "20 lowest" not in words, name
+        # What is sorted is the middles of the bars, and the dots are taken in the order of the rows.
         assert ("Figure 1a and the two panels of Figure 6a headed “All models” draw each model as a dot on a vertical "
-                "interval bar. In each of these three panels the middles of the 20 highest bars, taken from the top, "
-                "lie within 0.00004 point of the 20 dots of Figure 8.") in words, name
+                "interval bar. In each of these three panels the 20 highest middles of the bars, in descending order, "
+                "lie within 0.00004 point of the 20 dots of Figure 8 in the order of its rows.") in words, name
         assert "agree within" not in words and "agree with these centres within" not in words, name
         assert "Figures 1a and 6a draw each model" not in words and "their 20 highest bars" not in words, name
+        assert "taken from the top" not in words and "20 highest bars" not in words, name
     assert sorted(bars) == ["Figure 1a", "Figure 6a, by cost", "Figure 6a, by time"]
     assert [bars[name]["bars"] for name in sorted(bars)] == [71, 67, 67]
     assert "rounded to two decimals" in report_text and "agree within" not in report_text
+
+
+def test_what_the_texts_say_is_kept_of_the_drawings(results):
+    """The source notes and the README list what `results/stage_a.json` keeps of Figures 1a, 6a, 7a and 8."""
+    p = results["figure8_plot"]
+    assert len(p["tick_positions"]) == 3 and len(p["rows"]) == 20
+    assert all({"centre", "low", "high", "figure7a_by_position"} <= set(row) for row in p["rows"])
+    seen = p["figure7a_heights"]
+    assert len(seen["rows"]) == 17 and all(len(row["heights"]) == 3 for row in seen["rows"])
+    # Of the 73 positions of Figure 7a the 20 highest are kept, and the position of each matched model:
+    # 25 different ones, and no list of all 73.
+    kept = {row["figure7a_by_position"] for row in p["rows"]} | {row["index"] for row in seen["rows"]}
+    assert (p["figure7a_positions"], len(kept)) == (73, 25)
+
+    def lists(value):
+        if isinstance(value, dict):
+            return [found for item in value.values() for found in lists(item)]
+        if isinstance(value, (list, tuple)):
+            return [len(value)] + [found for item in value for found in lists(item)]
+        return []
+
+    assert max(lists(p)) == 20
+    # For Figures 1a and 6a: per panel a count, a page, two edges and two largest differences, and no bar.
+    for panel in p["panels_with_bars"].values():
+        assert sorted(panel) == ["bars", "left_edge", "max_difference", "max_tick_error", "page", "right_edge"]
+    assert sorted(p["figure11"]) == ["dot_minus_label", "dot_minus_weighted_labels", "half_width_minus_label"]
+    provenance, readme = hand_written("paper/PROVENANCE.md"), hand_written("README.md")
+    assert ("`results/stage_a.json` records under `stage_a.figure8_plot` the tick positions and the 20 calibrated "
+            "rows of Figure 8, the 20 highest of the 73 positions of Figure 7a and the heights of its 17 matched "
+            "models, summaries of the comparisons for Figures 1a, 6a and 11 (counts, largest differences and the "
+            "two edges between which each panel of Figures 1a and 6a was read, not each bar or tick) and the "
+            "optimization certificates.") in provenance
+    assert ("`stage_a.figure8_plot` in `results/stage_a.json` holds the ticks and the 20 rows read from Figure 8, "
+            "the 20 highest positions of Figure 7a and the heights of its 17 matched models, summaries of the "
+            "comparisons for Figures 1a, 6a and 11, the best shares and the exact bounds") in readme
+    for name, words in (("source notes", provenance), ("README", readme)):
+        assert "all 73 positions" not in words and "each of the 73" not in words, name
 
 
 def test_figure8_printed_ranges_lie_inside_the_exact_ones(read, results, section41):
@@ -863,9 +1042,11 @@ def test_readme_says_which_safeguards_the_planted_fault_check_takes_out():
     others = [(key, segment) for key, segment in calls(SRC / "report.py") if key not in section]
     typed = [find for _, name, find, _, _ in mutation_check.MUTATIONS if name == "report.py"]
     taken_out = [key for key, segment in others if any(segment in find for find in typed)]
-    assert (len(others), len(taken_out)) == (15, 2)
-    assert ("Of the fifteen other safeguards of `src/report.py` it takes out two. The other thirteen have no test "
+    assert (len(others), len(taken_out)) == (16, 4)
+    assert ("Of the sixteen other safeguards of `src/report.py` it takes out four. The other twelve have no test "
             "that makes them stop.") in hand_written("README.md")
+    assert ("Of the sixteen guards of\n`src/report.py` outside that section, four are taken out by entries typed\n"
+            "below; the other twelve have no test") in mutation_check.__doc__
     # Whole, one at a time: every safeguard of the three files that the README names, and of the report's section.
     whole = mutation_check.guard_mutations()
     assert {name for _, name, _, _, _ in whole} == {"report_bc.py", "page.py"}
@@ -893,19 +1074,20 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
                     ("page.py", "_plot_section", "test_page_plot_section_stops_on_a_changed_conclusion"))
                 for key, number, whole, changed in require_clauses(SRC / name, function)]
     expected += [("figure8.py", whole, changed, f"test_figure8_guard and {slug(key)} and {clause(number)}")
-                 for key, number, whole, changed in joined if key in several]
+                 for key, number, whole, changed in joined]
     found = [(name, find, replace, tests) for _, name, find, replace, tests in mutation_check.clause_mutations()]
     assert found == expected
-    # Counted here by file, so that a shorter list is seen: the requirements of the two sections, and the
-    # alternatives of those stops of the Figure 8 check that join more than one.
+    # Counted here by file, so that a shorter list is seen: the requirements of the two sections, and
+    # every alternative of every stop of the Figure 8 check, the stops with a single one among them.
     by_file = {name: sum(1 for entry in found if entry[0] == name) for name in ("report.py", "page.py", "figure8.py")}
-    assert by_file == {"report.py": 55, "page.py": 27, "figure8.py": 19}
+    assert by_file == {"report.py": 55, "page.py": 27, "figure8.py": 42}
+    assert (len({key for key, _, _, _ in joined}), len(several)) == (31, 8)
+    assert sum(1 for key, _, _, _ in joined if key in several) == 19
     # Each removal changes the text it is taken from, and no two are alike.
     assert all(find != replace for _, find, replace, _ in found) and len(set(found)) == len(found)
     # Only outermost conditions are separated. A stop whose one condition is built with `and` counts as one.
     stops_of = {key: [number for k, number, _, _ in joined if k == key] for key, _, _, _ in joined}
     for key in ("a model of Figures 8 and 12 stands at another index in Figure 7a",
-                "a fit under one-sided rounding lies exactly on the allowance",
                 "the two answers about the excluded end of a fit disagree"):
         assert stops_of[key] == [1], key
     # The four conditions of `_both_sides` are a helper's, not a safeguard's: four typed entries take them out.
@@ -915,64 +1097,389 @@ def test_the_planted_fault_check_takes_out_every_outermost_condition():
     for sentence in (
             "it also takes out one condition at a time: each alternative that a stop of the Figure 8 check joins "
             "with `or`, and each requirement that a safeguard of the two sections joins with `and`.",
-            "Only the outermost conditions are separated; one that is itself built from several is taken out as one.",
-            "Such a removal counts only if every test case written for that condition then fails because nothing "
+            "Only the outermost conditions are separated; one that is itself built from several is taken out as "
+            "one, and a safeguard with a single condition has that one.",
+            "Such a removal counts only if every test case selected for that condition then fails because nothing "
             "stopped.",
-            "For two conditions of the Figure 8 check that cannot be shown: a count of dots or of bars other than "
-            "20 leaves the two lists of rows unequal in length, and the next safeguard stops. For these two the "
-            "removal counts when every case fails by that safeguard. A failure by any other safeguard or by an "
-            "error is printed as such and does not count.",
-            "Where a safeguard is taken out whole, any failure of a case written for it counts, and the check "
-            "prints how each case failed.",
+            "Five conditions have no case of that kind: with one of them gone, an input that makes it hold is "
+            "still stopped. For a count of dots or of bars other than 20 in Figure 8 the next safeguard stops. "
+            "For panels of Figure 7a that disagree, and for a fit in which no share is left free, the code fails "
+            "with an error or a later safeguard stops, depending on the input. The fifth is the report's "
+            "requirement that not every row of Figure 11 has its model in Figure 7a: there the code fails with an "
+            "error for the results as the build stores them, not for every made-up input. The check names how the "
+            "cases written for each of the five end, and for them the removal counts when every case fails in "
+            "exactly the way named. A failure in any other way is printed as such and does not count.",
+            "Where a safeguard is taken out whole, one failing test among those selected for it is enough, also "
+            "when another of them was skipped. An error before or after the call of a selected test keeps a change "
+            "from counting. Under each change the check prints every selected test that did not pass, with how it "
+            "ended.",
+            "The tests write down which of them were selected for a change and what each did, and the check reads "
+            "that record. A change counts only if every selected test has a result, so a run that ends early does "
+            "not count.",
             "The four conditions of the helper that asks a spread to lie on both sides of zero and within half a "
             "point are taken out by four entries of their own."):
         assert sentence in readme, sentence
-    assert "each condition by itself" not in readme
-    # The conditions that a later safeguard backs: all of the Figure 8 check, each one in the list of removals.
-    assert sorted(mutation_check.BACKED) == [("expected 20 dots, bars and labels", 1),
-                                             ("expected 20 dots, bars and labels", 2)]
-    plot = {(key, number) for key, number, _, _ in joined if key in several}
-    assert set(mutation_check.BACKED) <= plot
+    assert "each condition by itself" not in readme and "prints how each case failed" not in readme
+    # The conditions that something else backs: each is a condition of the source, and what is named
+    # for it is the message of another safeguard of the same file or the name of an error.
+    backed = mutation_check.BACKED
+    assert sorted(backed) == [
+        ("plot", "Figure 7a panels disagree", 1),
+        ("plot", "every share is fixed and none is left to choose", 1),
+        ("plot", "expected 20 dots, bars and labels", 1), ("plot", "expected 20 dots, bars and labels", 2),
+        ("report", "the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows", 1)]
+    in_source = {"plot": {(key, number) for key, number, _, _ in joined},
+                 "report": {(key, number) for key, number, _, _ in require_clauses(SRC / "report.py", "_figure8")}}
+    assert all((key, number) in in_source[place] for place, key, number in backed)
     messages = {key for key, _, _ in stops(path, "PlotError")}
-    assert all(guard in messages for guards in mutation_check.BACKED.values() for guard in guards)
-    assert all(key not in guards for (key, _), guards in mutation_check.BACKED.items())
+    for (place, key, _), ways in backed.items():
+        assert ways and len(set(ways)) == len(ways)
+        for kind, what in ways:
+            assert kind in (mutation_check.OTHER, mutation_check.ERROR), key
+            if kind == mutation_check.OTHER:
+                assert place == "plot" and what in messages and what != key, key
+            else:
+                assert isinstance(getattr(__import__("builtins"), what), type), key
+    assert sum(1 for ways in backed.values() for kind, _ in ways if kind == mutation_check.ERROR) == 3
     assert ("a case for each outermost condition of each safeguard of the Figure 8 check"
             in hand_written("CREDITS.md"))
+    # The numbered cases of the Figure 8 check are the cases of these removals: one or more for every
+    # condition, and a case numbered 0 for none of them.
+    import test_figure8_guards
+    numbered = {(key, number) for key, number, _, _ in test_figure8_guards.CASES if number}
+    assert numbered == in_source["plot"]
+    assert "A case with a condition number is made so that nothing else stops it" in test_figure8_guards.__doc__
 
 
-def test_the_planted_fault_check_tells_how_a_test_failed():
-    """A removal of one condition counts when the case written for it fails because nothing stopped, and only
-    then; for a condition that a later safeguard always backs, when that safeguard stopped, and only then."""
-    import mutation_check
-    kinds = mutation_check.kinds
-    nothing = "FAILED tests/test_page.py::test_x[a-clause01_b] - Failed: DID NOT RAISE <class 'wording.ReportError'>"
-    other = "FAILED tests/test_page.py::test_x[a-clause01_c] - AssertionError: Regex pattern did not match."
-    crash = "FAILED tests/test_page.py::test_x[a-clause01_d] - IndexError: list index out of range"
-    assert kinds(f"{nothing}\n1 failed in 1.00s") == ["nothing stopped"]
-    assert kinds(f"{nothing}\n{other}\n{crash}\n3 failed") == ["nothing stopped", "another safeguard stopped", "an error"]
-    assert kinds("2 passed in 1.00s") == []
-    independent = mutation_check.independent
-    assert independent(1, "1 failed, 3 deselected in 1.00s", ["nothing stopped"])
-    assert independent(1, "4 failed, 300 deselected in 1.00s", ["nothing stopped"] * 4)
-    assert not independent(1, "1 failed, 1 passed in 1.00s", ["nothing stopped"])           # a case that still passes
-    assert not independent(1, "2 failed in 1.00s", ["nothing stopped", "another safeguard stopped"])
-    assert not independent(1, "1 failed in 1.00s", ["an error"])
-    assert not independent(1, "1 failed, 1 error in 1.00s", ["nothing stopped"])            # an error in the set-up
-    assert not independent(0, "2 passed in 1.00s", []) and not independent(1, "1 failed in 1.00s", [])
-    # Which safeguard stopped instead, as pytest prints it now and as it printed it before.
-    told = ("E       AssertionError: Regex pattern did not match.\n"
-            "E         Expected regex: 'missing\\\\ or\\\\ disordered\\\\ ticks'\n"
-            "E         Actual message: 'inconsistent tick spacing'\n" + other)
-    assert mutation_check.stopped_by(told) == ["inconsistent tick spacing"]
-    assert mutation_check.stopped_by("E        Regex: 'a'\nE        Input: 'dot outside bar'") == ["dot outside bar"]
-    backed = mutation_check.backed
-    later = ["another safeguard stopped"]
-    assert backed(1, "1 failed in 1.00s", later, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
-    assert not backed(1, "1 failed in 1.00s", later, ["dot outside bar"], ("inconsistent tick spacing",))
-    assert not backed(1, "1 failed in 1.00s", ["nothing stopped"], [], ("inconsistent tick spacing",))
-    assert not backed(1, "1 failed in 1.00s", ["an error"], [], ("inconsistent tick spacing",))
-    assert not backed(1, "1 failed, 1 passed in 1.00s", later, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
-    assert not backed(1, "2 failed in 1.00s", later * 2, ["inconsistent tick spacing"], ("inconsistent tick spacing",))
+def _record(outcome="failed", when="call", raised="", message="", inside="", inside_message=""):
+    """What `tests/conftest.py` writes down for one test."""
+    return {"when": when, "outcome": outcome, "raised": raised, "message": message,
+            "inside": inside, "inside_message": inside_message}
+
+
+def test_the_planted_fault_check_tells_how_a_test_ended():
+    """From the record of one test: passed, skipped, stopped by nothing, by another safeguard, by an assertion or by an error."""
+    import mutation_check as m
+    assert m.how(_record("passed")) == (m.PASSED, "")
+    assert m.how(_record("skipped", when="setup", raised="Skipped", message="no PDF")) == (m.SKIPPED, "")
+    assert m.how(_record(when="setup", raised="ValueError", message="in a fixture")) == (m.BEFORE, "ValueError")
+    assert m.how(_record(when="teardown", raised="OSError", message="in a fixture")) == (m.AFTER, "OSError")
+    assert m.how(_record(raised="Failed", message="DID NOT RAISE <class 'wording.ReportError'>")) == (m.NOTHING, "")
+    mismatch = "Regex pattern did not match.\n  Expected regex: 'missing\\\\ or'\n  Actual message: 'inconsistent tick spacing'"
+    # The error that stopped is taken as pytest keeps it, not from the text of pytest's own message.
+    assert m.how(_record(raised="AssertionError", message=mismatch, inside="PlotError",
+                         inside_message="dot outside bar")) == (m.OTHER, "dot outside bar")
+    # Without it (an older pytest), from the text: as pytest prints it now and as it printed it before.
+    assert m.how(_record(raised="AssertionError", message=mismatch)) == (m.OTHER, "inconsistent tick spacing")
+    older = "Regex pattern did not match.\n Regex: 'a'\n Input: 'dot outside bar'"
+    assert m.how(_record(raised="AssertionError", message=older)) == (m.OTHER, "dot outside bar")
+    assert m.how(_record(raised="AssertionError", message="assert 1 == 2")) == (m.ASSERTION, "")
+    assert m.how(_record(raised="KeyError", message="'k'")) == (m.ERROR, "KeyError")
+    # A failure that only quotes the words of a missing stop is no missing stop.
+    assert m.how(_record(raised="AssertionError", message="assert 'DID NOT RAISE' in text")) == (m.ASSERTION, "")
+
+
+def _run_of(*cases, code=1, without_result=0, summary="made up"):
+    """A run in which the selected tests ended like this, the last `without_result` of them not at all."""
+    import mutation_check as m
+    tests = tuple(f"tests/test_x.py::test_x[case{number}]" for number in range(len(cases) + without_result))
+    return m.Run(code, summary, tests, dict(zip(tests, cases)))
+
+
+def test_the_planted_fault_check_counts_only_a_run_of_every_selected_test():
+    """A change is caught by a failing test only if every selected test has a result; a removal of one
+    condition, only if each of them failed because nothing stopped; a backed one, only in the way named."""
+    import mutation_check as m
+    nothing, passed, skipped = (m.NOTHING, ""), (m.PASSED, ""), (m.SKIPPED, "")
+    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError")
+    full = _run_of(nothing, nothing, nothing, nothing)
+    assert m.unfinished(full) == [] and m.caught(full) and m.independent(full)
+    # The reader's example: four tests selected, and the run stopped after the first failure.
+    early = _run_of(nothing, without_result=3)
+    assert len(m.unfinished(early)) == 3 and not m.caught(early) and not m.independent(early)
+    assert not m.backed(_run_of(other, without_result=1), (other,))
+    # Any failure in a call catches a change; one that takes out a condition asks more.
+    for run in (_run_of(nothing, passed), _run_of(nothing, skipped), _run_of(nothing, other), _run_of(crash),
+                _run_of((m.ASSERTION, ""))):
+        assert m.caught(run) and not m.independent(run), run.cases
+    assert not m.independent(_run_of(nothing, nothing, without_result=1))
+    # Not caught: nothing failed, nothing was selected, an error before a test, or pytest did not end as after failures.
+    assert not m.caught(_run_of(passed, passed, code=0)) and not m.caught(_run_of(code=1))
+    assert not m.caught(_run_of(nothing, (m.BEFORE, "ValueError"))) and not m.caught(_run_of(passed, skipped, code=0))
+    assert not m.caught(_run_of(nothing, (m.AFTER, "OSError"))) and not m.independent(_run_of(nothing, (m.AFTER, "OSError")))
+    assert not m.caught(_run_of(nothing, code=2)) and not m.caught(_run_of(nothing, code=0))
+    # Backed: every test in exactly one of the ways named. The message is compared whole.
+    assert m.backed(_run_of(other, other), (other,)) and m.backed(_run_of(crash), (crash,))
+    assert m.backed(_run_of(other, crash), (other, crash))
+    for run in (_run_of(other, nothing), _run_of(other, passed), _run_of(other, skipped), _run_of(crash),
+                _run_of((m.OTHER, "it is not true that dot and bar rows do not align here")),
+                _run_of((m.OTHER, "dot outside bar")), _run_of((m.ERROR, "TypeError"))):
+        assert not m.backed(run, (other,)), run.cases
+    assert not m.backed(_run_of((m.ERROR, "TypeError")), (crash,))
+
+
+def test_the_planted_fault_check_applies_its_rule_to_each_change(tmp_path):
+    """`_one` and `check` with made-up runs: what is asked of a change depends on what the plan says of it."""
+    import mutation_check as m
+    plan = m.scheduled()
+    assert len({entry[0] for entry, _, _ in plan}) == len(plan)
+    by_label = {entry[0]: (entry, alone, ways) for entry, alone, ways in plan}
+    # The plan: every removal of one condition is marked as such, and nothing else is.
+    conditions = {label for label, _, _, _, _ in m.clause_mutations()}
+    assert {label for label, (_, alone, _) in by_label.items() if alone} == conditions and len(conditions) == 124
+    named = {label: ways for label, (_, _, ways) in by_label.items() if ways}
+    assert named == {f"{place} condition {number} removed: {key}": ways for (place, key, number), ways in m.BACKED.items()}
+    assert set(named) <= conditions and len(named) == 5
+    assert [entry for entry, _, _ in plan] == (m.MUTATIONS + m.guard_mutations() + m.section_guard_mutations()
+                                               + m.plot_guard_mutations() + m.clause_mutations() + m.script_mutations())
+    assert [entry for entry, _, _ in m.scheduled(node=False)] == [entry for entry, _, _ in plan][:-len(m.script_mutations())]
+    typed = by_label["K4 accepts decimals"]
+    whole = by_label["plot guard removed: dot outside bar"]
+    single = by_label["plot condition 1 removed: dot outside bar"]
+    one_of_several = by_label["plot condition 2 removed: missing or disordered ticks"]
+    counted = by_label["plot condition 1 removed: expected 20 dots, bars and labels"]
+    looked_up = by_label["plot condition 1 removed: Figure 7a panels disagree"]
+    assert (typed[1:], whole[1:]) == ((False, ()), (False, ()))
+    assert (single[1:], one_of_several[1:]) == ((True, ()), (True, ()))
+    assert counted[1:] == (True, ((m.OTHER, "dot and bar rows do not align"),))
+    assert looked_up[1:] == (True, ((m.ERROR, "KeyError"),))
+    nothing, passed = (m.NOTHING, ""), (m.PASSED, "")
+    other, crash = (m.OTHER, "dot and bar rows do not align"), (m.ERROR, "KeyError")
+    asked = []
+
+    def answer(run):
+        def made_up(copy, tests):
+            # What the copy holds at this moment: the next change is made in the same folder.
+            asked.append((copy, tests, {path.name: path.read_text(encoding="utf-8") for path in copy.glob("*.py")}))
+            return run
+        return made_up
+
+    def one(planned, run):
+        return m._one(tmp_path / "project", *planned, run=answer(run))
+
+    # A typed change and a safeguard taken out whole: any failure in a call counts.
+    for planned in (typed, whole):
+        for run in (_run_of(nothing), _run_of(other, passed), _run_of(crash, (m.SKIPPED, ""))):
+            ok, said = one(planned, run)
+            assert ok and said.startswith("caught"), (planned[0][0], said)
+        assert one(planned, _run_of(passed, code=0))[1].startswith("NOT CAUGHT")
+    # The change was made in the copy that the tests were run against, and the tests named for it were asked for.
+    copy, tests, files = asked[0]
+    entry = typed[0]
+    assert tests == entry[4] and copy == tmp_path / "project" / "src"
+    for path in SRC.glob("*.py"):
+        unchanged = path.read_text(encoding="utf-8")
+        if path.name == entry[1]:
+            assert unchanged.count(entry[2]) == 1 and files[path.name] == unchanged.replace(entry[2], entry[3]) != unchanged
+        else:
+            assert files[path.name] == unchanged, path.name
+    # One condition, of a safeguard with one condition and of one with several: every test, and nothing else stopping.
+    for planned in (single, one_of_several):
+        assert one(planned, _run_of(nothing, nothing)) == (True, f"caught       {planned[0][0]}  [made up]\n"
+                                                           "                 nothing stopped  <-  tests/test_x.py::test_x[case0]\n"
+                                                           "                 nothing stopped  <-  tests/test_x.py::test_x[case1]")
+        for run in (_run_of(nothing, other), _run_of(nothing, crash), _run_of(nothing, passed), _run_of(nothing, (m.SKIPPED, ""))):
+            ok, said = one(planned, run)
+            assert not ok and said.startswith("NOT ALONE"), said
+        # Which test ended how is printed, also for the one that passed.
+        ok, said = one(planned, _run_of(nothing, other))
+        assert said.splitlines()[1:] == [
+            "                 nothing stopped  <-  tests/test_x.py::test_x[case0]",
+            "                 another safeguard stopped: dot and bar rows do not align  <-  tests/test_x.py::test_x[case1]"]
+        # The reader's example: the run ended after the first of four.
+        ok, said = one(planned, _run_of(nothing, without_result=3, summary="1 failed, 427 deselected in 17.90s"))
+        assert not ok and said.startswith("INCOMPLETE") and "[1 failed, 427 deselected in 17.90s]" in said
+        assert said.count("no result  <-  ") == 3 and said.count("nothing stopped  <-  ") == 1
+        assert one(planned, _run_of(code=5))[1].startswith("INCOMPLETE")          # nothing selected at all
+    # A backed condition: only the way named.
+    assert one(counted, _run_of(other, other))[0] and one(looked_up, _run_of(crash))[0]
+    for planned, run in ((counted, _run_of(nothing)), (counted, _run_of(crash)), (counted, _run_of(other, passed)),
+                         (counted, _run_of((m.OTHER, "it is not true that dot and bar rows do not align here"))),
+                         (looked_up, _run_of(other)), (looked_up, _run_of((m.ERROR, "TypeError"))), (looked_up, _run_of(nothing))):
+        ok, said = one(planned, run)
+        assert not ok and said.startswith("NOT AS NAMED"), said
+    assert one(counted, _run_of(other, without_result=1))[1].startswith("INCOMPLETE")
+    # A change whose text is not in the file is not made and not counted.
+    gone = (("made up", "figure8.py", "no such line of code", "pass", "test_x"), False, ())
+    assert one(gone, _run_of(nothing)) == (False, "NOT APPLIED  made up: the text was found 0 times")
+    # `check` gives every change of a plan to `_one` with what the plan says of it, and keeps the order.
+    some = [typed, single, counted, looked_up, one_of_several]
+    del asked[:]
+    results = m.check(some, [tmp_path / "a", tmp_path / "b"], run=answer(_run_of(other)))
+    assert [ok for ok, _ in results] == [True, False, True, False, False]
+    for (_, said), verdict in zip(results, ("caught", "NOT ALONE", "caught", "NOT AS NAMED", "NOT ALONE"), strict=True):
+        assert said.startswith(verdict + " "), said
+    assert [said.splitlines()[0].split("  [")[0].split("  ", 1)[1].strip() for _, said in results] == [
+        entry[0] for entry, _, _ in some]
+    assert sorted(tests for _, tests, _ in asked) == sorted(entry[4] for entry, _, _ in some)
+    assert {copy.parent.name for copy, _, _ in asked} == {"a", "b"}
+
+
+def test_the_planted_fault_check_runs_its_whole_plan_by_its_rule(monkeypatch, capsys, tmp_path):
+    """`main` itself, with made-up runs in place of pytest: it takes the plan from `scheduled`, asks of
+    each change what the plan says of it, and ends with an error unless every change counted."""
+    import mutation_check as m
+    by_label = {entry[0]: (entry, alone, ways) for entry, alone, ways in m.scheduled()}
+    typed, single = by_label["K4 accepts decimals"], by_label["plot condition 1 removed: dot outside bar"]
+    counted = by_label["plot condition 1 removed: expected 20 dots, bars and labels"]
+    nothing, other = (m.NOTHING, ""), (m.OTHER, "dot and bar rows do not align")
+    asked_for = []
+    monkeypatch.setattr(m, "NEEDED", [])
+    monkeypatch.setattr(m, "WORKERS", 2)
+    monkeypatch.setattr(m, "scheduled", lambda node=True: (asked_for.append(node), [typed, single, counted])[1])
+
+    def runs(unchanged, answers):
+        def made_up(copy, tests, options=()):
+            return unchanged if tests is None else answers[tests]
+        monkeypatch.setattr(m, "_run", made_up)
+        code = m.main()
+        return code, capsys.readouterr().out
+
+    passing = _run_of((m.PASSED, ""), (m.PASSED, ""), (m.SKIPPED, ""), code=0, summary="2 passed, 1 skipped")
+    good = {typed[0][4]: _run_of(other), single[0][4]: _run_of(nothing, nothing), counted[0][4]: _run_of(other, other)}
+    code, out = runs(passing, good)
+    assert code == 0 and asked_for == [bool(shutil.which("node"))]
+    assert "unchanged copy: 2 passed, 1 skipped" in out and "3 of 3 changes were caught" in out
+    assert "2 of them take out one condition" in out and "for the 1 conditions that BACKED names" in out
+    assert [line.split("  ")[0] for line in out.splitlines() if line[:1] in "cNI"] == ["caught", "caught", "caught"]
+    # What the plan says of each change reaches the rule: the same three runs with one answer exchanged.
+    for label, answer, verdict in ((single, _run_of(nothing, other), "NOT ALONE"),
+                                   (single, _run_of(nothing, without_result=1), "INCOMPLETE"),
+                                   (counted, _run_of(nothing, nothing), "NOT AS NAMED"),
+                                   (counted, _run_of(other, (m.ERROR, "KeyError")), "NOT AS NAMED"),
+                                   (typed, _run_of((m.PASSED, ""), code=0), "NOT CAUGHT")):
+        code, out = runs(passing, {**good, label[0][4]: answer})
+        assert code == 1 and "2 of 3 changes were caught" in out, verdict
+        assert [line for line in out.splitlines() if line.startswith(verdict)] != [], verdict
+    # An unchanged copy that does not pass, or did not run to its end, ends the check before any change.
+    for unchanged in (_run_of((m.PASSED, ""), nothing), _run_of((m.PASSED, ""), without_result=1, code=0),
+                      _run_of(code=0), _run_of((m.PASSED, ""), (m.BEFORE, "ValueError")), _run_of((m.PASSED, ""), code=2)):
+        code, out = runs(unchanged, good)
+        assert code == 1 and "the unchanged copy does not pass" in out and "changes were caught" not in out
+    # A change of the plan whose text is no longer in the code ends it too.
+    monkeypatch.setattr(m, "scheduled", lambda node=True: (_ for _ in ()).throw(ValueError("entries do not apply")))
+    assert runs(passing, good) == (1, "entries do not apply\n")
+
+
+def test_the_record_of_a_test_is_its_call_or_what_kept_it_from_its_call():
+    """What `tests/conftest.py` writes down for one test, from the reports that pytest makes of its
+    three steps. The hook is called here with made-up reports."""
+    import conftest
+    import mutation_check as m
+    from types import SimpleNamespace as Made
+
+    def kept(*steps, record="a file"):
+        """The entry for one test after these steps, each (step, outcome, error or None)."""
+        results, real = {"selected": [], "results": {}}, (conftest.RECORD, conftest._record)
+        # The real record of this session is put back before this test ends, so its own entry is not lost.
+        conftest.RECORD, conftest._record = record, results
+        try:
+            for when, outcome, error in steps:
+                call = Made(excinfo=Made(value=error) if error is not None else None)
+                hook = conftest.pytest_runtest_makereport(Made(nodeid="a test"), call)
+                next(hook)
+                with pytest.raises(StopIteration):
+                    hook.send(Made(get_result=lambda: Made(when=when, outcome=outcome)))
+        finally:
+            conftest.RECORD, conftest._record = real
+        return results["results"].get("a test")
+
+    ok = lambda when: (when, "passed", None)        # noqa: E731
+    assert m.how(kept(ok("setup"), ok("call"), ok("teardown"))) == (m.PASSED, "")
+    assert kept(ok("setup"), ok("call"), ok("teardown"))["when"] == "call"
+    assert m.how(kept(("setup", "skipped", pytest.skip.Exception("no PDF")), ok("teardown"))) == (m.SKIPPED, "")
+    assert m.how(kept(("setup", "failed", ValueError("in a fixture")), ok("teardown"))) == (m.BEFORE, "ValueError")
+    assert m.how(kept(ok("setup"), ("call", "failed", KeyError("k")), ok("teardown"))) == (m.ERROR, "KeyError")
+    # Another safeguard stopped: pytest keeps the error that it saw inside its own.
+    seen = AssertionError("Regex pattern did not match.\n  Expected regex: 'a'\n  Actual message: 'b'")
+    seen.__context__ = figure8.PlotError("dot outside bar")
+    entry = kept(ok("setup"), ("call", "failed", seen), ok("teardown"))
+    assert (entry["inside"], entry["inside_message"]) == ("PlotError", "dot outside bar")
+    assert m.how(entry) == (m.OTHER, "dot outside bar")
+    # An error after a call that passed takes the place of the call; after a call that failed it does not.
+    assert m.how(kept(ok("setup"), ok("call"), ("teardown", "failed", OSError("x")))) == (m.AFTER, "OSError")
+    assert m.how(kept(ok("setup"), ("call", "failed", KeyError("k")), ("teardown", "failed", OSError("x")))) == (m.ERROR, "KeyError")
+    # Without a file named by the check nothing is kept.
+    assert kept(ok("setup"), ("call", "failed", KeyError("k")), ok("teardown"), record=None) is None
+
+
+def test_a_removal_of_one_condition_selects_the_cases_written_for_it():
+    """For each removal of one condition the planted-fault check names three words, and pytest selects
+    the tests whose names hold all three. Those are the cases written for that condition in the three
+    lists, all of them, and no other test of the suite. Which tests the words select is worked out
+    here from the names of all collected tests; pytest is asked once, for those names."""
+    import mutation_check as m
+    import test_figure8_guards
+    collected = m._run(SRC, None, ("--collect-only",)).selected
+    assert len(collected) > 400 and len(set(collected)) == len(collected)
+    lists = {"test_figure8_guard": ("tests/test_figure8_guards.py", test_figure8_guards.CASES),
+             "test_figure8_report_stops_on_a_changed_conclusion": ("tests/test_page.py", REPORT_PLOT_CASES),
+             "test_page_plot_section_stops_on_a_changed_conclusion": ("tests/test_page.py", PAGE_PLOT_CASES)}
+    removals, seen = m.clause_mutations(), set()
+    assert len(removals) == 124
+    for label, _, _, _, words in removals:
+        test, of_guard, of_condition = words.split(" and ")
+        file, cases = lists[test]
+        meant = {f"{file}::{test}[{slug(key)}-{clause(number)}{name}]" for key, number, name, _ in cases
+                 if slug(key) == of_guard and clause(number) == of_condition}
+        selected = {node for node in collected if all(word.lower() in node.lower() for word in (test, of_guard, of_condition))}
+        assert meant and selected == meant, label
+        assert not meant & seen, label
+        seen |= meant
+    # Every numbered case of the three lists belongs to one removal, and every one of them is collected.
+    assert len(seen) == sum(1 for _, cases in lists.values() for _, number, _, _ in cases if number)
+    assert seen <= set(collected)
+
+
+def test_the_planted_fault_check_sorts_what_real_tests_do(tmp_path):
+    """Three removals made for real in a copy of the code, each with the tests that pytest then selects
+    and runs: one that nothing else stops, one that the next safeguard stops and one that ends in an
+    error. The last two are asked here without what `BACKED` says of them, so they do not count.
+
+    The three are stops of the reading of the PDF, and their cases need nothing but the PDF. So the
+    stand-in project folder gets those of the check's files that are here; the released package,
+    which the whole check needs, can be absent."""
+    import mutation_check as m
+    by_label = {entry[0]: entry for entry, _, _ in m.scheduled(node=False)}
+    project = tmp_path / "project"
+    for name in m.NEEDED:
+        if (ROOT / name).is_file():
+            (project / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, project / name)
+    assert (project / "paper" / source.PDF.name).is_file()
+    case = "  <-  tests/test_figure8_guards.py::test_figure8_guard["
+    ok, said = m._one(project, by_label["plot condition 1 removed: dot outside bar"], True)
+    assert ok and said.startswith("caught ") and "[1 failed, " in said.splitlines()[0]
+    assert said.splitlines()[1:] == [f"                 nothing stopped{case}dot_outside_bar-clause01_a_bar_that_begins_at_its_dot]"]
+    ok, said = m._one(project, by_label["plot condition 1 removed: expected 20 dots, bars and labels"], True)
+    assert not ok and said.startswith("NOT ALONE ")
+    assert said.splitlines()[1:] and all(
+        line.startswith(f"                 another safeguard stopped: dot and bar rows do not align{case}"
+                        "expected_20_dots_bars_and_labels-clause01_") for line in said.splitlines()[1:])
+    ok, said = m._one(project, by_label["plot condition 1 removed: Figure 7a panels disagree"], True, ((m.ERROR, "TypeError"),))
+    assert not ok and said.startswith("NOT AS NAMED ")
+    assert said.splitlines()[1:] == [f"                 an error: KeyError{case}figure_7a_panels_disagree-clause01_one_panel_moved]"]
+    # With what `BACKED` names for it the same removal counts.
+    assert m.BACKED["plot", "Figure 7a panels disagree", 1] == ((m.ERROR, "KeyError"),)
+
+
+def test_the_planted_fault_check_reads_what_each_selected_test_did(monkeypatch):
+    """A real run as the check starts it, on the unchanged code. Two tests are selected. Both get a result,
+    whatever options stand in the environment; in a run that ends before them, neither does."""
+    import mutation_check as m
+    quick = "test_a_fit_without_any_error_is_proved_as_well or test_on_the_allowance_a_fit_counts_where"
+    monkeypatch.setenv("PYTEST_ADDOPTS", "--collect-only")      # options from outside are not passed on
+    run = m._run(SRC, quick)
+    assert run.code == 0 and len(run.selected) == 2 and all("test_figure8_guards.py::" in test for test in run.selected)
+    assert set(run.cases) == set(run.selected) and set(run.cases.values()) == {(m.PASSED, "")}
+    assert m.unfinished(run) == [] and not m.caught(run)
+    assert "2 passed" in run.summary and "deselected" in run.summary
+    # The same selection in a run that ends after collecting: the two tests are known and have no result.
+    ended = m._run(SRC, quick, ("--collect-only",))
+    assert ended.selected == run.selected and ended.cases == {} and m.unfinished(ended) == list(run.selected)
+    assert not m.caught(ended) and not m.independent(ended)
+    # Nothing is left behind in the project folder.
+    assert not list(ROOT.glob("record*.json")) and not (ROOT / "src" / "record.json").exists()
 
 
 def test_what_was_not_seen_is_the_signal_scores(read, rendered):
@@ -1021,8 +1528,22 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "Read of those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25.",
                    "Correction after that read: Claude Fable 5.2 in Claude Code, 2026-12-25.",
                    "Second read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25.",
-                   "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers of Figure 10"):
+                   "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. Third read of the corrections: "
+                   "GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude Fable 5.2 in Claude Code, "
+                   "2026-12-25. The numbers of Figure 10"):
         assert footer in read.text, footer
+    # The whole list of the footer, in order: who did what. Every read is the reader's model's and
+    # every correction the writer's.
+    footer = read.text[read.text.index("Idea: GPT-6.3 Astra in Codex, 2026-12-18."):]
+    reader, writer = "GPT-6.3 Astra in Codex", "Claude Fable 5.2 in Claude Code"
+    assert re.findall(r"([A-Z][^:.]*): ([^,]+), 2026-12-", footer) == [
+        ("Idea", reader), ("Audit and this page", writer), ("Reader before release", reader),
+        ("Revision with the check of the dots and further checks of three board dates", reader),
+        ("Review and correction of that revision", writer),
+        ("Read of those corrections, with two further readings of the PDF", reader),
+        ("Correction after that read", writer), ("Second read of the corrections", reader),
+        ("Correction after it", writer), ("Third read of the corrections", reader),
+        ("Correction after that one", writer)]
     for name, words in texts.items():
         assert "the board checks" not in words and "checks of the dots and of the board dates" not in words, name
         assert "recomputed its numbers" not in words and "recomputed their numbers" not in words, name
@@ -1042,8 +1563,20 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "All 17 held, two of them in part, and it corrected them.",
                    "the tests solve it again with a second solver when SciPy is installed",
                    "The corrections of the 17 points of this read were read again by the reader's model, in the "
-                   "session of its revision. The corrections of the 16 points of that second read have been checked "
-                   "only within the writer's model family.",
+                   "session of its revision. The corrections of the 16 points of that second read were read by the "
+                   "reader's model as well, in a new session. The corrections of the 20 points of that third read "
+                   "have been checked only within the writer's model family.",
+                   "**GPT-6.3 Astra in Codex** read the corrections of its 16 points on 2026-12-25, this time in a "
+                   "new session without the history of the earlier ones and without access to the web.",
+                   "The writer's model wrote the brief for this read and started the session with the Codex "
+                   "command-line program; the brief gave no reason for any change and no conclusion.",
+                   "It was not given the writer's check of its 16 points or the report of the fresh reader; what this "
+                   "file then said of them was among the files.",
+                   "**Claude Fable 5.2 in Claude Code** checked each of the 20 points against the files on the same day",
+                   "All 20 held, and it corrected them.",
+                   "**Claude Sonnet 5.6 in Claude Code** read the corrections of the 20 points on the same day, in a "
+                   "new session",
+                   "The writer's model checked each against the files and corrected all ten.",
                    "It was not given the writer's review or any separate account of the changes. One of the files "
                    "themselves, this file as it then stood, gives the reason for the correction of the name.",
                    "**Claude Sonnet 5.6 in Claude Code** read the corrections of the 16 points on the same day, in a "
@@ -1072,8 +1605,37 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
         assert ("GPT-6.3 Astra in Codex then read those corrections as well, in the session in which it had made its "
                 "revision") in texts[name], name
         assert "16 further points" in texts[name], name
+        assert "GPT-6.3 Astra in Codex read those corrections too, in a new session" in texts[name], name
         assert "Those last corrections have been checked only within the writer's model family." in texts[name], name
         assert "the other model family has not checked those two" not in texts[name], name
+    # Each account says of each round of points who read and who corrected: the reader's model read, and
+    # the writer's model checked and corrected. The whole clause is compared, with its subject.
+    # The first round of corrections, with its subject.
+    assert ("Claude Fable 5.2 then reviewed that revision, recomputed those additions with separate code and "
+            "corrected eight points; two of those corrections add to the analysis of the dots.") in texts["README.md"]
+    for name in ("report", "page"):
+        assert ("Claude Fable 5.2 then reviewed those additions, recomputed them with separate code and corrected "
+                "eight points; two of those corrections add to the analysis of the dots") in texts[name], name
+    for name in ("README.md", "report", "page"):
+        assert len(re.findall(r"corrected eight points", texts[name])) == 1, name
+    for name in ("README.md", "page"):
+        assert ("and returned 16 further points, which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in "
+                "Codex read those corrections too, in a new session, and returned 20 more points, which Claude "
+                "Fable 5.2 checked and corrected as well. Those last corrections") in texts[name], name
+        assert ("Claude Fable 5.2 checked the 17 points, repeated the two readings with its own code and corrected "
+                "all 17.") in texts[name], name
+    assert ("recomputed the numbers then in §4.1 and returned 16 further points. Claude Fable 5.2 checked them and "
+            "corrected all 16. GPT-6.3 Astra in Codex read those corrections too, in a new session, recomputed the "
+            "numbers then in §4.1 and returned 20 more points. Claude Fable 5.2 checked them and corrected all 20. "
+            "Those last corrections") in texts["report"]
+    for name in ("README.md", "report", "page", "CREDITS.md"):
+        for gone in ("Astra checked and corrected", "Astra in Codex checked and corrected", "Astra corrected",
+                     "Codex corrected", "Astra checked them and corrected", "Codex checked them and corrected"):
+            assert gone not in texts[name], (name, gone)
+        # Whoever “checked … and corrected”, in any of these forms, is the writer's model.
+        for who in re.findall(r"(.{36})checked (?:them |each of the \d+ points [^.]*?\. All \d+ held, )?and "
+                              r"(?:it )?corrected", texts[name]):
+            assert who.rstrip().endswith(("Claude Fable 5.2", "Claude Fable 5.2 in Claude Code**")), (name, who)
     # The earlier read recomputed what §4.1 then held; the section has gained numbers since.
     assert "recomputed the numbers then in §4.1 with code of its own that reads the drawings from the PDF" in texts["report"]
     # §4.1 gained numbers after each of the two reads, so neither is said to have recomputed “the numbers of §4.1”.
@@ -1086,11 +1648,21 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     assert "no explanation of the changes accompanied the files" not in texts["CREDITS.md"]
 
 
+# A declaration that sets a text size: `font-size` or the short form `font`, in capitals or not,
+# with or without space before the colon.
+SIZE = re.compile(r"(?:^|;)\s*font(?:-size)?\s*:\s*([^;]+)", flags=re.I)
+
+
+def _plain(css: str) -> str:
+    """Style rules or declarations without their comments."""
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+
 def _sized(style: str) -> dict[str, str]:
     """The rules of a style sheet that set a text size, by selector."""
     sized = {}
-    for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", style, flags=re.S)):
-        size = re.search(r"(?:^|;)\s*font(?:-size)?:\s*([^;]+)", declarations)
+    for selector, declarations in re.findall(r"([^{}]+)\{([^{}]*)\}", _plain(style)):
+        size = SIZE.search(declarations)
         if size:
             sized[selector.strip()] = size.group(1).strip()
     return sized
@@ -1126,8 +1698,7 @@ def _inline_sizes(text: str) -> list[tuple[str, str]]:
     parser.feed(text)
     assert len(parser.found) == 1 and not parser.open
     assert [tag for tag, _, _ in parser.found[0]] == ["html", "body", "main", "figure", "p"]
-    return [(tag, style) for tag, _, style in parser.found[0]
-            if re.search(r"(?:^|;)\s*font(?:-size)?\s*:", style, flags=re.I)]
+    return [(tag, style) for tag, _, style in parser.found[0] if SIZE.search(_plain(style))]
 
 
 def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
@@ -1143,6 +1714,12 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
         ("p", "color:red; font: 9px serif")]
     assert _inline_sizes(text.replace(figure, '<figure class="errors" style="FONT-SIZE:21px">')) == [
         ("figure", "FONT-SIZE:21px")]
+    # Spelt with space before the colon, or after a comment.
+    for spelt in ("font-size : 21px", "color:red; /* bigger */ font-size: 21px", "color:red;/**/FONT :9px serif"):
+        assert _inline_sizes(text.replace(figure, f'<figure class="errors" style="{spelt}">')) == [("figure", spelt)]
+        assert _inline_sizes(text.replace('<main id="main">', f'<main id="main" style="{spelt}">')) == [("main", spelt)]
+    assert text.count('<main id="main">') == 1
+    assert _inline_sizes(text.replace(figure, '<figure class="errors" style="color:red; /* font-size: 21px */">')) == []
     style = text[text.index("<style>") + len("<style>"):text.index("</style>")]
     assert text.count("<style>") == 1 and "<link" not in text.replace('<link rel="icon"', "")
     assert ".errors .soft { margin: 4px 0 0; }" in style
@@ -1159,6 +1736,16 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
     assert box in style
     assert ".errors" in _sized(style.replace(box, box.replace("margin: 20px 0;", "font-size: 21px; margin: 20px 0;")))
     assert ".errors .soft" in _sized(style.replace(".errors .soft { margin", ".errors .soft { font-size: .9em; margin"))
+    # A rule of its own for the figure, spelt in other valid ways: the reader's examples.
+    caption = ".errors figcaption {"
+    assert style.count(caption) == 1
+    for rule, selector in (("figure.errors { font-size : 21px; }", "figure.errors"),
+                           ("figure.errors { FONT-SIZE: 21px; }", "figure.errors"),
+                           ("main { color: red; /* bigger */ font-size: 21px }", "main"),
+                           ("p.soft{font :9px serif}", "p.soft")):
+        assert _sized(style.replace(caption, f"{rule}\n{caption}")).get(selector), rule
+    # A size that is only named in a comment sets none.
+    assert _sized(style.replace(caption, f"figure.errors {{ /* font-size: 21px; */ }}\n{caption}")) == _sized(style)
 
 
 def test_page_carries_the_disclosure_and_the_limits(read):
@@ -1692,6 +2279,11 @@ def _no_exception_to_the_stated_slopes(parts):
     parts[3]["post_hoc"]["december_17"]["index_on_blocks"]["exceptions"].clear()
 
 
+def _no_ratio_with_five_decimals(parts):
+    """Ratios that fit all rows remain, but none of them has five decimals."""
+    parts[1]["a4"].update(low=F("1.001741"), high=F("1.001749"))
+
+
 def _six_weights_out_of_reach_in_the_returned_set_only(parts):
     for row in parts[1]["figure8_plot"]["six"]["label_out_of_reach"]:
         row["in_every_best_set"] = False
@@ -1706,7 +2298,7 @@ PAGE_GUARDS = [
     ("two different rows set the ends of the constant's range", _same_row_sets_both_ends),
     ("the constant of the middle button lies strictly inside the test for every row of the page",
      _a("a3", "low", value=F(5, 2))),
-    ("one ratio fits every row of the page", _a("a4", "empty", value=True)),
+    ("one ratio with five decimals fits every row of the page", _no_ratio_with_five_decimals),
     ("rounding of the printed tool weights closes no row of the page", _a("a5", 0, "no_solution", value=False)),
     ("free tool weights that fit lie away from Table 4 for Execute and Web retrieval",
      _a("a6", "ranges", "Execute", value=(F(5, 100), F(7, 100)))),
@@ -1724,6 +2316,8 @@ PAGE_GUARDS = [
      _an_old_tool_board_runs_past_the_change),
     ("changing weights alone exceeds the assumed allowance of the plot check",
      _a("figure8_plot", "nine", "minimax", value=F(3, 5))),
+    ("the range of the addition and that of the multiplier each hold a number with the decimals of the page",
+     _a("figure8_plot", "shift", value=(F("0.50001"), F("0.50005")))),
     ("the highest positions of Figure 7a are the dots of the page rounded to two decimals",
      _a("figure8_plot", "figure7a_rounded_matches", value=19)),
     ("the highest bars of Figures 1a and 6a stand at the dots of the page",

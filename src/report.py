@@ -15,8 +15,8 @@ import report_bc
 import source
 
 
-from wording import (ReportError, _above, _below, _both_sides, _d, _down, _listed, _require,  # noqa: F401
-                     _signed, _up)  # ReportError is used by build.py
+from wording import (ReportError, _above, _both_sides, _d, _down, _inward, _listed, _printable,  # noqa: F401
+                     _require, _signed, _up)  # ReportError is used by build.py
 
 
 def _rows(numbers: list[int]) -> str:
@@ -47,7 +47,7 @@ def _figure8(p: dict) -> list[str]:
     _require(p["n"] == 20 and not p["rank_mismatches"] and p["max_alignment_error"] < half
              and allowance == Fraction(1, 10) and budget == half + allowance
              and six["minimax"] > nine["minimax"] and nine["minimax"] > budget
-             and not six["fits"] and not nine["fits"] and lo < hi and rlo < rhi,
+             and not six["fits"] and not nine["fits"],
              "the Figure 8 sensitivity check rules out weights alone under the stated assumptions")
     _require(p["figure7a_rounded_matches"] == p["n"] and p["figure7a_grid_error"] < figure8.GRID_ERROR
              and p["max_figure7a_error"] <= figure8.GRID / 2 + figure8.GRID_ERROR,
@@ -70,9 +70,13 @@ def _figure8(p: dict) -> list[str]:
              "the nine weights that fit under rounding down leave room for every printed index")
     _require(six["minimax"] < 1,
              "the best six tool weights leave less than one point in every row")
-    _require(down["shift"][0] < down["shift"][1] and down["ratio"][0] < down["ratio"][1]
-             and up["shift"][0] < up["shift"][1] and up["ratio"][0] < up["ratio"][1],
-             "an addition and a multiplier exist under rounding down and under rounding up")
+    # The six ranges of the last paragraph, each with the decimals and the excluded end that
+    # `ends` prints it with. A range can hold values and none with the decimals printed; its
+    # two printed ends would then pass each other.
+    _require(_printable(lo, hi, 4) and _printable(rlo, rhi, 6)
+             and _printable(*down["shift"], 4, "low") and _printable(*down["ratio"], 6, "low")
+             and _printable(*up["shift"], 4, "high") and _printable(*up["ratio"], 6, "high"),
+             "each range of an addition or of a multiplier holds a number with the decimals that are printed")
     # Rows whose printed index no best set of these weights gives (see `figure8._labels_out_of_reach`).
     far_six = [row for row in six["label_out_of_reach"] if row["in_every_best_set"]]
     far_nine = [row for row in nine["label_out_of_reach"] if row["in_every_best_set"]]
@@ -115,10 +119,10 @@ def _figure8(p: dict) -> list[str]:
     def ends(way, excluded=None):
         """The two ranges of one way of rounding, each end rounded inward. Rounded down the
         lower end of each range does not fit, rounded up the upper end (`figure8._ranges`):
-        that end is printed as the next number inside, also when it has no further digits."""
-        low, high = (_above if excluded == "low" else _up), (_below if excluded == "high" else _down)
-        return (f"between about {low(way['shift'][0], 4)} and {high(way['shift'][1], 4)}",
-                f"between about {low(way['ratio'][0], 6)} and {high(way['ratio'][1], 6)}")
+        that end is printed as the next number inside, also when it has no further digits.
+        A safeguard above asks that the two printed ends of each range lie in it."""
+        shift, ratio = _inward(*way["shift"], 4, excluded), _inward(*way["ratio"], 6, excluded)
+        return (f"between about {shift[0]} and {shift[1]}", f"between about {ratio[0]} and {ratio[1]}")
 
     def far(rows):
         """The rows out of reach, each with its weighted labels over all best sets and its printed index."""
@@ -290,6 +294,11 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     n = len(g)
     out: list[str] = []
     w = out.append
+    # The range of the constant is printed with two decimals, in the summary below, in §4 and
+    # in §12. An end between two hundredths would be printed as a number that can lie outside
+    # the range.
+    _require((a3["low"] * 100).denominator == 1 and (a3["high"] * 100).denominator == 1,
+             "the ends of the constant's range are whole hundredths, as they are printed")
 
     w("# Results")
     w("")
@@ -339,7 +348,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       "the heights of Figure 7a. Claude Fable 5.2 checked the 17 points, repeated the two readings with its "
       "own code and corrected all 17. GPT-6.3 Astra in Codex then read those corrections as well, "
       "in the session in which it had made its revision, recomputed the numbers then in §4.1 and returned "
-      "16 further points. Claude Fable 5.2 checked them and corrected all 16. Those last corrections "
+      "16 further points. Claude Fable 5.2 checked them and corrected all 16. GPT-6.3 Astra in Codex "
+      "read those corrections too, in a new session, recomputed the numbers then in §4.1 and returned "
+      "20 more points. Claude Fable 5.2 checked them and corrected all 20. Those last corrections "
       "have been checked only within the writer's model family. So "
       "every part of this audit was written by one of the two models in rows 1 and 2 of "
       "Figure 10, and every check of it came from their two model families. `CREDITS.md` "
@@ -466,9 +477,10 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"is enough to pass the test on print. It does not show that the published scores "
       f"were made by adding one.")
     w("")
-    _require(not a4["empty"], "one ratio fits all rows")
+    # Printed with five decimals, each end rounded inward: the two printed ends must lie in the range.
+    _require(_printable(a4["low"], a4["high"], 5), "one ratio with five decimals fits all rows")
     w(f"**One scale factor.** If the index is the weighted mean times one ratio, all "
-      f"{n} rows fit for any ratio from {_up(a4['low'], 5)} to {_down(a4['high'], 5)}. "
+      f"{n} rows fit for any ratio from {' to '.join(_inward(a4['low'], a4['high'], 5))}. "
       f"These ends are rounded inward; the exact ends are "
       f"{a4['low'].numerator}/{a4['low'].denominator} and "
       f"{a4['high'].numerator}/{a4['high'].denominator}. The 20 indexes run from "

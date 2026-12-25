@@ -7,9 +7,32 @@ the code pins: the PDF, the frozen pre-registration, the stored boards with
 their manifest, the pinned files of the released code and what the second
 command wrote. The whole test suite must pass on the unchanged copy. Then, for
 each entry below, one guard is removed or one constant is changed in a fresh
-copy and the named tests are run against it. The entry counts as caught when
-a named test runs and fails; an error while a test is set up does not count.
-Nothing in the project folder is changed.
+copy and the named tests are run against it. Nothing in the project folder is
+changed.
+
+What counts. `tests/conftest.py` writes down which tests pytest selected and
+what each of them did, and the check reads that record, not the summary that
+pytest prints. An entry counts as caught when every selected test has a result
+and one of them failed in its call. A run that ended before a selected test
+had its result counts as not caught and is printed as INCOMPLETE, so a run
+that stops at the first failure cannot stand for all its cases. An error
+before a test is called or after its call (in a fixture) is no failure of the
+test, and with one among the selected tests the entry counts as not caught. A
+skipped test is no failure either; it does not keep an entry from counting
+when another selected test failed, except under the stricter rule below.
+Options that pytest would take from the variable `PYTEST_ADDOPTS` are not
+passed on.
+
+Under each entry the check prints every selected test that did not pass, with
+how it ended: nothing stopped (pytest's “DID NOT RAISE”), another safeguard
+stopped (with its message), an assertion failed, an error (with its name),
+skipped, or an error before the test or after it.
+
+The tests of an entry are those that pytest selects for the expression named
+with it. The check does not compare them with a list of the tests meant. For
+the entries that take out one condition a test makes that comparison
+(`test_a_removal_of_one_condition_selects_the_cases_written_for_it`); for the
+entries typed below the expression is all there is.
 
 Besides the entries typed below, every `_require(...)` call of
 `src/report_bc.py` and of `src/page.py` is found by reading the file and taken
@@ -28,27 +51,33 @@ Figure 8 section of the report and those of the same section of the page
 (`page._plot_section`). A condition here is an outermost one: an alternative
 that an `if ...: raise` joins with `or`, or a requirement that a `_require`
 call joins with `and`. One that is itself built from several is taken out as
-one. Such a removal counts only when every test case written for that
-condition fails because nothing stopped (pytest's “DID NOT RAISE”). When a
-later guard stops instead, or the code runs into an error, the case does not
-show that this one condition is needed; the line then says which of the two
-it was, and the entry counts as not caught.
+one, and a guard with a single condition has that one. Such a removal counts
+only when every test selected for that condition has a result and each failed
+because nothing stopped. When a later guard stops instead, or the code runs
+into an error, the case does not show that this one condition is needed, and
+the entry counts as not caught (NOT ALONE).
 
-For two conditions of `src/figure8.py` that cannot be shown: a count of dots
-or of bars other than 20 in Figure 8 leaves the rows of the dots and the rows
-of the bars unequal in number, and the next guard stops whatever the input.
-`BACKED` names these two conditions with that guard. For them the removal
-counts when every case fails by that guard, and by nothing else.
+A few conditions have no case of that kind: with the condition gone, an input
+that makes it hold is still stopped by something else, a later guard or an
+error of the code. For the conditions of `src/figure8.py` among them that is
+so for every input, though which of the two stops can depend on the input.
+For the one of the report it is so for results as the build stores them,
+where the distance to the nearest model of an unmatched row is absent when no
+row is unmatched; a made-up input that keeps a distance there would go
+through. `BACKED` names for each of them how the cases written for it end: at
+a later guard, by its message, or in an error of the code, by its name. For
+them the removal counts when every selected test failed in exactly that way;
+anything else is printed as NOT AS NAMED.
 
-For a guard taken out whole the line says in the same words how its cases
-failed, and any failure counts.
-The guards of `src/report_bc.py` and the other guards
-of `src/page.py` are taken out whole only. Of the fifteen guards of
-`src/report.py` outside that section, two are taken out by entries typed
-below; the other thirteen have no test that makes them stop, and no entry.
+For a guard taken out whole, any failure of a selected test in its call
+counts. The guards of `src/report_bc.py` and the other guards
+of `src/page.py` are taken out whole only. Of the sixteen guards of
+`src/report.py` outside that section, four are taken out by entries typed
+below; the other twelve have no test that makes them stop, and no entry.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -56,6 +85,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -64,13 +94,35 @@ from guards import calls, clause, require_clauses, slug, stop_clauses, stops  # 
 from page_changes import SCRIPT_CHANGES  # noqa: E402
 
 WORKERS = 4
-# Conditions of the guards of `src/figure8.py` that a later guard backs: (message of the guard, number of
-# the condition) -> the messages of the guards that stop the same input once the condition is taken out.
+# How a selected test can end.
+PASSED, SKIPPED = "passed", "skipped"
+BEFORE, AFTER = "an error before the test", "an error after the test"
+NOTHING, OTHER = "nothing stopped", "another safeguard stopped"
+ASSERTION, ERROR = "an assertion failed", "an error"
+FAILURES = (NOTHING, OTHER, ASSERTION, ERROR)
+# Conditions whose cases are still stopped when the condition is gone, each with how its
+# cases then end, letter for letter: (place, message of the guard, number of the condition) ->
+# the ways in which its cases may then fail. The place is "plot" for `src/figure8.py` and
+# "report" for the Figure 8 section of the report.
 BACKED = {
     # With 20 bars, a number of dots other than 20 gives a list of their rows that is not as long as
     # the list of the rows of the bars, and with 20 dots a number of bars other than 20 does.
-    ("expected 20 dots, bars and labels", 1): ("dot and bar rows do not align",),
-    ("expected 20 dots, bars and labels", 2): ("dot and bar rows do not align",),
+    ("plot", "expected 20 dots, bars and labels", 1): ((OTHER, "dot and bar rows do not align"),),
+    ("plot", "expected 20 dots, bars and labels", 2): ((OTHER, "dot and bar rows do not align"),),
+    # Each panel has 73 distinct positions by then. Where another panel differs from the first, a
+    # position of the first is missing there, and looking up its height fails. That is how the
+    # case ends, which moves a mark of the second panel. Where the first panel itself is changed,
+    # a later guard on its positions can stop before the lookup.
+    ("plot", "Figure 7a panels disagree", 1): ((ERROR, "KeyError"),),
+    # With no free share there is no smallest one to look at, and the code fails there when the
+    # fixed shares sum to one, as the nine ninths of the case do. With another sum the guard on
+    # the solver's answer stops before that.
+    ("plot", "every share is fixed and none is left to choose", 1): ((ERROR, "ValueError"),),
+    # With a model for every row no row is without one, so the build keeps no distance to the
+    # nearest model of such a row (`None`), and the sentence that prints it fails. This is so for
+    # results as the build stores them; an input that kept a number there would go through.
+    ("report", "the weighted heights of Figure 7a give the dots of Figure 11 for most of its rows", 1):
+        ((ERROR, "TypeError"),),
 }
 REVISION = "3d1ce1904b8452159035df739af7ec47b849c77b"
 # Every file the code pins or reads, copied beside the copy of `src/`.
@@ -161,6 +213,15 @@ MUTATIONS = [
      "    _require(len(a7[\"fits\"]) == len(a7[\"rows\"]), \"the Alignment Index fits in every row\")",
      "    pass",
      "test_report_stops_when_the_alignment_control_fails"),
+    ("report guard on the printed ends of the ratio removed", "report.py",
+     "    _require(_printable(a4[\"low\"], a4[\"high\"], 5), \"one ratio with five decimals fits all rows\")",
+     "    pass",
+     "test_report_stops_when_no_ratio_with_five_decimals_fits"),
+    ("report guard on the hundredths of the constant removed", "report.py",
+     "    _require((a3[\"low\"] * 100).denominator == 1 and (a3[\"high\"] * 100).denominator == 1,\n"
+     "             \"the ends of the constant's range are whole hundredths, as they are printed\")",
+     "    pass",
+     "test_report_stops_when_an_end_of_the_constant_is_no_whole_hundredth"),
     ("worst rank ignores models outside the figure", "stage_a.py",
      "        reaching = [name for name, (_, hi) in others if hi >= low]",
      "        reaching = []",
@@ -189,9 +250,16 @@ MUTATIONS = [
     ("a threshold at an excluded end is taken as reached", "figure8.py",
      "    beyond = bool(open_end) and room == 0 and t >= HALF\n", "    beyond = False\n",
      "test_a_threshold_must_be_exceeded"),
-    ("a fit on the allowance is refused for rounding to nearest too", "figure8.py",
-     "    if open_end and t == HALF + PLOT_ALLOWANCE:", "    if t == HALF + PLOT_ALLOWANCE:",
-     "test_on_the_allowance_a_fit_counts_only_where_both_ends_can_be_reached"),
+    ("a fit on the allowance counts whatever the excluded end", "figure8.py",
+     "t < budget or (t == budget and not beyond)", "t <= budget",
+     "test_on_the_allowance_a_fit_counts_where_the_allowance_itself_is_enough"),
+    ("a fit on the allowance never counts", "figure8.py",
+     "t < budget or (t == budget and not beyond)", "t < budget",
+     "test_on_the_allowance_a_fit_counts_where_the_allowance_itself_is_enough"),
+    ("a row with no error at all is given one sign only", "figure8.py",
+     "    active = [(i, s) for i, e in enumerate(residuals) for s in (1, -1) if s * e == t]",
+     "    active = [(i, 1 if e >= 0 else -1) for i, e in enumerate(residuals) if abs(e) == t]",
+     "test_a_fit_without_any_error_is_proved_as_well"),
     ("the printed index left out of the count of rows", "figure8.py",
      "        low = max(mean + middle - HALF, dot - PLOT_ALLOWANCE, label - HALF)\n"
      "        high = min(mean + middle + HALF, dot + PLOT_ALLOWANCE, label + HALF)",
@@ -242,27 +310,30 @@ MUTATIONS = [
      'far_six = [row for row in six["label_out_of_reach"] if row["in_every_best_set"]]',
      'far_six = list(six["label_out_of_reach"])',
      "test_figure8_report_stops_on_a_changed_conclusion and six_only_in_the_set_returned"),
-    ("report prints the excluded low end of an addition as it stands", "report.py",
-     "{low(way['shift'][0], 4)}", "{_up(way['shift'][0], 4)}",
+    ("an excluded lower end of a range is printed as it stands", "wording.py",
+     '(_above if excluded == "low" else _up)(low, places)', "_up(low, places)",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
-    ("report prints the excluded high end of an addition as it stands", "report.py",
-     "{high(way['shift'][1], 4)}", "{_down(way['shift'][1], 4)}",
+    ("an excluded upper end of a range is printed as it stands", "wording.py",
+     '(_below if excluded == "high" else _down)(high, places)', "_down(high, places)",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
-    ("report prints the excluded low end of a multiplier as it stands", "report.py",
-     "{low(way['ratio'][0], 6)}", "{_up(way['ratio'][0], 6)}",
+    ("report prints the addition of rounding down without its excluded end", "report.py",
+     "{ends(down, 'low')[0]}", "{ends(down)[0]}",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
-    ("report prints the excluded high end of a multiplier as it stands", "report.py",
-     "{high(way['ratio'][1], 6)}", "{_down(way['ratio'][1], 6)}",
+    ("report prints the multiplier of rounding up without its excluded end", "report.py",
+     "{ends(up, 'high')[1]}", "{ends(up)[1]}",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("a printed number is worked out as a binary fraction", "wording.py",
+     '    return ("-" if count < 0 else "") + str(whole) + (f".{rest:0{places}d}" if places else "")',
+     '    return f"{count / 10 ** places:.{places}f}"',
+     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
+    ("a range whose printed ends pass each other is called printable", "wording.py",
+     "    return Fraction(first) <= Fraction(last)", "    return True",
+     "test_a_range_without_a_number_of_the_printed_decimals_has_no_printed_ends"),
     ("page prints a tolerance below zero", "page.py",
      '(max(fit["excess_over_rounding"], 0), 6)', '(fit["excess_over_rounding"], 6)',
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
     ("report prints a threshold that has to be exceeded as it stands", "report.py",
      '(_above if fit["tolerance_must_exceed_it"] else _up)', "_up",
-     "test_a_number_that_must_not_be_reached_is_printed_past_it"),
-    ("report prints an excluded end of a range as it stands", "report.py",
-     'low, high = (_above if excluded == "low" else _up), (_below if excluded == "high" else _down)',
-     "low, high = _up, _down",
      "test_a_number_that_must_not_be_reached_is_printed_past_it"),
     ("page prints a threshold that has to be exceeded as it stands", "page.py",
      '(_above if fit["tolerance_must_exceed_it"] else _up)', "_up",
@@ -311,12 +382,16 @@ MUTATIONS = [
     ("a spread may reach half a point above its labels", "wording.py",
      ' and spread["max"] > 0 and spread["max"] < half', ' and spread["max"] > 0',
      "stops_on_a_changed_conclusion and max_at_half"),
-    ("report rounds the low end of an addition outward", "report.py",
-     "{low(way['shift'][0], 4)}", "{_d(way['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
-    ("report rounds the high end of an addition outward", "report.py",
-     "{high(way['shift'][1], 4)}", "{_d(way['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
-    ("report rounds the high end of a multiplier outward", "report.py",
-     "{high(way['ratio'][1], 6)}", "{_d(way['ratio'][1], 6)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("the lower end of a range is rounded to the nearest", "wording.py",
+     '(_above if excluded == "low" else _up)(low, places)', '(_above if excluded == "low" else _d)(low, places)',
+     "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("the upper end of a range is rounded to the nearest", "wording.py",
+     '(_below if excluded == "high" else _down)(high, places)', '(_below if excluded == "high" else _d)(high, places)',
+     "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report gives the addition of rounding down for rounding to nearest", "report.py",
+     "{ends(p)[0]}", "{ends(down)[0]}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("report gives the multiplier of rounding up for rounding to nearest", "report.py",
+     "{ends(p)[1]}", "{ends(up)[1]}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("report prints a tolerance that is not enough", "report.py",
      'return (_above if fit["tolerance_must_exceed_it"] else _up)(fit["excess_over_rounding"], 6)',
      'return _d(fit["excess_over_rounding"], 6)',
@@ -376,10 +451,10 @@ MUTATIONS = [
      ".errors { margin: 20px 0; padding: 16px; background: var(--wash); }",
      ".errors { font-size: 21px; margin: 20px 0; padding: 16px; background: var(--wash); }",
      "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
-    ("page rounds the low end of the addition outward", "page.py",
-     "{_up(p['shift'][0], 4)}", "{_d(p['shift'][0], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
-    ("page rounds the high end of the addition outward", "page.py",
-     "{_down(p['shift'][1], 4)}", "{_d(p['shift'][1], 4)}", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("page gives the addition of rounding down for rounding to nearest", "page.py",
+     "_inward(*p['shift'], 4)", "_inward(*down['shift'], 4)", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
+    ("page gives the multiplier of rounding up for rounding to nearest", "page.py",
+     "_inward(*p['ratio'], 6)", "_inward(*up['ratio'], 6)", "test_figure8_printed_ranges_lie_inside_the_exact_ones"),
     ("the note under the error chart gets a size of its own", "page_template.html",
      ".errors .soft { margin: 4px 0 0; }", ".errors .soft { font-size: .9em; margin: 4px 0 0; }",
      "test_the_note_under_the_error_chart_has_the_size_of_the_page"),
@@ -539,16 +614,16 @@ MUTATIONS = [
      "id=\"set-mid\">",
      "test_the_controls_are_written_for_the_range_of_the_script"),
     ("page: the lower end of the multipliers that fit is rounded to the nearest", "page.py",
-     "{_up(a4['low'], 5)}",
-     "{_d(a4['low'], 5)}",
+     "{' to '.join(_inward(a4['low'], a4['high'], 5))}",
+     "{_d(a4['low'], 5)} to {_down(a4['high'], 5)}",
      "test_range_ends_are_rounded_so_that_the_sentence_holds"),
     ("page: the least weight of Execute is rounded to the nearest", "page.py",
      "{_down(execute[0], 3)}",
      "{_d(execute[0], 3)}",
      "test_range_ends_are_rounded_so_that_the_sentence_holds"),
     ("report: the upper end of the ratios that fit is rounded to the nearest", "report.py",
-     "{_down(a4['high'], 5)}",
-     "{_d(a4['high'], 5)}",
+     "{' to '.join(_inward(a4['low'], a4['high'], 5))}",
+     "{_up(a4['low'], 5)} to {_d(a4['high'], 5)}",
      "test_range_ends_are_rounded_so_that_the_sentence_holds"),
     ("report: the largest difference of the half-widths is rounded to the nearest", "report_bc.py",
      "{_up(c4['half_width_largest_difference'], 2)}",
@@ -657,10 +732,10 @@ def clause_mutations() -> list[tuple[str, str, str, str, str]]:
 
     In the Figure 8 section of the report and of the page a condition joined with
     `and` is replaced by `True`. In figure8.py a condition joined with `or` is
-    replaced by `False`; a guard with a single condition is left to
-    `plot_guard_mutations`. The test cases written for the condition must fail,
-    each because nothing stopped (`independent`) or, for a condition of
-    `BACKED`, because the guard named there stopped (`backed`).
+    replaced by `False`. A guard with a single condition gives one entry. The
+    tests selected for the condition must fail, each because nothing stopped
+    (`independent`) or, for a condition of `BACKED`, in the way named there
+    (`backed`).
     """
     found = []
     for what, name, function, test in (
@@ -669,11 +744,9 @@ def clause_mutations() -> list[tuple[str, str, str, str, str]]:
         found += [(f"{what} condition {number} removed: {key}", name, whole, changed,
                    f"{test} and {slug(key)} and {clause(number)}")
                   for key, number, whole, changed in require_clauses(ROOT / "src" / name, function)]
-    joined = stop_clauses(ROOT / "src" / "figure8.py", "PlotError")
-    several = {key for key, number, _, _ in joined if number > 1}
     found += [(f"plot condition {number} removed: {key}", "figure8.py", whole, changed,
                f"test_figure8_guard and {slug(key)} and {clause(number)}")
-              for key, number, whole, changed in joined if key in several]
+              for key, number, whole, changed in stop_clauses(ROOT / "src" / "figure8.py", "PlotError")]
     return found
 
 
@@ -683,56 +756,112 @@ def script_mutations() -> list[tuple[str, str, str, str, str]]:
             for label, find, replace in SCRIPT_CHANGES]
 
 
-def kinds(output: str) -> list[str]:
-    """How each failed test failed, read from the lines of pytest's short summary."""
-    found = []
-    for line in output.splitlines():
-        if line.startswith("FAILED "):
-            found.append("nothing stopped" if "DID NOT RAISE" in line
-                         else "another safeguard stopped" if "Regex pattern did not match" in line
-                         else "an error")
-    return found
+def scheduled(node: bool = True) -> list[tuple[tuple[str, str, str, str, str], bool, tuple]]:
+    """Every change of a run with what is asked of it: (entry, whether it takes out one
+    condition, the ways in which its cases must fail where `BACKED` names the condition)."""
+    by_condition = clause_mutations()
+    alone = {label for label, _, _, _, _ in by_condition}
+    named = {f"{place} condition {number} removed: {key}": ways for (place, key, number), ways in BACKED.items()}
+    if not set(named) <= alone:
+        raise ValueError(f"BACKED names conditions that the source does not have: {sorted(set(named) - alone)}")
+    entries = MUTATIONS + guard_mutations() + section_guard_mutations() + plot_guard_mutations() + by_condition
+    if node:
+        entries = entries + script_mutations()
+    return [(entry, entry[0] in alone, named.get(entry[0], ())) for entry in entries]
 
 
-def independent(code: int, summary: str, how: list[str]) -> bool:
-    """Every selected test ran and failed, and each of them because nothing stopped."""
-    return (code == 1 and "failed" in summary and "error" not in summary and "passed" not in summary
-            and bool(how) and set(how) == {"nothing stopped"})
+class Run(NamedTuple):
+    """One run of pytest: its exit code, the last line it printed, the tests it selected, and
+    for each test that has a result how it ended and with what."""
+    code: int
+    summary: str
+    selected: tuple[str, ...]
+    cases: dict[str, tuple[str, str]]
 
 
-def stopped_by(output: str) -> list[str]:
-    """The messages that stopped where another one was expected.
+def how(result: dict) -> tuple[str, str]:
+    """How one test ended, from what `tests/conftest.py` wrote down for it, and with what:
+    the message of the safeguard that stopped where another was expected, or the name of the error."""
+    if result["outcome"] == "passed":
+        return PASSED, ""
+    if result["outcome"] == "skipped":
+        return SKIPPED, ""
+    if result["when"] != "call":
+        return (AFTER if result["when"] == "teardown" else BEFORE), result["raised"]
+    if result["raised"] == "Failed" and result["message"].startswith("DID NOT RAISE"):
+        return NOTHING, ""
+    if result["raised"] == "AssertionError" and result["message"].startswith("Regex pattern did not match"):
+        # `pytest.raises` saw the expected kind of error with another message. That error is kept
+        # inside the one pytest raises; an older pytest gives its message only in the text.
+        return OTHER, result["inside_message"] if result["inside"] else stopped_by(result["message"])
+    if result["raised"] == "AssertionError":
+        return ASSERTION, ""
+    return ERROR, result["raised"]
 
-    pytest prints each on a line of its own, as `Actual message: '...'` (as `Input: '...'` before version 8.4).
-    """
-    found = []
-    for line in output.splitlines():
+
+def stopped_by(message: str) -> str:
+    """The message that stopped where another one was expected, from the text of pytest's own error:
+    a line `Actual message: '...'` (`Input: '...'` before pytest 8.4)."""
+    for line in message.splitlines():
         for mark in ("Actual message:", "Input:"):
-            if line.startswith("E ") and mark in line:
-                found.append(line.split(mark, 1)[1].strip().strip("'\""))
-                break
-    return found
+            if mark in line:
+                return line.split(mark, 1)[1].strip()[1:-1]
+    return ""
 
 
-def backed(code: int, summary: str, how: list[str], messages: list[str], guards: tuple[str, ...]) -> bool:
-    """Every selected test ran and failed, each because one of these later guards stopped, and nothing else."""
-    return (code == 1 and "failed" in summary and "error" not in summary and "passed" not in summary
-            and bool(how) and set(how) == {"another safeguard stopped"} and len(messages) == len(how)
-            and all(any(guard in message for guard in guards) for message in messages))
+def unfinished(run: Run) -> list[str]:
+    """The selected tests without a result: the run ended before them."""
+    return [test for test in run.selected if test not in run.cases]
 
 
-def _run(copy: Path, tests: str | None) -> tuple[int, str, list[str], list[str]]:
-    # A wide terminal, so that pytest does not shorten the lines of its summary.
-    env = dict(os.environ, ARENA_AUDIT_SRC=str(copy), COLUMNS="1000")
+def caught(run: Run) -> bool:
+    """Every selected test has a result, one of them failed in its call, and none met an error
+    before its call or after it. A skipped test among them does not change that."""
+    kinds = [kind for kind, _ in run.cases.values()]
+    return (run.code == 1 and bool(run.selected) and not unfinished(run)
+            and BEFORE not in kinds and AFTER not in kinds and any(kind in FAILURES for kind in kinds))
+
+
+def independent(run: Run) -> bool:
+    """Every selected test has a result and failed, each because nothing stopped."""
+    return caught(run) and all(run.cases[test] == (NOTHING, "") for test in run.selected)
+
+
+def backed(run: Run, ways: tuple[tuple[str, str], ...]) -> bool:
+    """Every selected test has a result and failed, each in one of the ways named and in no other:
+    the same kind of end, with the same message or the same error, letter for letter."""
+    return caught(run) and all(run.cases[test] in ways for test in run.selected)
+
+
+def told(run: Run) -> list[str]:
+    """One line for each selected test that did not pass, with how it ended."""
+    lines = []
+    for test in run.selected:
+        kind, what = run.cases.get(test, ("no result", ""))
+        if kind != PASSED:
+            lines.append(f"                 {kind}{': ' + what if what else ''}  <-  {test}")
+    return lines
+
+
+def _run(copy: Path, tests: str | None, options: tuple[str, ...] = ()) -> Run:
+    """Run the tests against a copy of `src/`. `options` are further options for pytest; the check
+    itself passes none, and a test of this function uses them to end a run early."""
+    # A wide terminal, so that pytest does not shorten its last line. Options from outside
+    # (`PYTEST_ADDOPTS`, such as `-x`) are not passed on: the run is the one written here.
+    env = {name: value for name, value in os.environ.items() if name != "PYTEST_ADDOPTS"}
     command = [sys.executable, "-I", "-B", "-m", "pytest", "tests", "-q",
-               "-p", "no:cacheprovider"]
+               "-p", "no:cacheprovider", *options]
     if tests:
         command += ["-k", tests]
-    # Only the last line is read, and it is ASCII. A byte that this process cannot decode
-    # (the two can differ in their text encoding) must not end the run.
-    run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
+    with tempfile.TemporaryDirectory() as folder:
+        record = Path(folder) / "record.json"
+        env.update(ARENA_AUDIT_SRC=str(copy), ARENA_AUDIT_RECORD=str(record), COLUMNS="1000")
+        # A byte that this process cannot decode (the two can differ in their text encoding) must not end the run.
+        run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, errors="replace")
+        seen = json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {"selected": [], "results": {}}
     lines = run.stdout.strip().splitlines()
-    return run.returncode, lines[-1] if lines else "", kinds(run.stdout), stopped_by(run.stdout)
+    return Run(run.returncode, lines[-1] if lines else "", tuple(seen["selected"]),
+               {test: how(result) for test, result in seen["results"].items()})
 
 
 def _project(tmp: str, number: int) -> Path:
@@ -744,10 +873,15 @@ def _project(tmp: str, number: int) -> Path:
     return project
 
 
-def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool,
-         guards: tuple[str, ...] = ()) -> tuple[bool, str]:
-    """`alone`: the entry takes out one condition, and counts only if its cases fail because nothing
-    stopped, or, where `guards` are named, because one of these later guards stopped."""
+def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool, ways: tuple = (),
+         run=None) -> tuple[bool, str]:
+    """Make one change in a fresh copy of `src/`, run the tests named for it and say whether it counts.
+
+    `alone`: the entry takes out one condition, and counts only if every test selected for it
+    failed because nothing stopped, or, where `ways` are named, in one of those ways.
+    `run` stands in for `_run` in the tests of this function.
+    """
+    run = run or _run
     label, name, find, replace, tests = entry
     copy = project / "src"
     if copy.exists():
@@ -758,20 +892,26 @@ def _one(project: Path, entry: tuple[str, str, str, str, str], alone: bool,
     if text.count(find) != 1:
         return False, f"NOT APPLIED  {label}: the text was found {text.count(find)} times"
     path.write_bytes(text.replace(find, replace).encode("utf-8"))
-    code, summary, how, messages = _run(copy, tests)
-    # A caught change is a test that ran and failed. An error while setting a
-    # test up does not count.
-    caught = code == 1 and "failed" in summary and "error" not in summary
-    told = ""
-    if alone or "guard removed" in label:
-        told = "  {" + ", ".join(f"{how.count(kind)} {kind}" for kind in sorted(set(how))) + "}"
-    if guards:
-        told += f"  backed by: {'; '.join(sorted(set(messages)))}"
-        if caught and not backed(code, summary, how, messages, guards):
-            return False, f"NOT AS NAMED {label}  [{summary.strip('= ')}]{told}"
-    elif alone and caught and not independent(code, summary, how):
-        return False, f"NOT ALONE    {label}  [{summary.strip('= ')}]{told}"
-    return caught, f"{'caught     ' if caught else 'NOT CAUGHT '}  {label}  [{summary.strip('= ')}]{told}"
+    result = run(copy, tests)
+    ok = caught(result)
+    verdict = "caught     " if ok else "NOT CAUGHT "
+    if unfinished(result) or not result.selected:
+        ok, verdict = False, "INCOMPLETE "
+    elif ok and ways and not backed(result, ways):
+        ok, verdict = False, "NOT AS NAMED"
+    elif ok and alone and not ways and not independent(result):
+        ok, verdict = False, "NOT ALONE  "
+    return ok, "\n".join([f"{verdict}  {label}  [{result.summary.strip('= ')}]", *told(result)])
+
+
+def check(plan: list, projects: list[Path], run=None) -> list[tuple[bool, str]]:
+    """Every change of the plan in turn, shared out over the stand-in project folders."""
+    def work(number: int) -> list[tuple[int, bool, str]]:
+        return [(i, *_one(projects[number], *plan[i], run=run)) for i in range(number, len(plan), len(projects))]
+
+    with ThreadPoolExecutor(len(projects)) as pool:
+        results = sorted(item for part in pool.map(work, range(len(projects))) for item in part)
+    return [(ok, line) for _, ok, line in results]
 
 
 def main() -> int:
@@ -782,43 +922,37 @@ def main() -> int:
             print(f"  {name}")
         print("README, 'Run it', says where the PDF and the released package come from")
         return 1
-    by_condition = clause_mutations()
-    entries = MUTATIONS + guard_mutations() + section_guard_mutations() + plot_guard_mutations() + by_condition
-    alone = {label for label, _, _, _, _ in by_condition}
-    later = {f"plot condition {number} removed: {key}": guards for (key, number), guards in BACKED.items()}
-    if not set(later) <= alone:
-        print(f"BACKED names conditions that the source does not have: {sorted(set(later) - alone)}")
-        return 1
-    if shutil.which("node"):
-        entries += script_mutations()
-    else:
+    node = bool(shutil.which("node"))
+    if not node:
         print(f"Node is not installed: {len(SCRIPT_CHANGES)} changes of the page's script are left out")
+    try:
+        plan = scheduled(node)
+    except ValueError as error:
+        print(error)
+        return 1
     with tempfile.TemporaryDirectory() as tmp:
         projects = [_project(tmp, number) for number in range(WORKERS)]
 
         # First the unchanged copy: every test must pass there, or a later
         # failure would say nothing about the change.
         shutil.copytree(ROOT / "src", projects[0] / "src")
-        code, summary, _, _ = _run(projects[0] / "src", None)
-        print(f"unchanged copy: {summary}")
-        if code != 0 or "failed" in summary or "error" in summary:
+        first = _run(projects[0] / "src", None)
+        print(f"unchanged copy: {first.summary}")
+        kinds = {kind for kind, _ in first.cases.values()}
+        if first.code != 0 or unfinished(first) or not first.selected or not kinds <= {PASSED, SKIPPED}:
             print("the unchanged copy does not pass; nothing below can be trusted")
             return 1
-
-        def work(number: int) -> list[tuple[int, bool, str]]:
-            return [(i, *_one(projects[number], entries[i], entries[i][0] in alone, later.get(entries[i][0], ())))
-                    for i in range(number, len(entries), WORKERS)]
-
-        with ThreadPoolExecutor(WORKERS) as pool:
-            results = sorted(item for part in pool.map(work, range(WORKERS)) for item in part)
-    for _, _, line in results:
+        results = check(plan, projects)
+    for _, line in results:
         print(line)
-    caught = sum(1 for _, ok, _ in results if ok)
-    print(f"{caught} of {len(entries)} changes were caught")
-    print(f"{len(alone)} of them take out one condition; each of those counts only if every case written "
-          f"for it failed because nothing stopped, or for the {len(later)} conditions that a later guard "
-          f"backs, because that guard stopped")
-    return 0 if caught == len(entries) else 1
+    count = sum(1 for ok, _ in results if ok)
+    alone = [entry for entry, one, _ in plan if one]
+    named = [entry for entry, _, ways in plan if ways]
+    print(f"{count} of {len(plan)} changes were caught")
+    print(f"{len(alone)} of them take out one condition; each of those counts only if every test selected "
+          f"for it has a result and failed because nothing stopped, or for the {len(named)} conditions "
+          f"that BACKED names, in the way named there")
+    return 0 if count == len(plan) else 1
 
 
 if __name__ == "__main__":

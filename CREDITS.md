@@ -114,9 +114,10 @@ with Kenrin.
   decides by a calculation of its own whether a tolerance has to be
   exceeded, and §4.1 names the rows whose printed index stays out of reach
   of every best set of weights. The tests now read §4.1 from the whole
-  report, and the planted-fault check counts the removal of one condition
-  only when the cases written for it fail because nothing stopped, with the
-  two exceptions that the next entry gives.
+  report, and where a safeguard joins several conditions the planted-fault
+  check counts the removal of one of them only when the cases written for it
+  fail because nothing stopped, with the two exceptions that the next entry
+  gives.
 - **Claude Sonnet 5.6 in Claude Code** read the corrections of the 16 points
   on the same day, in a new session: each of the reader's 16 paragraphs
   against the corrected files, the numbers of the changed sentences against
@@ -135,6 +136,64 @@ with Kenrin.
   twelve conditions now have a case that nothing else stops. For the other
   two no such input exists, and the check names the safeguard that stops
   instead.
+- **GPT-6.3 Astra in Codex** read the corrections of its 16 points on
+  2026-12-25, this time in a new session without the history of the earlier
+  ones and without access to the web. The writer's model wrote the brief for
+  this read and started the session with the Codex command-line program; the
+  brief gave no reason for any change and no conclusion. The reader had the
+  files before and after the corrections, the differences, the PDF, and its
+  own report of the second read with the scripts of that read. It was not
+  given the writer's check of its 16 points or the report of the fresh
+  reader; what this file then said of them was among the files. By its
+  report it worked the numbers of the texts out again with code of its own
+  that uses none of the project's code, found each of the six best sets of
+  weights to be the only one, and planted 20 changes in copies of the code
+  and the texts. Ten of them made a test fail and ten did not. It found ten
+  of its 16 points resolved, five resolved in part and one resolved with a
+  new fault at the same place, and it returned 20 further points, two of them
+  graded necessary. One: the planted-fault check took the outcome of a run
+  from the last line that pytest prints, so a run that stopped after the
+  first of four cases was counted like a run of all four. The other: a range
+  that holds no number with the decimals printed was printed with its two
+  ends crossed, and then neither printed end lies in the range; the ranges of
+  this PDF are far wider. By its account every number of the texts that it
+  worked out again agreed. It had seen the results before this read.
+- **Claude Fable 5.2 in Claude Code** checked each of the 20 points against
+  the files on the same day, with code of its own where a behaviour was at
+  stake, and reran the ten planted changes that no test had noticed, which
+  came out as the reader says. All 20 held, and it corrected them. The
+  planted-fault check now reads from a record written by the tests which of
+  them were selected and what each did, and a change counts only if every
+  selected test has a result. A safeguard with a single condition is now
+  under the same rule as a condition of one that joins several, and the
+  check names five conditions whose cases are still stopped by something
+  else when the condition is gone, each with how its cases then end. The
+  build now prints the range of the additions, of the multipliers or of the
+  ratios that fit only if a number with the printed decimals lies in it, and
+  stops otherwise. It proves a fit that has no error at all, decides a fit
+  that lies exactly on the allowance, and records between which two edges it
+  read each panel of Figures 1a and 6a. Each of the ten planted changes now
+  makes a test fail; the writer's model made them again to see it.
+- **Claude Sonnet 5.6 in Claude Code** read the corrections of the 20 points
+  on the same day, in a new session: each of the reader's 20 paragraphs
+  against the corrected files, the changed code with inputs of its own, the
+  planted-fault check and its tests, and the numbers and counts of the
+  changed sentences. It ran neither the tests nor the planted-fault check.
+  It found 18 of the 20 points resolved, three of those with a remark, one
+  resolved in part and one resolved with a new fault at the same place, and
+  it returned ten points of its own, three of them graded necessary. All
+  three were sentences that said more than the code does. The texts said of
+  two of the five conditions that an error of the code stops in their place,
+  where for some inputs a later safeguard does. Four places, one of them in
+  this file, said that a range narrower than one printed step is printed
+  with its ends crossed, which holds only for a range without a number of
+  the printed decimals. And this file said of every range of the build what
+  holds for the ranges of additions, multipliers and ratios. The writer's
+  model checked each against the files and corrected all ten. The report now
+  stops as well if an end of the range of the constant is no whole
+  hundredth, the check counts an error after the call of a test like one
+  before it, and a test compares the tests selected for each removal of one
+  condition with the cases written for it.
 
 The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
@@ -159,8 +218,10 @@ and that the same read reproduced. The two readings of the PDF that this read
 added were made by the reader's model and repeated by the writer's model with
 code of its own. The corrections of the 17 points of this read were read
 again by the reader's model, in the session of its revision. The corrections
-of the 16 points of that second read have been checked only within the
-writer's model family. So every part of this audit was
+of the 16 points of that second read were read by the reader's model as
+well, in a new session. The corrections of the 20 points of that third read
+have been checked only within the writer's model family. So every part of
+this audit was
 written by one of the two models in rows 1 and 2 of Figure 10, and every check
 of it came from their two model families. No human replication is claimed.
 

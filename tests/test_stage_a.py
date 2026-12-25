@@ -469,6 +469,28 @@ def test_report_stops_when_the_alignment_control_fails(data, released, boards):
         report.markdown(changed, results, statements.check(changed), released, boards)
 
 
+def test_report_stops_when_an_end_of_the_constant_is_no_whole_hundredth(data, results, released, boards):
+    """The report prints the range of the constant with two decimals. An end between two hundredths
+    would be printed as the nearest one, which can lie outside the range."""
+    assert (results["a3"]["low"], results["a3"]["high"]) == (F("2.15"), F(3))
+    for end, value in (("low", F("2.151")), ("high", F("2.994"))):
+        changed = copy.deepcopy(results)
+        changed["a3"][end] = value
+        with pytest.raises(report.ReportError, match="the ends of the constant's range are whole hundredths"):
+            report.markdown(data, changed, statements.check(data), released, boards)
+
+
+def test_report_stops_when_no_ratio_with_five_decimals_fits(data, results, released, boards):
+    """Ratios that fit every row remain, but the range holds no number with the five decimals printed."""
+    narrow = copy.deepcopy(results)
+    narrow["a4"].update(low=F("1.001741"), high=F("1.001749"))
+    with pytest.raises(report.ReportError, match="one ratio with five decimals fits all rows"):
+        report.markdown(data, narrow, statements.check(data), released, boards)
+    # One step wider, the same range is printed.
+    narrow["a4"].update(low=F("1.001741"), high=F("1.001751"))
+    assert "for any ratio from 1.00175 to 1.00175." in report.markdown(data, narrow, statements.check(data), released, boards)
+
+
 # --------------------------------------------------------------------------
 # The exact solver
 # --------------------------------------------------------------------------

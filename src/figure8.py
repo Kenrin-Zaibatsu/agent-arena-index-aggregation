@@ -203,7 +203,8 @@ def _bars(stream, edge, labels):
     """One panel with the index on its vertical axis: the middles of its vertical bars, highest first.
 
     `edge` is the panel's left edge as the PDF writes it. The edge itself is drawn
-    as one long vertical line; it is not a bar and is left out.
+    as one long vertical line; it is not a bar and is left out. The last item
+    returned is the panel's left and right edge, between which the bars were looked for.
     """
     flat = " ".join(stream.split())
     at_edge = r"(?<![\d.])" + re.escape(edge)
@@ -216,7 +217,7 @@ def _bars(stream, edge, labels):
     left, right = F(edge), F(edge) + F(frame.pop())
     lines = re.findall(r"(?<![\d.])([\d.]+) ([\d.]+) m \1 ([\d.]+) l S", flat)
     middles = sorted((index((F(a) + F(b)) / 2) for x, a, b in lines if left < F(x) < right), reverse=True)
-    return middles, tick_error
+    return middles, tick_error, (left, right)
 
 
 def _same_index(middles, dots, bars):
@@ -237,7 +238,9 @@ def _dual(a, b, residuals, t, z):
     """Prove that no nonnegative shares summing to z give a worst absolute error below t.
 
     Row errors are e_i = a_i w - b_i. Take the binding rows with their signs
-    s_i and nonnegative multipliers lambda_i summing to one. Write c_j for the
+    s_i and nonnegative multipliers lambda_i summing to one. A row whose error is
+    +t binds with the sign +1 and one whose error is -t with -1; at t = 0 the
+    two are the same error, and the row is taken with both signs. Write c_j for the
     combined coefficient sum_i lambda_i s_i a_ij of share j, and k for the
     smallest c_j. For *any* admissible w the largest |e_i| is at least the
     weighted mean of s_i e_i, which is sum_j w_j c_j - sum_i lambda_i s_i b_i.
@@ -246,7 +249,7 @@ def _dual(a, b, residuals, t, z):
     as large as it can be. Where every share of the best fit is positive, all
     c_j are equal; a share at zero may have a larger one.
     """
-    active = [(i, 1 if e >= 0 else -1) for i, e in enumerate(residuals) if abs(e) == t]
+    active = [(i, s) for i, e in enumerate(residuals) for s in (1, -1) if s * e == t]
     signed = [[s * v for v in a[i]] for i, s in active]
     columns = list(zip(*signed))
     n = len(active)
@@ -275,7 +278,8 @@ def _room_at_excluded_end(a, b, t, z, open_end):
     `open_end` cannot be reached, so on that side the error has to stay below t by some room
     s, and on the other side it may reach t. This returns the largest s over all nonnegative
     shares summing to z. It is zero exactly when every best set of weights has a row at the
-    excluded end, and then the dots need more than t - 1/2.
+    excluded end. Where t is half a point or more the dots then need more than t - 1/2;
+    below half a point they need no tolerance, whatever the room (see `_minimax`).
     """
     n = len(a[0])
     lhs = [[open_end * x for x in row] + [1] for row in a] + [[-open_end * x for x in row] + [0] for row in a]
@@ -289,8 +293,12 @@ def _room_at_excluded_end(a, b, t, z, open_end):
 def _minimax(signals, targets, fixed, open_end=0):
     """Minimise t subject to -t <= A w - b <= t and nonnegative shares.
 
-    `open_end` is the entry of `OPEN_END` for the way of rounding behind the targets.
+    `fixed` holds the shares of the first signals that are not chosen; at least one share
+    has to be left free. `open_end` is the entry of `OPEN_END` for the way of rounding
+    behind the targets.
     """
+    if len(fixed) >= len(SIGNALS):
+        raise PlotError("every share is fixed and none is left to choose")
     if any(share < 0 for share in fixed):
         raise PlotError("a fixed share is negative")
     n = len(SIGNALS) - len(fixed)
@@ -310,10 +318,6 @@ def _minimax(signals, targets, fixed, open_end=0):
     if min(w) < 0 or sum(w) != z or solution[-1] != t or max(map(abs, residuals)) != t:
         raise PlotError("bad primal witness")
     dual = _dual(a, b, residuals, t, z)
-    # With one-sided rounding one end of the range of a score is excluded. A fit that
-    # lies exactly on the allowance may or may not be able to avoid that end.
-    if open_end and t == HALF + PLOT_ALLOWANCE:
-        raise PlotError("a fit under one-sided rounding lies exactly on the allowance")
     # Do the dots need more than t - 1/2, or is t - 1/2 itself enough? Rounded to nearest
     # both ends of the range of a score can be reached, and it is enough. With one-sided
     # rounding it is enough only if some best set of weights keeps every row away from the
@@ -328,9 +332,12 @@ def _minimax(signals, targets, fixed, open_end=0):
     # With a minimum below half a point the range of the exact mean holds the dot itself,
     # so the dots need no tolerance and nothing has to be exceeded.
     beyond = bool(open_end) and room == 0 and t >= HALF
+    # Below the total allowance the weights fit the dots and above it they do not. A minimum
+    # exactly on it fits where t - 1/2, the allowance itself, is enough.
+    budget = HALF + PLOT_ALLOWANCE
     return {"minimax": t, "excess_over_rounding": t - HALF, "tolerance_must_exceed_it": beyond,
             "room_at_excluded_end": room,
-            "fits": t <= HALF + PLOT_ALLOWANCE,
+            "fits": t < budget or (t == budget and not beyond),
             "weights": dict(zip(SIGNALS, [*fixed, *w], strict=True)), "dual": dual}
 
 
@@ -418,10 +425,12 @@ def _ranges(dots, means, middle):
     pair below does not; rounded up it is the other way round.
     """
     low, high = middle - HALF, middle + HALF
-    # The ends of the ratios are quotients of a dot and an end of the range of a mean. They
-    # are in this order, and bound the ratios at all, only where both are above zero.
+    # The ends of the ratios are quotients of a dot and an end of the range of a mean. This
+    # calculation is written for dots above zero and for means whose whole range lies above
+    # zero, where the quotients stand in the order used below. Other signs can have ratios
+    # too; they are not worked out here, and the build stops.
     if min(dots) <= 0 or min(means) + low <= 0:
-        raise PlotError("the ratios need dots and weighted means above zero")
+        raise PlotError("the ratios are worked out only for dots and weighted means above zero")
     gaps = [d - m for d, m in zip(dots, means, strict=True)]
     return {"shift": (max(gaps) - high, min(gaps) - low),
             "ratio": (max(d / (m + high) for d, m in zip(dots, means)),
@@ -447,8 +456,11 @@ def run(data):
             ("Figure 1a", 3, form1a, "31.572", axis1a, 71),
             ("Figure 6a, by cost", 13, form6a, "33.81975", axis6a, 67),
             ("Figure 6a, by time", 13, form6a, "150.18753", axis6a, 67)):
-        middles, tick_error = _bars(stream, edge, labels)
-        panels[name] = {"page": page, "bars": bars, "max_tick_error": tick_error,
+        middles, tick_error, (left, right) = _bars(stream, edge, labels)
+        # The two edges say where in the form the bars were looked for: the two panels of
+        # Figure 6a are in one form and have the same number of bars.
+        panels[name] = {"page": page, "bars": bars, "left_edge": left, "right_edge": right,
+                        "max_tick_error": tick_error,
                         "max_difference": _same_index(middles, dots, bars)}
     signal_rows, signal_gaps = _drawn_signals(
         points, alignment, data["figure12"], dict(zip((r["model"] for r in data["figure8"]), dots, strict=True)))

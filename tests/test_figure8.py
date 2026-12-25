@@ -82,6 +82,7 @@ def test_figure8_rendered_bars(results):
     """
     dots = [float(row["centre"]) for row in results["figure8_plot"]["rows"]]
     stored = results["figure8_plot"]["panels_with_bars"]
+    frames = {}
     with pymupdf.open(source.PDF) as pdf:
         for name, page, tick_x, labels, (x0, y0, x1, y1) in (
                 ("Figure 1a", 3, 101.21, (800, 1000, 1200, 1400), (103.72, 87, 257.16, 193)),
@@ -94,6 +95,11 @@ def test_figure8_rendered_bars(results):
             bars = [q["rect"] for q in paths if q["type"] == "s" and q["rect"].width == 0 and q["rect"].height > 0
                     and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 and q["rect"].y1 < y1]
             assert len(bars) == stored[name]["bars"] and stored[name]["page"] == page, name
+            frames[name] = (x0, x1)
+            # The build looked for the bars between two edges of its own, in the units of the form.
+            # They are as far apart as the two sides of this panel's frame on the page.
+            width = stored[name]["right_edge"] - stored[name]["left_edge"]
+            assert abs(float(width) - (x1 - x0)) < .02, name
             # Each bar is the interval of one model: a round mark stands at its middle, and there are no other marks.
             marks = [q["rect"] for q in paths if q["type"] in ("f", "fs") and len(q["items"]) >= 4
                      and x0 < q["rect"].x0 < x1 and y0 < q["rect"].y0 < y1
@@ -110,12 +116,24 @@ def test_figure8_rendered_bars(results):
             assert max(abs(m - d) for m, d in zip(middles[:20], dots, strict=True)) < .001, name
             # The twenty-first bar is no dot of Figure 8: it lies well below the lowest of them.
             assert middles[20] < dots[-1] - 1, name
+    # The two panels of Figure 6a are drawn by one form, have the same number of bars and agree with
+    # Figure 8 equally well, so the numbers above would be the same had one panel been read twice.
+    # The edges tell them apart: the second panel was read as far to the right of the first as its
+    # frame stands on the page, and the two do not overlap.
+    cost, time = stored["Figure 6a, by cost"], stored["Figure 6a, by time"]
+    assert cost["right_edge"] < time["left_edge"]
+    apart = frames["Figure 6a, by time"][0] - frames["Figure 6a, by cost"][0]
+    assert apart > 100 and abs(float(time["left_edge"] - cost["left_edge"]) - apart) < .02
 
 
 def test_the_highest_bars_of_figures_1a_and_6a_are_the_dots(results):
     bars = results["figure8_plot"]["panels_with_bars"]
     assert {name: (panel["page"], panel["bars"]) for name, panel in bars.items()} == {
         "Figure 1a": (3, 71), "Figure 6a, by cost": (13, 67), "Figure 6a, by time": (13, 67)}
+    # Where each panel was read, as the PDF writes its left edge.
+    assert {name: panel["left_edge"] for name, panel in bars.items()} == {
+        "Figure 1a": F("31.572"), "Figure 6a, by cost": F("33.81975"), "Figure 6a, by time": F("150.18753")}
+    assert all(panel["left_edge"] < panel["right_edge"] for panel in bars.values())
     assert F("0.000006") < bars["Figure 1a"]["max_difference"] < F("0.000007")
     for name in ("Figure 6a, by cost", "Figure 6a, by time"):
         assert F("0.000036") < bars[name]["max_difference"] < F("0.000037")
@@ -177,7 +195,8 @@ def test_figure7a_heights_are_the_alignment_signals(data, results):
         weighted = sum(w * row["heights"][name] for name, w in weights.items())
         assert data["figure11"][row["row"] - 1]["model"] == row["model"]
         assert round(weighted) == data["figure11"][row["row"] - 1]["cells"]["Index"][0]
-        assert abs(row["weighted_heights_minus_dot"]) < F("0.000005")
+        # The weighted heights lie a little above the dot in every one of these rows.
+        assert 0 < row["weighted_heights_minus_dot"] < F("0.000005")
         assert row["in_figure8"] == (row["model"] in in_figure8)
         if row["in_figure8"]:
             assert abs(row["index"] - round(in_figure8[row["model"]], 2)) < F("0.000002")
@@ -217,6 +236,27 @@ def test_figure7a_heights_find_one_model_or_none(data, results):
             assert distances[0] == nearest[number] > 2, number
     assert seen["next_nearest"] == min(next_nearest.values()) and seen["nearest_unmatched"] == min(nearest.values())
     assert F("0.3366") < seen["next_nearest"] < F("0.3367") and F("2.6221") < seen["nearest_unmatched"] < F("2.6222")
+    # The difference kept for each row found is the weighted heights minus the dot of Figure 11, with its sign.
+    by_index = dict(points)
+    for row in seen["rows"]:
+        heights = by_index[row["index"]]
+        assert list(row["heights"].values()) == heights
+        weighted = sum(w * h for w, h in zip(weights, heights, strict=True))
+        assert row["weighted_heights_minus_dot"] == weighted - dots11[row["row"] - 1], row["row"]
+
+
+def test_the_difference_of_a_match_is_the_weighted_heights_minus_the_dot():
+    """Two made-up rows and two drawn models: one a little above its dot, one a little below."""
+    weights = list(keyed.ALIGNMENT_WEIGHTS.values())
+    names = list(keyed.ALIGNMENT_WEIGHTS)
+    table = [{"model": name, "cells": {signal: (1000, 5) for signal in names}} for name in ("first", "second")]
+    points = [(F(1300), [F(1000), F(1002), F(1002)]), (F(1250), [F(900), F(904), F(904)])]
+    assert [sum(w * h for w, h in zip(weights, heights)) for _, heights in points] == [1001, 902]
+    dots = [1001 - F(1, 50000), 902 + F(1, 50000)]
+    rows, without = figure8._drawn_signals(points, dots, table, {})
+    assert without == [] and [row["row"] for row in rows] == [1, 2]
+    assert [row["weighted_heights_minus_dot"] for row in rows] == [F(1, 50000), F(-1, 50000)]
+    assert [row["next_nearest"] for row in rows] == [99 - F(1, 50000), 99 - F(1, 50000)]
 
 
 def test_figure8_ranges_under_each_rounding(results):
@@ -305,13 +345,14 @@ def test_figure8_allowance(results):
     for way, key, low, high in FITS:
         fit = _fit(p, way, key)
         assert F(low) < fit["minimax"] < F(high), (way, key)
-        assert fit["fits"] == (fit["minimax"] <= p["total_allowance"])
+        # On the allowance itself a fit counts unless the tolerance has to be exceeded; no minimum lies there.
+        assert fit["fits"] == (fit["minimax"] < p["total_allowance"])
         assert fit["excess_over_rounding"] == fit["minimax"] - HALF
         if fit["fits"]:
             fitting.append((way, key))
     # With a tenth of a point per dot only nine free weights with signals rounded down fit.
     assert fitting == [("down", "nine")]
-    # No worst error lies on the allowance itself, where one-sided rounding would need a closer look.
+    # No worst error lies on the allowance itself, where one-sided rounding decides by the excluded end.
     assert all(_fit(p, way, key)["minimax"] != p["total_allowance"] for way, key, _, _ in FITS)
 
 
@@ -364,8 +405,15 @@ def test_the_count_of_rows_uses_the_printed_index():
 
 
 def test_a_label_is_out_of_reach_in_every_best_set_only_if_the_whole_range_is():
-    """Rows whose printed index the weights returned cannot give, and whether that holds for every best set."""
+    """Rows whose printed index the weights returned cannot give, and whether that holds for every best set.
+
+    The ranges over the best sets are made up here and handed in, to try each branch of the rule;
+    one signal with weight one could not give them. Each made-up range holds the value of the
+    weights returned, as a real one does. `test_the_range_of_a_row_over_the_best_sets` and
+    `test_a_row_out_of_reach_at_both_ends_and_within_reach_between` work the ranges out.
+    """
     def far(ranges, signals=("10", "20"), printed=(12, 20), middle=F(0)):
+        assert all(F(low) <= F(signals[number - 1]) <= F(high) for number, (low, high) in ranges.items())
         return figure8._labels_out_of_reach([[F(s)] for s in signals], [F(1)], list(printed), middle,
                                             lambda number: tuple(map(F, ranges[number])))
 
@@ -375,16 +423,34 @@ def test_a_label_is_out_of_reach_in_every_best_set_only_if_the_whole_range_is():
                                           "highest": F("10.25"), "printed": 12, "in_every_best_set": True}]
     # They run up to 11: there the two ranges meet, so some best set gives the printed index.
     assert [row["in_every_best_set"] for row in far({1: ("10", "11")})] == [False]
-    assert [row["in_every_best_set"] for row in far({1: ("11", "11.5")})] == [False]
+    assert [row["in_every_best_set"] for row in far({1: ("9", "11.5")})] == [False]
     # Too low at one end and too high at the other: the best sets between the two are in reach.
     assert [row["in_every_best_set"] for row in far({1: ("10", "14")})] == [False]
     assert [row["in_every_best_set"] for row in far({1: ("13.5", "14")}, signals=("14", "20"))] == [True]
     # A row within reach of the weights returned is not listed, whatever the other best sets give.
-    assert far({1: ("9", "9"), 2: ("0", "0")}, printed=(11, 20)) == []
+    assert far({1: ("9", "10"), 2: ("0", "20")}, printed=(11, 20)) == []
     # Rounded down, a label of 10.5 allows scores from 10.5 up to 11.5, without 11.5; a printed 12
     # asks for 11.5 or more. The one common point is the excluded end.
     assert [row["row"] for row in far({1: ("10.5", "10.5")}, signals=("10.5",), printed=(12,), middle=HALF)] == [1]
     assert far({}, signals=("11",), printed=(12,)) == []          # to nearest, 11.5 can be reached
+
+
+def test_a_row_out_of_reach_at_both_ends_and_within_reach_between():
+    """Two rows. The first is nine tens with target 8: its error is +2 for all weights, so the minimum
+    is 2 and every set of weights that keeps the second row within 2 of its target is a best one.
+    The second is (10, 14, …, 14) with target 12: its weighted labels run from 10 to 14 over the best
+    sets. A printed 12 is more than one point from 10 and from 14, on opposite sides, and the best
+    sets between the two give it."""
+    rows, targets = [[F(10)] * 9, [F(10), *[F(14)] * 8]], [F(8), F(12)]
+    assert figure8._minimax(rows, targets, [])["minimax"] == 2
+    assert figure8._over_best_sets(rows, targets, [], F(2), 2) == (10, 14)
+    for returned, mean in (([F(1), *[F(0)] * 8], 10), ([F(0), F(1), *[F(0)] * 7], 14)):
+        found = figure8._labels_out_of_reach(rows, returned, [10, 12], F(0),
+                                             lambda number: figure8._over_best_sets(rows, targets, [], F(2), number))
+        assert found == [{"row": 2, "weighted_labels": mean, "lowest": 10, "highest": 14, "printed": 12,
+                          "in_every_best_set": False}]
+    # The best set in the middle gives 12 and the row is not listed.
+    assert figure8._labels_out_of_reach(rows, [F(1, 2), F(1, 2), *[F(0)] * 7], [10, 12], F(0), None) == []
 
 
 def test_the_range_of_a_row_over_the_best_sets():
@@ -419,14 +485,16 @@ def test_figure8_best_weights_against_the_printed_index(data, results):
             mean = sum(row["cells"][s][0] * w for s, w in fit["weights"].items())
             assert abs(mean - label) != 1, (key, number)            # no row where the two ranges meet in a point
             if abs(mean - label) > 1:
-                rows.append(number)
-        assert [row["row"] for row in fit["label_out_of_reach"]] == rows, key
+                rows.append((number, mean))
+        assert [row["row"] for row in fit["label_out_of_reach"]] == [number for number, _ in rows], key
         assert all(row["printed"] == printed[row["row"] - 1] for row in fit["label_out_of_reach"])
+        # What is kept as the weighted labels of such a row is that mean itself, as a fraction.
+        assert [row["weighted_labels"] for row in fit["label_out_of_reach"]] == [mean for _, mean in rows], key
         # Over all best sets each of these rows keeps the weighted labels of the set returned, so it
         # is out of reach in every one of them.
         assert all(row["lowest"] == row["highest"] == row["weighted_labels"] and row["in_every_best_set"]
                    for row in fit["label_out_of_reach"]), key
-        out[key] = rows
+        out[key] = [number for number, _ in rows]
     assert out == {"six": [19], "nine": [9, 12, 19]}
     # The other four fits are not asked this question.
     assert all("label_out_of_reach" not in p["other_rounding"][way][key] for way in ("down", "up") for key in ("six", "nine"))

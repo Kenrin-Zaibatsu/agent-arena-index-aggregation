@@ -164,7 +164,8 @@ belong to this exact PDF. `results/stage_a.json` records under
 `stage_a.figure8_plot` the tick positions and the 20 calibrated rows of
 Figure 8, the 20 highest of the 73 positions of Figure 7a and the heights of
 its 17 matched models, summaries of the comparisons for Figures 1a, 6a and 11
-(counts and largest differences, not each bar or tick) and the optimization
+(counts, largest differences and the two edges between which each panel of
+Figures 1a and 6a was read, not each bar or tick) and the optimization
 certificates. The 0.10-point
 allowance for drawing error is an assumption of that analysis.
 

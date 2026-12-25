@@ -51,10 +51,11 @@ OFFSETS = (("offset_index", "the index"), ("offset_task_outcome", "Task Outcome"
            ("offset_tool_use", "Tool Use"))
 
 # Who read the page before release. Filled in after the review, never before.
-READER_NOTE = (" Before release, this page, the README and the full report were read against the PDF and the "
+READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the report were read against the PDF and the "
                "stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised "
                "the question. Its findings were used to correct the text. GPT-6.3 Astra is the model in row 2 "
-               "of Figure 10.")
+               "of Figure 10. GPT-6 in Codex reviewed the corrected files and added the checks of the "
+               "plotted positions and the unusual board dates on 2026-12-25.")
 LICENCE = "https://creativecommons.org/licenses/by/4.0/"   # the paper's licence
 
 
@@ -168,17 +169,16 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"performs, and it gives the weights. Its Figure 10 prints the index and the nine scores for {n} models. "
       f"In each of the {n} rows the printed index is higher than the weighted average of the nine scores "
       f"printed beside it, by {_d(a1['min'])} to {_d(a1['max'])} points. If every printed number is the nearest "
-      f"whole number to an exact value, the difference can be at most 1; if numbers were instead rounded down "
-      f"or up, it stays below 2. With one number between {low} and {high} added to the weighted average of "
-      f"every row, all {n} rows pass that test; the slider below shows this. The printed figures do not say "
-      f"what the difference is: multiplying every weighted average by one number, or tool weights far from "
-      f"the printed ones, would pass the test as well. A shift common to all rows changes no model's rank, and "
+      f"whole number to an exact value, the difference can be at most 1. Rounding down or up keeps it "
+      f"below 2. Adding one number between {low} and {high} to every weighted average lets all {n} rows "
+      f"pass the test on whole-number labels. A multiplier or different tool weights can pass it too. "
+      f'<a href="#h-plot">The dots in Figure 8</a> put a tighter limit on changing weights alone if their '
+      f"positions are accurate enough. A shift common to all rows changes no model's rank, and "
       f"the estimates behind the scores were not tested here.</p>")
-    w("<p>This page was written by Claude Fable 5.2, an AI model, at the direction of Kenrin. Claude Fable 5.2 "
+    w("<p>Claude Fable 5.2, an AI model, wrote the original audit at the direction of Kenrin. Claude Fable 5.2 "
       "is also the model in row 1 of Figure 10, the table examined here. The main checks were written down on "
-      "2026-12-24, before the figures were read into this project; the second table on the team's published "
-      "leaderboards (its rankings by date), further down, and what is said about it were added after that. A "
-      "planning check two days earlier had already seen the main numbers of the printed figures and of the "
+      "2026-12-24. The 2026-12-18 idea note already recorded the printed gap. By 2026-12-22 the study "
+      "author had seen the main numbers of the printed figures and of the "
       "leaderboard of 2026-12-17, and had read the released code without running it, so a match with them is "
       f"a second derivation and not a blind prediction.{READER_NOTE}</p>")
 
@@ -262,7 +262,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"scores and up for the index. At {high}, row {a3['high_set_by']} fits only the other way round. A "
       f"constant strictly inside the range needs no such coincidence: at {_d(middle)} every row is at least "
       f"{_down(margin)} inside the test. This shows that one added number is enough to pass the test on the "
-      f"printed figures. It does not show that the published scores were made by adding one.</p>")
+      f"whole-number labels. It does not show that the published scores were made by adding one.</p>")
     w("<p>A search of the text of all 32 pages of the paper for words such as “round”, “nearest” and “decimal” "
       "found no statement of how the printed numbers were rounded. If a number was rounded down or up to a "
       "neighbouring whole number instead of to the nearest, other gaps are allowed, and under every mix of the "
@@ -286,7 +286,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
         [head, sub], rows, "The printed scores of Figure 10"))
 
     # ---- what else fits ----
-    w('<h2 id="h-else">What else would pass the test on the printed figures</h2>')
+    w('<h2 id="h-else">What else would fit the whole-number labels?</h2>')
     _require(not a4["empty"], "one ratio fits every row of the page")
     tight = a["a5"][0]
     _require(all(item["no_solution"] for item in a["a5"]) and tight["delta"] == Fraction(5, 10000),
@@ -308,7 +308,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"Execute at least {_down(execute[0], 3)} where Table 4 has {_d(table4['Execute'], 3)}, and Web "
       f"retrieval at most {_up(web[1], 3)} where it has {_d(table4['Web retrieval'], 3)}.</li>")
     w("</ul>")
-    w("<p>The printed figures do not decide between an added number, a multiplier and other tool weights.</p>")
+    w("<p>The whole-number labels alone permit all three explanations.</p>")
     _require(len(a7["fits"]) == len(a7["rows"]) == n, "the Alignment Index fits in every row of the page")
     equal = sum(1 for r in a7["rows"] if r["g"] == 0)
     w(f"<p><strong>A control.</strong> The paper has a second index, the Alignment Index, with three signals "
@@ -319,6 +319,41 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"constant between {_signed(a7['max'] - BOUND)} and {_signed(a7['min'] + BOUND)} would fit them as "
       f"well. So the control shows that the same reading and arithmetic pass on a second table. It does not "
       f"show that the Alignment Index has no added number.</p>")
+
+    # ---- a separate check using the vector drawing, never the slider's input ----
+    p = a["figure8_plot"]
+    cap = p["total_allowance"]
+    six, nine = p["six"]["minimax"], p["nine"]["minimax"]
+    _require(Fraction(1) > six > nine > cap == Fraction(1, 2) + p["plot_allowance"]
+             and p["shift"][0] < p["shift"][1] and p["ratio"][0] < p["ratio"][1],
+             "changing weights alone exceeds the assumed allowance of the plot check")
+    w('<h2 id="h-plot">How much do the dots in Figure 8 tell us?</h2>')
+    w(f"<p><strong>Added after the original checks.</strong> The slider uses whole numbers. Figure 8 "
+      f"draws the same index with finer spacing. Its dots and interval half-widths round to the printed values. "
+      f"All {n} dot positions also agree within {_up(p['max_figure7a_error'], 4)} point with the highest "
+      f"{n} horizontal positions in Figure 7a. This checks consistency within the PDF. It cannot tell us "
+      f"how close the dots are to the underlying data.</p>")
+    w("<p>For this check the dots replace the whole-number index labels as targets. We keep the nine "
+      "signal labels from Figure 10.</p>")
+    w(f"<p>Suppose each dot is accurate to <strong>{_d(p['plot_allowance'])} point</strong>. If the nine "
+      f"signals were rounded to the nearest integer, their weighted average can move by up to 0.50 point. "
+      f"That allows a difference of {_d(cap)} point between the weighted labels and a dot.</p>")
+    w('<figure class="errors"><figcaption>Smallest possible worst error across all rows, in index points'
+      '</figcaption>')
+    w(f'<p class="soft">The dashed line marks the assumed limit of {_d(cap)}. The scale runs from 0 to 1.</p>')
+    for label, amount in (("Vary the six tool weights, keeping their total", six), ("Vary all nine weights", nine)):
+        w(f'<div class="error-row"><span>{label}</span><strong>{_d(amount, 6)}</strong>'
+          f'<span class="track" aria-hidden="true" style="--limit:{_d(100 * cap, 4)}%">'
+          f'<span style="width:{_d(100 * amount, 4)}%"></span></span></div>')
+    w('</figure>')
+    w(f"<p>For each bar we chose one set of nonnegative weights adding to one for all {n} rows, without a "
+      f"shift or multiplier. Even the best nine weights miss the limit by about {_d(nine - cap, 6)} point. "
+      f"The nine weights would need about {_d(p['nine']['excess_over_rounding'], 6)} point of uncertainty "
+      f"per dot to fit the dots alone. Fitting the rounded index labels at the same time could require more.</p>")
+    w(f"<p>With the paper's weights, even taking the dots as exact leaves room for either a common addition "
+      f"(about {_d(p['shift'][0], 4)} to {_d(p['shift'][1], 4)} points) or a common multiplier "
+      f"(about {_d(p['ratio'][0], 6)} to {_d(p['ratio'][1], 6)}). See §4.1 of the "
+      f"{_file('results/RESULTS.md', 'full report')} for the calculation.</p>")
 
     # ---- the released code ----
     w('<h2 id="h-code">The program the authors released</h2>')
@@ -370,9 +405,10 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     before_change = [d for d in dates if d < stage_c.NEW_SIGNALS_FROM]
     unused = {name: c["files"][name]["dates"][-1]
               for name in sorted(set(c["files"]) - {config for config, _, _ in stage_c.BOARDS.values()})}
-    _require(sorted(unused) == ["agent_bash_recovery_steps", "agent_tool_hallucination"]
-             and all(last < stage_c.NEW_SIGNALS_FROM for last in unused.values()),
-             "two files about tools are used by no formula of the page and end before the change of the tool signals")
+    _require(sorted(unused) == ["agent_bash_recovery_steps"]
+             and unused["agent_bash_recovery_steps"] < stage_c.NEW_SIGNALS_FROM
+             and c["files"]["agent_tool_hallucination"]["dates"][-1] < stage_c.NEW_SIGNALS_FROM,
+             "only the bash recovery history is unused and both old tool histories end before the change")
     head = ["<tr class=\"top\"><th class=\"t\">Date</th><th class=\"t\">Signals</th><th>Models</th>"
             "<th>Task Outcome index</th><th>Tool Use index</th><th>Raw steerability</th><th>Added number</th>"
             "<th>Largest error</th></tr>",
@@ -394,9 +430,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
         "models of that date, in index points. The added number of a fit is not the constant of the slider: it "
         "also holds the levels of the three scores it is fitted on. “Signals” is four up to "
         f"{before_change[-1]}: that count takes bash reliability as the one tool signal, and on those dates the "
-        "Tool Use index does follow that one raw score (below). The ten files also include two leaderboard histories that no "
-        f"formula here uses, named for tool hallucination (to {unused['agent_tool_hallucination']}) and for bash "
-        f"recovery steps (to {unused['agent_bash_recovery_steps']}). “Signals” is nine from "
+        "Tool Use index does follow that one raw score (below). Only the bash recovery history "
+        f"(to {unused['agent_bash_recovery_steps']}) enters no formula. The tool hallucination history "
+        "helps explain the raw score on the first two dates. “Signals” is nine from "
         f"{stage_c.NEW_SIGNALS_FROM}, the first board after the team announced on 2026-12-16 that the Tool Use "
         "index is now built from six new signals; the count of nine is taken from that announcement and the "
         "paper, not measured from the files.", head, rows, "Fitted multipliers by board date"))
@@ -464,17 +500,27 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"the date that does not match: its three numbers come from fitted formulas that are off by up to "
       f"{_up(odd_error, 1)} points, and they are estimates. For {' and '.join(old)} the raw headline score "
       f"of the files does not line up with the index (a straight line through it is off by about {residuals} "
-      f"points), so no offset of the index is given.</p>")
+      f"points), so no offset of the index is given in this table.</p>")
+    check = c["post_hoc"]["december_17"]["index_on_blocks"]
+    _require(sorted(c["post_hoc"]["november"]) == old and c["post_hoc"]["december_17"]["date"] == odd
+             and check["models"] == c["c1"][odd]["models"] and len(check["exceptions"]) == 1,
+             "the extra board checks cover the first two dates and one exception on the unmatched date")
+    exception = next(iter(check["exceptions"]))
+    w(f"<p><strong>Two follow-up checks.</strong> On both November dates the raw headline score fits "
+      f"a five-signal average including Tool Hallucination. The index fits four signals without it, plus "
+      f"an offset. On {odd}, holding the three multipliers at the paper's values leaves the same added "
+      f"number within {TINY} point for {check['models'] - 1} of {check['models']} models. The exception "
+      f"is {_e(exception)}. The table keeps every model. This cannot tell us which input differs from "
+      f"what was intended or explain the gap in the paper.</p>")
 
     # ---- what the checks show ----
     w('<h2 id="h-leaves">What the checks show, and what they leave open</h2>')
-    w("<p>The printed figures allow three readings of the gap: one number added to every row, one multiplier, "
-      "or tool weights far from the printed ones. The files of the leaderboards say something about each, for "
-      "the boards of other days.</p>")
+    w("<p>The labels allow a common addition, a multiplier or different tool weights. The test of the dots "
+      "rules out changing weights alone under its extra assumptions. The published boards cover other days.</p>")
     w("<ul>")
     w(f"<li><strong>Weights.</strong> On the {len(exact)} matching dates the published index follows its two "
       f"group indexes and raw steerability with the multipliers that the stated weights imply, 1, 1, 1 and "
-      f"0.5 out of 3.5, to within {TINY}. The six weights inside Tool Use could not be checked beyond print, "
+      f"0.5 out of 3.5, to within {TINY}. The six weights inside Tool Use could not be checked on those boards, "
       f"because the six tool signals do not appear one by one in the {files} files.</li>")
     w(f"<li><strong>A multiplier.</strong> The same fits show no multiplier between the index and its "
       f"published groups on those dates, to the same precision. For the day the paper names no file was "
@@ -501,7 +547,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     w("<li>This audit checked how printed and published numbers relate to each other. It did not assess "
       "whether the estimates, their intervals, the randomized design, the session labels or any causal claim "
       "of the paper are sound.</li>")
-    w("<li>The six tool weights could not be checked beyond print, as said above.</li>")
+    w("<li>The boards do not show the six individual tool scores.</li>")
     w(f"<li>The gap was not measured on a board of the same day as its signal scores. In the {files} files "
       f"read here only the index and the two group indexes come as index scores; the signals come as raw "
       f"scores. A saved copy of a leaderboard page that shows the index and "
@@ -521,14 +567,15 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"commands.</li>")
     w(f"<li>{_file('PREREGISTRATION.md', 'The checks as written down on 2026-12-24')}, and "
       f"{_file('CLAIM_INVENTORY.md', 'the claims of the paper that this audit touches')}.</li>")
-    w(f"<li>{_file('ledger/cells.tsv', 'Every number read from Figures 8 to 12')}, with its page and row.</li>")
+    w(f"<li>{_file('ledger/cells.tsv', 'The labels read from Figures 8 to 12')}, with page and row.</li>")
     w(f"<li>The results as data: {_file('results/stage_a.json', 'the printed figures')}, "
       f"{_file('results/stage_b.json', 'the run of the released program')} and "
-      f"{_file('results/stage_c.json', 'the leaderboards')}. The two tables by date on this page are taken "
-      f"from the last of these.</li>")
+      f"{_file('results/stage_c.json', 'the leaderboards')}. The build writes the tables by date and "
+      f"the last file from the same calculations.</li>")
     w("</ul>")
     w("<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit and this page: Claude Fable 5.2 in Claude "
-      "Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. The numbers "
+      "Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. "
+      "GPT-6 in Codex reviewed and revised the audit on 2026-12-25. The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."
       "</p></footer>")

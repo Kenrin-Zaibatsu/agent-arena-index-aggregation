@@ -32,6 +32,64 @@ def _num(x: Fraction) -> str:
     return text.replace("-", "−")
 
 
+def _figure8(p: dict) -> list[str]:
+    """Keep the extra precision of the drawing separate from the tests of integer labels."""
+    six, nine = p["six"], p["nine"]
+    lo, hi = p["shift"]
+    rlo, rhi = p["ratio"]
+    budget = p["total_allowance"]
+    _require(p["n"] == 20 and not p["rank_mismatches"] and p["max_alignment_error"] < Fraction(1, 2)
+             and p["plot_allowance"] == Fraction(1, 10) and budget == Fraction(1, 2) + p["plot_allowance"]
+             and six["minimax"] > nine["minimax"] > budget and not six["fits"] and not nine["fits"]
+             and lo < hi and rlo < rhi,
+             "the Figure 8 sensitivity check rules out weights alone under the stated assumptions")
+    return [
+        "### 4.1. What the dots in Figure 8 add (post hoc)",
+        "",
+        "The whole-number labels alone permit all three explanations. Figure 8 (p. 28) draws "
+        "the same index values with finer spacing. For this sensitivity test the dots replace "
+        "the whole-number index labels as targets. We keep the nine signal labels from "
+        "Figure 10 (p. 30).",
+        "",
+        f"`src/figure8.py` reads the vector coordinates from the pinned PDF. It converts horizontal "
+        f"distances into points using the 1200, 1300 and 1400 ticks. Across the {p['n']} rows, "
+        f"centres and half-widths round to the printed labels. The largest distance between a dot "
+        f"and the midpoint of its bar is about {_d(p['max_midpoint_error'], 8)} point. The highest "
+        f"{p['n']} horizontal positions in each panel of Figure 7a agree with these centres within "
+        f"{_up(p['max_figure7a_error'], 4)} point. These checks measure consistency within one PDF. "
+        f"They cannot tell how accurately the dots represent the underlying scores.",
+        "",
+        "Use one set of nonnegative weights summing to one for every row, with no added number "
+        "or multiplier. For each set, take the largest absolute difference between a weighted "
+        "mean of the nine printed signals and the corresponding dot. Minimise that difference. "
+        "If each signal was rounded to the nearest integer, the weighted mean can move by at "
+        f"most 0.50 point. Allowing a further **{_d(p['plot_allowance'])} point per dot** gives a "
+        f"total allowance of **{_d(budget)} point**. The tolerance on the drawing is an assumption.",
+        "",
+        "| Weights allowed to vary | Smallest worst error | Minimum dot tolerance after signal rounding |",
+        "|---|---:|---:|",
+        f"| Six tools sharing 1/7, each main signal fixed at 2/7 | {_d(six['minimax'], 6)} "
+        f"| {_d(six['excess_over_rounding'], 6)} |",
+        f"| All nine | {_d(nine['minimax'], 6)} | {_d(nine['excess_over_rounding'], 6)} |",
+        "",
+        f"Even the best set of nine weights leaves about {_d(nine['minimax'] - budget, 6)} point "
+        f"beyond the allowance. **Under these assumptions reweighting alone cannot fit all rows.** "
+        f"The last column gives the threshold for the dots alone, allowing half-point ties. "
+        f"Requiring the same solution to reproduce the rounded index labels as well could only "
+        f"raise that threshold or leave it unchanged. The entries are rounded to six decimals. For each minimum the "
+        f"build verifies a feasible set of weights and an equal lower bound in exact arithmetic. "
+        f"`stage_a.figure8_plot` in `results/stage_a.json` gives the rows, weights and dual certificates.",
+        "",
+        f"With the stated weights and the dots treated as exact, the allowed addition ranges from "
+        f"approximately {_d(lo, 6)} to {_d(hi, 6)} points. The allowed multiplier, considered separately, "
+        f"ranges from approximately {_d(rlo, 9)} to {_d(rhi, 9)}. Both remain possible with the extra "
+        f"{_d(p['plot_allowance'])} allowance. As a control, the largest difference between the dots "
+        f"in Figure 11 and the weighted signal labels in Figure 12 is {_d(p['max_alignment_error'], 6)} "
+        f"point, within the rounding allowance for the signals alone.",
+        "",
+    ]
+
+
 def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> str:
     g = a["gaps"]
     a1, a2, a3, a4, a7, a8 = a["a1"], a["a2"], a["a3"], a["a4"], a["a7"], a["a8"]
@@ -45,8 +103,10 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"is higher than the weighted average of the nine signal scores printed beside it, by "
       f"{_d(a1['min'])} to {_d(a1['max'])} points. Rounding to the nearest whole number allows "
       f"a difference of at most 1. One number between {_d(a3['low'])} and {_d(a3['high'])} "
-      f"added to every row passes the test on print, and so would multiplying every row's "
-      f"weighted average by one number near 1.002, or tool weights far from Table 4 (§4). The "
+      f"added to every row passes the test on whole-number labels, and so would multiplying every row's "
+      f"weighted average by one number near 1.002, or tool weights far from Table 4 (§4). "
+      f"Reweighting alone fails a separate test if the Figure 8 dots are accurate to "
+      f"{_d(a['figure8_plot']['plot_allowance'])} point and signals round to nearest (§4.1). The "
       f"program the authors released adds nothing to the index (§8). On {len(c['exact_dates'])} "
       f"of the {len(c['dates'])} published board dates read, none of them the day the paper "
       f"names, the index follows the stated weights of the three main signals and of the tool "
@@ -57,23 +117,23 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w("Two things to know before reading on:")
     w("")
     w("- The model that planned and ran this audit, Claude Fable 5.2, is the model in "
-      "row 1 of Figure 10. The tests of §2 to §7 are arithmetic on printed numbers; §8 "
+      "row 1 of Figure 10. Sections 2 to 7 check the printed numbers and the drawing. Section 8 "
       "runs the authors' released program, and §9 fits formulas to the published files.")
-    w("- The main numbers of §3 to §5 below, what the released code specifies (it was "
-      "read then, not run) and the "
-      "structure of the board of 2026-12-17 were first seen in a planning check on "
-      "2026-12-22, before the tests were fixed in `PREREGISTRATION.md` on 2026-12-24. "
-      "They are a repeat by the same auditor after having seen them, not a blind "
-      "prediction. §11 lists what was added after the tests were fixed.")
+    w("- The idea note of 2026-12-18 already recorded the printed gap. The study author "
+      "first saw the main label results, the released code and the structure of the board "
+      "of 2026-12-17 in a planning check on 2026-12-22. The author read the code then and "
+      "ran it after fixing the tests on 2026-12-24. The checks repeat that earlier look. "
+      "Section 11 identifies additions after the tests were fixed, including §4.1.")
     w("")
     w("The audit has three stages: Stage A on the printed figures (§2 to §7), Stage B on "
       "the authors' released program (§8) and Stage C on the published leaderboards (§9). "
       "§10 sets the three readings of the gap side by side. The reader page `index.html` "
       "shows the 20 rows of Figure 10 with a slider for the constant of §4, and two "
-      "tables of §9 by board date. Before release the three texts were "
+      "tables of §9 by board date. On 2026-12-24 earlier versions of the three texts were "
       "read against the PDF and the stored files by GPT-6.3 Astra in Codex, a model of "
       "another family and the one that first raised the question; its findings were used "
       "to correct them. GPT-6.3 Astra is the model in row 2 of Figure 10.")
+    w("GPT-6 in Codex reviewed the corrected files and added the plot and board checks on 2026-12-25.")
     w("")
     w("## 1. What was tested")
     w("")
@@ -113,7 +173,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w("## 2. The figures as read from the PDF")
     w("")
     cells = sum(len(row["cells"]) for fig in keyed.FIGURES for row in data[fig])
-    w(f"Figures 8, 9, 10, 11 and 12 are text in the PDF, not images. They were read by "
+    w(f"The labels in Figures 8 to 12 are text in the PDF. They were read by "
       f"two programs written separately: one places every “value ± half-width” by its "
       f"position on the page (PyMuPDF), the other follows the reading order of the file "
       f"(pypdf). Both read the same text layer of the same PDF, and both were written by "
@@ -176,7 +236,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w(sentence)
     w("")
 
-    w("## 4. What would make the rows fit")
+    w("## 4. What would make the whole-number labels fit")
     w("")
     _require(not a3["empty"], "one constant fits all rows")
     middle = Fraction(5, 2)
@@ -258,7 +318,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w("")
     _require(len(outside6) >= 1, "Table 4 lies outside the feasible tool weights")
     w(f"Table 4's value lies outside the range for {len(outside6)} of the six weights "
-      f"({', '.join(outside6)}). So print alone does not exclude other tool weights, but "
+      f"({', '.join(outside6)}). So the labels alone do not exclude other tool weights, but "
       f"they would have to be far from Table 4: Execute at least "
       f"{_down(a6['ranges']['Execute'][0], 3)} where Table 4 has 0.060, and Web retrieval at "
       f"most {_up(a6['ranges']['Web retrieval'][1], 3)} where Table 4 has 0.075.")
@@ -286,6 +346,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
       f"({', '.join(outside9) if outside9 else 'none'}).")
     w("")
 
+    out.extend(_figure8(a["figure8_plot"]))
     w("## 5. Two controls")
     w("")
     _require(len(a7["fits"]) == len(a7["rows"]), "the Alignment Index fits in every row")
@@ -369,7 +430,10 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w(f"In Figure 8 the {len(differing8)} differing rows "
       f"({_rows([r['row'] for r in differing8])}) each differ by one place and each have "
       f"a close comparison on the side that differs, so rounding of the print may account "
-      f"for them.")
+      f"for them. Using the plotted interval ends from §4.1 instead gives the printed "
+      f"best and worst ranks for all {a['figure8_plot']['n']} rows among the models shown. "
+      f"Row 14's lower end ({_d(a['figure8_plot']['rows'][13]['low'], 3)}) lies above "
+      f"row 18's upper end ({_d(a['figure8_plot']['rows'][17]['high'], 3)}).")
     w("")
     last = f8["rows"][-1]
     if last["outside_reaching"]:
@@ -441,6 +505,19 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
 
     w("## 11. Departures from the pre-registration")
     w("")
+    w("- **Plot precision.** The Figure 8 check (§4.1) and the comparison of drawn rank "
+      "intervals (§6) were added on 2026-12-25 after the label results were known. The "
+      "pre-registered tests use whole-number labels throughout.")
+    missing = b["missing_signal"]["agent_leaderboard"]["index_without"]
+    mean_missing = sum(missing.values()) / len(missing)
+    w("- **Two qualifications to §3.3 of the frozen text.** The argument that the initial "
+      "index mean is 1000 assumes common model coverage and fixed weights. In the example "
+      f"of §8 with one signal missing, the model indexes average {_d(mean_missing, 5)}. "
+      "Also, a change of weights can give a constant shift whenever the weighted change "
+      "is constant across models. No pair of columns has to differ by a constant. For "
+      "example, for three tool scores (1000+x, 1000+3x, 990+2x), changes of (+0.01, "
+      "+0.01, −0.02) to their weights add 0.20 to the numerator for every x, before "
+      "division by 3.5. The calculations in §4 already allow such combinations.")
     w("- **Figure 9 was keyed as well.** The pre-registration names Figures 8, 10, 11 "
       "and 12. Figure 9 was added for the rank ranges of §6, by the same two routes "
       "and the same reading by eye.")
@@ -472,7 +549,9 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w(f"- One constant between {_d(a3['low'])} and {_d(a3['high'])} added to every row "
       f"passes the test on print; at the two ends themselves only with half points rounded "
       f"in opposite ways (§4). So would a ratio near 1.002, or tool weights far from "
-      f"Table 4. Print does not decide between them.")
+      f"Table 4. This conclusion applies to the whole-number labels. Under the extra "
+      f"assumptions of §4.1 the plotted positions exclude changing weights alone. "
+      f"Both a common addition and a multiplier still fit.")
     w(f"- By the same procedure all {len(a7['rows'])} rows of the Alignment Index pass the "
       f"test with no constant.")
     w("- A shift common to all rows changes no model's rank. The gap is smaller than the "
@@ -502,7 +581,7 @@ def markdown(data: dict, a: dict, statements: list[dict], b: dict, c: dict) -> s
     w("")
     w("The paper is under CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). What "
       "this repository holds of the paper, of the team's two datasets and of the released "
-      "program, and under which terms, is listed in `THIRD_PARTY_NOTICES.md`.")
+      "program, and under which terms, is listed in [the third-party notices](../THIRD_PARTY_NOTICES.md).")
     w("")
     w("*This file is written by `src/build.py`. To change it, edit `src/report.py` or "
       "`src/report_bc.py`.*")

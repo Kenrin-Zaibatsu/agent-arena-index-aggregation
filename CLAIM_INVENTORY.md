@@ -18,7 +18,7 @@ the rest needs something that it did not have or that lies outside its scope.
 | # | Claim | Where | How it can be checked | State on 2026-12-24, after the three stages |
 |---|---|---|---|---|
 | C1 | The Agent Arena Index is a weighted average of the per-signal index scores | §3.2, p. 7 | Deterministic: print (Stage A), released code (Stage B), published boards (Stage C) | Print: in none of the 20 rows of Figure 10 is the printed index the stated weighted average of the printed scores within rounding; it is 2.00 to 3.15 higher. Program: the released program returns the weighted average and adds nothing to the index (on the public sample, to within a trillionth of a point). Boards: on 14 of 15 published board dates the index follows its published groups with the stated weights of the three main signals and of the tool group, to within 0.000001; on 12 of them it is 1000 × the raw headline score plus a fitted offset of its own. Not seen: the index and its nine signal scores of one day before rounding. The gap is described, not explained |
-| C2 | The weights are 1, 1, 1 and six tool weights that add to 0.5 | Appendix C and Table 4, p. 27 | Deterministic | The six printed weights add to 0.500 and equal the weights of the released code by name. On 14 of the 15 published board dates the fitted multipliers of the three main signals and of the tool group equal the ones that the stated weights imply, to within 0.000001 and no finer; the board of 2026-12-17 does not meet that tolerance. The six tool weights could not be checked beyond print: in the files read the tool signals do not appear one by one |
+| C2 | The weights are 1, 1, 1 and six tool weights that add to 0.5 | Appendix C and Table 4, p. 27 | Deterministic | The six printed weights add to 0.500 and equal the weights of the released code by name. On 14 of the 15 published board dates the fitted multipliers of the three main signals and of the tool group equal the ones that the stated weights imply, to within 0.000001 and no finer. The board of 2026-12-17 does not meet that tolerance. The six tool weights could not be checked on the published boards because the six individual tool scores are absent |
 | C3 | The Alignment Index uses 0.5, 0.25 and 0.25 | Appendix C, p. 27 | Deterministic | All 20 rows of Figure 12 pass the test with no constant (differences −0.75 to +0.75) |
 | C4 | `arena-rank` implements the estimator behind the index | §5, p. 16 | Deterministic: read and run the code | Read and run. The program holds the weights of Table 4 and keeps the mean score of each signal's anchors, as §3.2 describes; it also takes a model exactly at the median, where the paper says above the median. For a model that has all nine signal scores, its index is their weighted mean with nothing added |
 | C5 | A per-signal score is 1000/σ times (component score + offset); the offset is set to give mean 1000 at the first computation and then keeps the mean of an anchor set from one computation to the next | §3.2, p. 7 | Partly, from the published boards (Stage C) | Neither confirmed nor contradicted. The released program follows this rule, with the detail noted under C4. On the published boards the mean score of the models that the program's rule would pick changes by up to 0.63 points between consecutive boards, except from 2026-12-15 to 2026-12-17, where the tool signals changed and it changes by about 2.0 to 4.2 points; which models were the anchors is not in the files read |
@@ -29,6 +29,27 @@ the rest needs something that it did not have or that lies outside its scope.
 | C10 | Table 4's weights make each tool signal's share of the variance of the tool-use aggregate proportional to how often that kind of operation occurs | Appendix C, p. 27 | Not checkable here: the frequencies and covariances are not printed | Not tested |
 | C11 | `arena-rank` on the 10,000-session release approximates the leaderboard scores with Pearson 0.862 and Spearman 0.876 | §5, p. 16 | Statistical | Out of scope. As a by-product, the notebook's own comparison (production board of 2026-12-12, 26 models on both) gives 0.860 and 0.884 in this run; the paper does not name the board or the models |
 | C12 | The printed ± are confidence intervals of the scores | Figures 8 to 12 | Statistical | Out of scope. Stage A only describes how the ± of the index relates to two reference values worked out from the ± of its signals |
+
+### Follow-up checks on 2026-12-25
+
+The table records the original checks of 2026-12-24. The following
+comparisons were added after seeing those results.
+
+- **C1 and C2.** The whole-number labels alone permit a common addition,
+  a multiplier or substantially different weights. If Figure 8's dots
+  represent the index to within 0.10 point and the signals were rounded
+  to the nearest integer, even the best common set of nine nonnegative
+  shares misses by 0.625281 point in the worst row, more than the 0.60
+  allowed. An addition and a multiplier each remain possible. Drawing
+  accuracy is an assumption. See §4.1 of the report.
+- **C2.** On 17 December, 74 of 75 models share the same offset within
+  0.000001 point at the stated slopes. MiniMax-M4 is the exception.
+  The original fits keep all rows. On 18 and 22 November, the raw series
+  fits a five-signal average including Tool Hallucination, whereas the
+  index fits four signals plus an offset. See §9.
+- **C8.** Using the ends of the drawn bars in Figure 8, the rule gives
+  all 20 printed rank ranges among those 20 models. The population used
+  for ranking is still unknown. See §6.
 
 The first claim to test was C1, because it is deterministic, needs no data
 beyond the PDF, and decides what the later stages are asked.

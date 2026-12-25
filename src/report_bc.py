@@ -80,8 +80,10 @@ def stage_b(b: dict) -> list[str]:
       f"rebuild the paper's scores.")
     w("")
     w("**How the code sets a level and combines signals.** After importing the package, the "
-      "script checks the hashes of the files before it fits anything, and compares each line in "
-      "the table with the file after the run; it stops if a line is not there. In the table, "
+      "script verifies the manifest hash before parsing it and checks the input files before "
+      "fitting. The example helper reads directories. This audit opens only the two verified "
+      "sample files and the verified production history for the comparison. After the run it checks "
+      "each line below against the package source, stopping if a line is absent. In the table, "
       "“contrast” stands for a model's effect minus the mean effect of the anchors.")
     w("")
     w("| Where | Line of code | What it shows |")
@@ -229,6 +231,68 @@ def _closest(c: dict) -> tuple[str, str, str, float]:
                key=lambda item: item[3])
 
 
+def _board_diagnostics(c: dict) -> list[str]:
+    """Checks added after the initial review. Keep all models in the fits above."""
+    nov = c["post_hoc"]["november"]
+    _require(sorted(nov) == ["2026-11-18", "2026-11-22"]
+             and all(r["models"] == c["c1"][d]["listed"]["index"] == c["c1"][d]["models"]
+                     and r["five_signal_max_error_raw"] < Fraction(3, 10**17)
+                     and r["four_signal_offset_spread"] < Fraction(3, 10**13)
+                     for d, r in nov.items()),
+             "the November raw series fits five signals while the index fits four")
+    dec = c["post_hoc"]["december_17"]
+    day = dec["date"]
+    comparisons = (
+        ("Index minus the weighted blocks", "index_on_blocks", c["c1"][day]),
+        ("Task Outcome minus 500 × (raw task completion + raw user satisfaction)",
+         "task_outcome", c["c2"][day]),
+        ("Index minus 1000 × the raw headline score", "index_on_agent", c["offsets"][day]["index_on_raw_headline"]),
+        ("Implied Tool Use offset", "tool_use_implied", c["offsets"][day]["raw_headline_on_parts"]),
+    )
+    exception = "MiniMax-M4"
+    _require(day == "2026-12-17" and all(
+        dec[key]["models"] == fit["models"] and set(dec[key]["exceptions"]) == {exception}
+        and abs(dec[key]["exceptions"][exception] - dec[key]["median"]) >= stage_c.EXACT
+        for _, key, fit in comparisons),
+        "only MiniMax-M4 differs from the median in each fixed-slope comparison on 2026-12-17")
+    out = [
+        "**Two checks added after review.** Both use the same stored boards and leave all models "
+        "in the fits above.",
+        "",
+        "**18 and 22 November 2026.** On these dates the file `agent` and the index follow "
+        "different combinations. Let R be the sum of raw task completion, user satisfaction "
+        "and steerability, plus half of raw bash reliability. In every row, `agent.score` equals "
+        "(R + raw tool hallucination) / 4.5 to within 3 × 10^−17 raw units. The index follows "
+        "1000 × R / 3.5 plus a constant. The largest and smallest values of that difference "
+        "on each date are less than 3 × 10^−13 points apart. This accounts for the poor match "
+        "with `agent.score` on these two dates. The table above leaves the corresponding "
+        "offsets blank because its comparison uses that file directly.",
+        "",
+        "| Date | Models | Mean of index minus 1000 × R / 3.5 |",
+        "|---|---:|---:|",
+    ]
+    for d, row in sorted(nov.items()):
+        out.append(f"| {d} | {row['models']} | {_d(row['four_signal_offset'], 6)} |")
+    out.extend([
+        "",
+        f"**17 December 2026.** With the slopes fixed at the stated values, {exception} is "
+        f"the only model at least {TINY} point from the median in each comparison. The first "
+        "row uses (2 × Task Outcome + 0.5 × Tool Use + 1000 × raw steerability) / 3.5. "
+        "The last row uses Tool Use minus 7000 × the raw headline score plus 2000 × the sum "
+        "of raw task completion, user satisfaction and steerability. These comparisons share "
+        "inputs. They locate the discrepancy without identifying a cause or a faulty input.",
+        "",
+        f"| Difference in index points | Within {TINY} of median | Median | {exception} |",
+        "|---|---:|---:|---:|",
+    ])
+    for label, key, _ in comparisons:
+        row = dec[key]
+        out.append(f"| {label} | {row['models'] - 1} of {row['models']} | "
+                   f"{_d(row['median'], 6)} | {_d(row['exceptions'][exception], 6)} |")
+    out.append("")
+    return out
+
+
 def stage_c_section(c: dict, a: dict) -> list[str]:
     out: list[str] = []
     w = out.append
@@ -239,26 +303,30 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
 
     w("## 9. The published boards (Stage C)")
     w("")
-    _require(not c["print_date_on_file"] and not c["commit_history"]["update_for_2026_12_16"],
+    history = c["commit_history"]
+    _require(not c["print_date_on_file"] and not history["board_dated_2026_12_16"],
              "the dataset has no board for the date of the paper")
     w(f"The team publishes its leaderboards as a dataset, `lmarena-ai/leaderboard-dataset`. The "
       f"{size} files of split `full` whose configuration name begins with `agent` were stored at "
       f"revision `{c['revision']}` (the head on 2026-12-24) and are listed with their hashes in "
-      f"`external/MANIFEST.tsv`. Everything in this section is about those {size} files; the "
-      f"manifest also lists the {size} files of split `latest`, which the build does not read. "
+      f"`external/MANIFEST.tsv`. The formulas use {len(stage_c.BOARDS)} of the {size} files. "
+      f"The manifest also lists {size} files of split `latest`, which the build does not read. "
       f"The index board has {n} "
       f"publish dates, from {dates[0]} to {dates[-1]}. There is no board dated "
-      f"{stage_c.PRINT_DATE}, the date as of which the paper gives its findings (p. 10). The "
-      f"public commit history of "
-      f"the dataset, read on {c['commit_history']['read_on']}, has no update for that date "
-      f"either: the board of 2026-12-15 is followed by the board of 2026-12-17.")
+      f"{stage_c.PRINT_DATE}, the date as of which the paper gives its findings (p. 10). "
+      f"Figure 10 itself has no date. The public commit history, read on {history['read_on']}, "
+      f"also shows no board dated {stage_c.PRINT_DATE}. The commits for the board of "
+      f"2026-12-15 ran from {history['board_of_2026_12_15_committed']}. The next commits "
+      f"were for the board of 2026-12-17, on {history['next_agent_commit'].split(',')[0]}.")
     w("")
     w("| Board | File | Column | Unit |")
     w("|---|---|---|---|")
     label = {"index": "Agent Arena Index", "task_outcome": "Task Outcome index", "tool_use": "Tool Use index",
-             "raw_headline": "Raw headline score", "raw_tc": "Raw task completion",
+             "raw_headline": "Raw headline score from 2026-12-02, five-signal score in November",
+             "raw_tc": "Raw task completion",
              "raw_us": "Raw user satisfaction", "raw_st": "Raw steerability",
-             "raw_bash": "Raw bash reliability (to 2026-12-15)"}
+             "raw_bash": "Raw bash reliability (to 2026-12-15)",
+             "raw_hallucination": "Raw tool hallucination (November check only)"}
     for name, (config, column, _) in stage_c.BOARDS.items():
         unit = "index points" if column == "index_score" else "raw; 1 raw unit is 1000 index points"
         w(f"| {label[name]} | `{config}` | `{column}` | {unit} |")
@@ -315,12 +383,14 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
     _require(c["p5_holds_on"] == new and len(new) >= 1, "prediction P5 holds on every board from 2026-12-17 on")
     before = [d for d in dates if d < stage_c.NEW_SIGNALS_FROM]
     unused = sorted(set(c["files"]) - {config for config, _, _ in stage_c.BOARDS.values()})
-    others = " and ".join(f"`{name}` (boards to {c['files'][name]['dates'][-1]})" for name in unused)
+    _require(unused == ["agent_bash_recovery_steps"] and c["files"][unused[0]]["dates"][-1] < dates[0],
+             "only the bash recovery history ends before the first index date and enters no formula")
     w(f"Up to {before[-1]} the count of four in the table takes bash reliability as the one tool "
       f"signal. The files support that: on the {len(before)} dates of the table up to {before[-1]} "
       f"the Tool Use index is 1000 × raw bash reliability plus one number, to within {TINY} "
-      f"(below). The ten files also include {others}, which no fit here "
-      f"uses. {POST[0].upper() + POST[1:]} says that the Tool Use Index is now a weighted combination of six new signals. The count of "
+      f"(below). The only file outside the formulas is `{unused[0]}`. Its last board is dated "
+      f"{c['files'][unused[0]]['dates'][-1]}. {POST[0].upper() + POST[1:]} says that the Tool Use "
+      f"Index is now a weighted combination of six new signals. The count of "
       f"nine from 2026-12-17 on in the table is taken from that post and the paper; it is not "
       f"measured from the files. The fitted coefficients match the stated ones on the dates of "
       f"both periods, {inexact[0] if inexact else 'none'} excepted. Prediction P5 (coefficients "
@@ -363,8 +433,9 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
         for d in two_ways), "the two ways of getting the offset of Tool Use agree")
     _require(bash == [d for d in dates if d < stage_c.NEW_SIGNALS_FROM],
              "the files hold a raw tool score exactly on the dates before the change of the tool signals")
-    w("**One offset per board.** An analysis added after the tests were fixed. The dataset also "
-      f"holds a raw headline score (file `agent`). Three things hold to within {TINY}, on every "
+    w("**One offset per board.** An analysis added after the tests were fixed. From "
+      f"{raw_exact[0]} the audit uses `agent.score` as the raw headline score. In November it "
+      f"matches a combination of five signals, as shown below. Three things hold to within {TINY} on every "
       f"date named. On the {len(raw_exact)} matching dates from {raw_exact[0]} on, the index is "
       "1000 × the raw headline score plus one number. On the same dates the raw headline score "
       "is (raw task completion + raw user satisfaction + raw steerability) / 3.5 + the Tool Use "
@@ -420,14 +491,15 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
       f"They also change by different amounts between the same two dates: from {apart['from']} "
       f"to {apart['to']} the offset of the index changes by {_signed(apart['offset_index'])}, "
       f"that of Task Outcome by {_signed(apart['offset_task_outcome'])} and that of Tool Use by "
-      f"{_signed(apart['offset_tool_use'])}. The last column is the level that a steering index "
-      f"would need if the headline index were the plain weighted mean of three index-scale "
-      f"blocks. No steering index is among the files read here, so this column is a "
-      f"hypothetical level and cannot be compared with one. On {len(old)} dates "
+      f"{_signed(apart['offset_tool_use'])}. The last column takes 3.5 times the intercept "
+      f"of the first fit (C1), with all slopes fitted. On matching dates it gives the level "
+      f"a steering index would need for the headline index to be the stated weighted mean "
+      f"of three index-scale blocks. No steering index is among the files read here. "
+      f"On {len(old)} dates "
       f"({', '.join(old)}) a straight line from the `score` column of file `agent` to the index "
       f"leaves largest residuals of about "
       f"{' and '.join(_d(c['offsets'][d]['index_on_raw_headline']['largest_residual'], 0) for d in old)} "
-      f"points, so no offset of the index is given for them.")
+      f"points, so the offset table leaves those two cells blank.")
     w("")
     change = next(s for s in c["c3"]["steps"] if s["to"] == stage_c.NEW_SIGNALS_FROM)
     after = [d for d in dates if d > stage_c.NEW_SIGNALS_FROM and d in exact]
@@ -443,9 +515,19 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
       f"{stage_c.NEW_SIGNALS_FROM}. As far as the weight of the tool group goes, the files are "
       f"consistent with that sentence. They do not show how the boards are produced.")
     w("")
+    out.extend(_board_diagnostics(c))
 
     c4 = c["c4"]
     st = c4["stats"]
+    fixed = c["post_hoc"]["december_17"]["index_on_blocks"]["mean"]
+    fitted = c["c1"][c4["date"]]["constant"]
+    w(f"**The steering level on {c4['date']}.** The last column of the offsets table "
+      f"uses the same convention throughout. The fitted C1 intercept is {_d(fitted, 6)}, "
+      f"giving a hypothetical steering level of {_d(stage_c.W * fitted)}. Fixing the slopes "
+      f"at the stated values and fitting only an intercept would use the mean of the first "
+      f"row’s differences, {_d(fixed, 6)}, giving {_d(stage_c.W * fixed)} instead. Neither "
+      f"level was observed.")
+    w("")
     w(f"**The 20 printed models against the boards of {c4['date']}.** The paper gives its "
       f"findings as of {c4['print_date']} (p. 10); Figure 10 carries no date of its own. The "
       f"files hold no board for that date, so this comparison uses the boards of the next day, "
@@ -453,9 +535,10 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
       f"and not a result, and it cannot locate the source of the gap. For each printed column "
       f"the table gives the printed score minus 1000 × the raw score of {c4['date']}. For the "
       f"tools, the printed score is the Table 4 mean of the six printed tool columns, and 1000 × "
-      f"the raw score is implied: the Tool Use index of {c4['date']} minus its offset in the "
-      f"table above ({_d(c4['board_offsets']['tool_use'])}), because the files hold no raw tool "
-      f"score for that date.")
+      f"the raw score is implied. The calculation subtracts the fitted offset "
+      f"({_d(c4['board_offsets']['tool_use'])} in the table of three indexes) from the Tool Use "
+      f"index of {c4['date']} because the files hold no raw tool score for that date. It uses "
+      f"the fit over all models, including MiniMax-M4.")
     w("")
     w("| Row | Model | Index | Task completion | User satisfaction | Steerability | Tools (implied) |")
     w("|---:|---|---:|---:|---:|---:|---:|")
@@ -512,6 +595,14 @@ def stage_c_section(c: dict, a: dict) -> list[str]:
       f"width of the published interval of {c4['date']} by up to "
       f"{_up(c4['half_width_largest_difference'], 2)}.")
     w("")
+    w(f"In `results/stage_c.json`, `c4.rows` gives two differences for the {len(c4['rows'])} "
+      f"printed models. The field `c1_residual` is the published index minus the prediction "
+      f"using all three fitted slopes and the fitted intercept (mean "
+      f"{_signed(st['c1_residual']['mean'], 6)} points). The field `decomposition_remainder` "
+      f"uses the stated slopes and the same fitted intercept (mean "
+      f"{_signed(st['decomposition_remainder']['mean'], 6)} points). Only the latter enters "
+      f"`share_of_gap`, where it makes the contributions sum to the mean gap.")
+    w("")
 
     att = c["c5"]
     _require(not att["captured"], "no same-day capture was made")
@@ -552,20 +643,21 @@ def verdict(a: dict, b: dict, c: dict, n_rows: int) -> list[str]:
     tb = c4["stats"]["tool_block"]
     w("## 10. The three readings of the gap")
     w("")
-    w("The pre-registration fixed how the three are sorted: a reading is ruled out for the "
-      "board of a date only by a fit of that board at full precision, which in this report "
-      f"means a fit that matches to within {TINY} (§9); from print alone the strongest wording "
-      "is “not needed” or “needs weights far from Table 4”. No file of the day the paper names "
-      "was available, so for Figure 10 itself no reading is sorted in this way.")
+    w("Under the pre-registration, ruling out a reading for a particular board requires a "
+      f"fit to the full-precision values on that date that matches to within {TINY} (§9). "
+      "No such board was available for the date the paper names. The whole-number labels "
+      "of Figure 10 alone permit all three explanations. The separate check of the plotted "
+      "positions in Figure 8 depends on assumptions about drawing accuracy.")
     w("")
     w(f"**Other weights.** For the boards of the {len(exact)} matching dates, the fitted "
       f"coefficients of the three main signals and of the tool group as a whole equal those "
       f"implied by the weights 1, 1, 1 and 0.5 out of 3.5, to within {TINY}. Other weights for "
       f"these four are ruled out for those boards in the sense fixed above, which is to within "
       f"{TINY} in the fitted coefficients and no finer. The six weights "
-      f"inside the Tool Use index could not be checked beyond print, because the six tool "
-      f"signals do not appear one by one in the files read. For them print says: rounding of "
-      f"Table 4 cannot close the gap (§4), and weights that could are far from Table 4. One day "
+      f"inside the Tool Use index could not be checked on the boards, because the six tool "
+      f"signals do not appear one by one in the files read. For the whole-number labels alone, "
+      f"rounding of Table 4 cannot close the gap (§4), and tool weights that could are far "
+      f"from Table 4. One day "
       f"apart, the mean difference of the tool group times its share "
       f"({_d(tb['mean'])} × 0.5 / 3.5) is {_d(c4['share_of_gap']['tool_block'])} of the "
       f"{_d(c4['mean_gap'])} points. That is an average across two dates, not a measurement of "
@@ -578,22 +670,21 @@ def verdict(a: dict, b: dict, c: dict, n_rows: int) -> list[str]:
       f"per-signal score as 1000/σ × (an estimated effect plus an offset). If the stored raw "
       f"scores are those effects divided by σ, the index and the weighted mean of the "
       f"per-signal scores are on one scale on those boards and differ by a constant only. That "
-      f"“if” is an assumption about the files. For the day the paper names there is no file; "
-      f"from print a scale factor is neither needed nor excluded (§4).")
+      f"“if” is an assumption about the files. The whole-number labels allow fits with or "
+      f"without a scale factor (§4).")
     w("")
-    w(f"**A level constant.** Not tested as written: the test needs the index and its "
-      f"per-signal scores of one and the same day (§9). What was seen is this. On print, one "
-      f"constant between {_d(a3['low'])} and {_d(a3['high'])} passes the test for all "
+    w(f"**A level constant.** The planned test needs the index and its per-signal scores "
+      f"on the same day (§9). For the whole-number labels alone, a common addition between "
+      f"{_d(a3['low'])} and {_d(a3['high'])} passes the test for all "
       f"{n_rows} rows. On the published boards each of the three published indexes has a "
       f"fitted offset of its own, and on the {len(raw_exact)} dates where all three come from "
       f"matching fits the highest is {_d(min(spread.values()), 1)} to "
       f"{_d(max(spread.values()), 1)} points above the lowest. §3.2 of the paper describes an "
       f"offset for each signal, set from that signal's anchor set, and describes none for the "
-      f"index. The released program adds none to the index (§8). These observations stand side "
-      f"by side. They do not show how the level of the printed index was set, what the offsets "
-      f"were on the day of Figure 10, or that the levels of the nine printed signal scores "
-      f"differ from the level of the index by the gap. The offsets of three combined indexes "
-      f"do not measure the levels of nine signal scores.")
+      f"index. The released program adds none to the index (§8). The offsets of three combined "
+      f"indexes do not measure the levels of nine signal scores. The checks cannot establish "
+      f"the offsets on the day of Figure 10. Only the maintainers can confirm how the level of "
+      f"the printed index was set.")
     w("")
     w("**The seven predictions.**")
     w("")
@@ -642,20 +733,24 @@ def departures() -> list[str]:
         "pre-registration says ordinary least squares. The same estimator is solved in rational "
         "arithmetic, so that a rebuild gives the same digits. The fit of 2026-12-17 still does "
         "not match.",
-        "- **Stage C: three analyses were added.** The offsets of the three published indexes "
+        "- **Stage C additions to the initial analysis.** The offsets of the three published indexes "
         "against the raw scores, the look at the dataset's commit history for a board of "
         "2026-12-16, and the anchors' mean between consecutive boards.",
+        "- **Stage C checks added after review.** To examine the discrepancies in §9, the "
+        "audit compared four and five signals on the November boards and checked model by model "
+        "which offsets differ at the stated slopes on 2026-12-17. All original fits retain "
+        "every matched model. The revised C4 data distinguish the remainder of the gap "
+        "calculation (formerly called `fit_residual`) from the residual of the fitted C1 "
+        "equation.",
         "- **Stage C: more boards than planned.** The plan saw the boards to 2026-12-17. The "
         "revision stored here runs to 2026-12-23, and P5 was assessed on all five boards from "
         "2026-12-17 on.",
         "- **Stage C: no same-day capture.** The one attempt met a check for automated visitors "
         "and was stopped there.",
-        "- **§10: two pre-registered sentences are not made.** The pre-registration says that, if "
-        "a level constant is what remains, the write-up says that separate anchoring of each "
-        "board would produce it and that only the maintainers can confirm that it does. Neither "
-        "is said here. The first names a mechanism that was not tested: the released code "
-        "anchors each signal and adds no level to the index (§8). The second is a statement "
-        "about who could know, which the checks do not bear on.",
+        "- **What would explain a level constant.** The pre-registration asked for a statement "
+        "about separate anchoring if a level constant were the sole remaining explanation. "
+        "Several readings are still possible. The checks do not establish that the published "
+        "boards were anchored separately.",
     ]
 
 
@@ -678,8 +773,8 @@ def closing(a: dict, b: dict, c: dict) -> list[str]:
         f"{len(raw_exact)} dates where all three come from matching fits, the highest is "
         f"{_d(min(spread.values()), 1)} to {_d(max(spread.values()), 1)} points above the "
         f"lowest. This does not show how the level of the printed index was set.",
-        "- Not checked: the six tool weights beyond print (the tool signals do not appear one "
-        "by one in the files read), and the gap on a board of the same day as its per-signal "
-        "scores (the public pages answered a program with a check for automated visitors). "
-        "Without the second, the gap of Figure 10 is described here and not explained.",
+        "- Two checks were unavailable. The board files omit the six individual tool signals, "
+        "so their weights could not be verified there. The public pages presented a check for "
+        "automated visitors, preventing a comparison of the index and its signal scores on "
+        "the same board. The cause of the Figure 10 gap remains open.",
     ]

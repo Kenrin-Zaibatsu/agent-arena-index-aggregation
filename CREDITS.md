@@ -1,8 +1,8 @@
 # Credits
 
 [Kenrin](https://github.com/kenrinzero) directed the Agent Arena Index audit
-and authorized publication under
-[Kenrin-Zaibatsu](https://github.com/Kenrin-Zaibatsu).
+and requested preparation of these files. The decision to publish rests
+with Kenrin.
 
 ## Research and software
 
@@ -32,9 +32,16 @@ and authorized publication under
   read the figures by two routes, wrote the analysis, ran the released
   program, fitted the published leaderboard files, and wrote the report, the
   reader page, the tests and the texts written for the release. It made the
-  corrections after each read.
+  corrections after each of those reads.
+- **GPT-6 in Codex** reviewed the corrected files on 2026-12-25, including
+  the changes after the third and fourth reads. It ran the released estimator,
+  checked the stored boards and the paper, and added the post hoc Figure 8
+  analysis and the checks of 18 and 22 November and 17 December. It also
+  corrected the input checks and residual fields, updated the texts and
+  tests, and rebuilt the release files. It had seen the results before
+  performing these checks.
 
-Both models are in Figure 10 of the paper, the table under test. Claude Fable
+The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
 GPT-6.3 Astra, the reader's model, is in row 2, as “GPT-6.3 Astra (Max)”.
 “(Max)” is the paper's label; nothing here says that the writer or the reader
@@ -42,10 +49,10 @@ ran under the setting that it names. The reader was taken from another model
 family than the writer; it is not a model from outside the table. The reader
 had the results before it each time, so none of its reads is a blind
 replication. The writer checked each of the reader's points against the files
-before anything was changed. The corrections to the 8 points left open by the
-third read and to the 28 points of the fourth were not checked by a model of
-another family. A read is not an approval of publication, which Kenrin
-decides. No human replication is claimed.
+before anything was changed. As of 2026-12-24, only the writer's model family
+had checked the corrections to the eight points remaining after the third
+read and to the 28 points of the fourth. The review on 2026-12-25 covered
+those changes. No human replication is claimed.
 
 ## Original paper
 

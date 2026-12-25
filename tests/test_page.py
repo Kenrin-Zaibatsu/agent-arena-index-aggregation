@@ -46,11 +46,11 @@ LEAD = ("In short. The paper describes its headline score, the Agent Arena Index
         "signal scores, each a score for one part of how an agent performs, and it gives the weights. Its "
         "Figure 10 prints the index and the nine scores for 20 models. In each of the 20 rows the printed index "
         "is higher than the weighted average of the nine scores printed beside it, by 2.00 to 3.15 points. If "
-        "every printed number is the nearest whole number to an exact value, the difference can be at most 1; if "
-        "numbers were instead rounded down or up, it stays below 2. With one number between 2.15 and 3.00 added "
-        "to the weighted average of every row, all 20 rows pass that test; the slider below shows this. The "
-        "printed figures do not say what the difference is: multiplying every weighted average by one number, "
-        "or tool weights far from the printed ones, would pass the test as well. A shift common to all rows "
+        "every printed number is the nearest whole number to an exact value, the difference can be at most 1. "
+        "Rounding down or up keeps it below 2. Adding one number between 2.15 and 3.00 to every weighted average "
+        "lets all 20 rows pass the test on whole-number labels. A multiplier or different tool weights can pass "
+        "it too. The dots in Figure 8 put a tighter limit on changing weights alone if their positions are "
+        "accurate enough. A shift common to all rows "
         "changes no model's rank, and the estimates behind the scores were not tested here.")
 
 
@@ -146,7 +146,7 @@ def read(text) -> Read:
 
 @pytest.fixture(scope="module")
 def stage_c_file() -> dict:
-    """The file the page's two tables by date are said to come from."""
+    """The same board calculations as the two tables by date, saved as JSON."""
     return json.loads((ROOT / "results" / "stage_c.json").read_text(encoding="utf-8"))["stage_c"]
 
 
@@ -190,6 +190,36 @@ def test_the_build_names_the_page_among_its_outputs(monkeypatch):
 
 def test_headline_wording_is_pinned(read):
     assert tidy(read.by_id["lead"]) == LEAD
+
+
+def test_figure8_visual_and_report(read, text, results):
+    p = results["figure8_plot"]
+    # Data labels, bar lengths and reference ticks share one 0–1 scale.
+    bars = re.findall(r'--limit:([\d.]+)%"><span style="width:([\d.]+)%"', text)
+    assert len(bars) == 2
+    for (limit, width), key in zip(bars, ("six", "nine")):
+        assert F(limit) == 60
+        assert abs(F(width) / 100 - p[key]["minimax"]) < F(1, 1000000)
+    report_text = tidy(" ".join(report._figure8(p)))
+    for phrase in ("0.795416", "0.625281", "0.10 point", "0.60", "0.025281", "0.125281"):
+        assert phrase in read.text and phrase in report_text
+    assert "The whole-number labels alone permit all three explanations." in read.text
+    assert "74 of 75 models. The exception is MiniMax-M4" in read.text
+    assert "five-signal average including Tool Hallucination" in read.text
+    assert "added after the original checks" in read.text.lower()
+    assert "post hoc" in report_text
+    for surface in (read.text, report_text, tidy((ROOT / "README.md").read_text(encoding="utf-8"))):
+        assert "the dots replace the whole-number index labels as targets" in surface
+    inventory = (ROOT / "CLAIM_INVENTORY.md").read_text(encoding="utf-8")
+    assert "could not be checked on the published boards" in inventory
+    assert "could not be checked beyond print" not in inventory
+
+
+def test_figure8_report_stops_on_a_changed_conclusion(results):
+    changed = copy.deepcopy(results["figure8_plot"])
+    changed["nine"]["minimax"] = F(59, 100)
+    with pytest.raises(report.ReportError, match="the Figure 8 sensitivity check"):
+        report._figure8(changed)
 
 
 def test_page_carries_the_disclosure_and_the_limits(read):
@@ -431,12 +461,12 @@ def test_page_agrees_with_the_report_and_the_readme(read):
     assert results.count(source.AGENT_INDEX_SHA256) == 1 and results.index(source.AGENT_INDEX_SHA256) > listed
     assert f"{source.PDF_BYTES:,} bytes" in results and source.PDF_SHA256 in readme
     assert "The index has 15 board dates, from 2026-11-18 to 2026-12-23." in readme
-    assert "two leaderboard histories that no formula here uses" in words
+    assert "Only the bash recovery history" in words
     # 20 files of the dataset are stored and 10 are read: the page counts the ones it reads.
     assert "10 of its files are read here, as stored on 2026-12-24 at revision 3d1ce19" in words
     assert "files were stored here" not in words
     # The report and the page say where the terms of others' material are listed.
-    assert "under which terms, is listed in `THIRD_PARTY_NOTICES.md`." in results
+    assert "under which terms, is listed in [the third-party notices](../THIRD_PARTY_NOTICES.md)." in results
     assert "under which terms, is listed in the third-party notices" in words
     # What the review took out stays out of all three texts.
     for gone in ("leave standing", "would give the gap", "would produce the gap", "Run as released",
@@ -715,8 +745,12 @@ def _coverage_floor_is_no_whole_percentage(parts):
     parts[2]["release"]["min_coverage"] = 0.985
 
 
-def _a_third_tool_board_runs_past_the_change(parts):
+def _an_old_tool_board_runs_past_the_change(parts):
     parts[3]["files"]["agent_tool_hallucination"]["dates"].append("2026-12-17")
+
+
+def _no_exception_to_the_stated_slopes(parts):
+    parts[3]["post_hoc"]["december_17"]["index_on_blocks"]["exceptions"].clear()
 
 
 PAGE_GUARDS = [
@@ -742,8 +776,12 @@ PAGE_GUARDS = [
      _no_raw_tool_score_on_the_first_date),
     ("the run of the page scores every model on all nine signals with a whole percentage as its floor",
      _coverage_floor_is_no_whole_percentage),
-    ("two files about tools are used by no formula of the page and end before the change of the tool signals",
-     _a_third_tool_board_runs_past_the_change),
+    ("only the bash recovery history is unused and both old tool histories end before the change",
+     _an_old_tool_board_runs_past_the_change),
+    ("changing weights alone exceeds the assumed allowance of the plot check",
+     _a("figure8_plot", "nine", "minimax", value=F(3, 5))),
+    ("the extra board checks cover the first two dates and one exception on the unmatched date",
+     _no_exception_to_the_stated_slopes),
     ("the gap is smaller than every printed half-width of the index", _narrow_interval),
     ("the page says that no same-day capture was made", _captured),
 ]

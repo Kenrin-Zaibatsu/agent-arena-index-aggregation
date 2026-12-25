@@ -273,6 +273,57 @@ def test_the_three_offsets_differ(boards):
     assert float(row["offset_tool_use"]) == pytest.approx(1104.52, abs=0.01)
 
 
+@pytest.mark.parametrize("date,n", [("2026-11-18", 68), ("2026-11-22", 69)])
+def test_november_four_and_five_signal_combinations(boards, date, n):
+    """Rebuild both combinations from the files, with no free coefficients."""
+    index = column("agent_capability", "index_score", date)
+    agent, tc, us, st, bash, hallucination = [
+        column(config, "score", date) for config in
+        ("agent", "agent_task_outcome_explicit", "agent_praise_complaint", "agent_steerability",
+         "agent_bash_reliability", "agent_tool_hallucination")]
+    assert all(set(x) == set(index) for x in (agent, tc, us, st, bash, hallucination))
+    expected = boards["post_hoc"]["november"][date]
+    assert len(index) == expected["models"] == n
+    errors, offsets = [], []
+    for m in index:
+        twice_base = 2 * (F(tc[m]) + F(us[m]) + F(st[m])) + F(bash[m])
+        errors.append(abs(F(agent[m]) - (twice_base + 2 * F(hallucination[m])) / 9))
+        offsets.append(F(index[m]) - 1000 * twice_base / 7)
+    assert expected["five_signal_max_error_raw"] == max(errors) < F(3, 10**17)
+    assert expected["four_signal_offset_spread"] == max(offsets) - min(offsets) < F(3, 10**13)
+    assert expected["four_signal_offset"] == sum(offsets) / n
+    assert boards["offsets"][date]["index_on_raw_headline"]["largest_residual"] > 19
+
+
+def test_december_offsets_at_the_stated_slopes(boards):
+    """No fitted coefficient or exclusion enters the row-by-row diagnostic."""
+    day = boards["post_hoc"]["december_17"]
+    assert day["date"] == NEXT
+    index, task, tools = [column(name, "index_score", NEXT) for name in
+                          ("agent_capability", "agent_task_outcome", "agent_tool_efficiency")]
+    raw, tc, us, st = [column(name, "score", NEXT) for name in
+                       ("agent", "agent_task_outcome_explicit", "agent_praise_complaint", "agent_steerability")]
+    assert len(index) == 75 and set(index) == set(tools) == set(raw)
+    assert len(task) == 79 and set(task) == set(tc) == set(us) == set(st)
+    offsets = {
+        "index_on_blocks": {m: F(index[m]) - (4 * F(task[m]) + F(tools[m]) + 2000 * F(st[m])) / 7 for m in index},
+        "task_outcome": {m: F(task[m]) - 500 * (F(tc[m]) + F(us[m])) for m in task},
+        "index_on_agent": {m: F(index[m]) - 1000 * F(raw[m]) for m in index},
+        "tool_use_implied": {m: F(tools[m]) - 1000 * (7 * F(raw[m]) - 2 * (F(tc[m]) + F(us[m]) + F(st[m])))
+                             for m in tools},
+    }
+    for key, values in offsets.items():
+        check = day[key]
+        assert check["models"] == len(values)
+        assert check["mean"] == sum(values.values()) / len(values)
+        center = sorted(values.values())[len(values) // 2]  # 75 and 79 are odd
+        assert check["median"] == center
+        assert check["exceptions"] == {m: v for m, v in values.items() if abs(v - center) >= F(1, 10**6)}
+        assert set(check["exceptions"]) == {"MiniMax-M4"}
+    assert float(day["index_on_blocks"]["mean"]) == pytest.approx(316.8012685, abs=1e-7)
+    assert boards["c1"][NEXT]["models"] == 75 and boards["c2"][NEXT]["models"] == 79
+
+
 # --------------------------------------------------------------------------
 # Stage C: the printed models against the boards of the next day
 # --------------------------------------------------------------------------
@@ -299,6 +350,46 @@ def test_level_difference_is_the_mean_gap(boards, results):
     assert c4["mean_gap"] == mean_gap
     assert abs(float(c4["index_level_minus_weighted"]) - float(mean_gap)) < 0.05
     assert float(c4["share_total"]) == pytest.approx(float(mean_gap), abs=1e-9)
+
+
+def test_c4_residuals_and_remainders_from_board_columns(boards, data):
+    """The unrestricted C1 fit and the stated slopes give different errors on 17 December."""
+    index, task, tool = [column(name, "index_score", NEXT) for name in
+                         ("agent_capability", "agent_task_outcome", "agent_tool_efficiency")]
+    steering = column("agent_steerability", "score", NEXT)
+    c1, c4 = boards["c1"][NEXT], boards["c4"]
+    co, intercept = c1["coefficients"], c1["constant"]
+    fitted, remainder = [], []
+    assert [row["model"] for row in c4["rows"]] == [row["model"] for row in data["figure10"]]
+    for row in c4["rows"]:
+        m = row["model"]
+        left = F(index[m]) - intercept
+        fitted.append(left - co["task_outcome"] * F(task[m]) - co["tool_use"] * F(tool[m])
+                      - co["raw_st"] * F(steering[m]))
+        remainder.append(left - (4 * F(task[m]) + F(tool[m]) + 2000 * F(steering[m])) / 7)
+        assert row["c1_residual"] == fitted[-1]
+        assert row["decomposition_remainder"] == remainder[-1]
+        assert "fit_residual" not in row
+    assert len(fitted) == 20
+    assert c4["stats"]["c1_residual"]["mean"] == sum(fitted) / 20 < 0
+    assert c4["stats"]["decomposition_remainder"]["mean"] == sum(remainder) / 20 > 0
+    assert c4["share_of_gap"]["decomposition_remainder"] == sum(remainder) / 20
+    assert "c1_residual" not in c4["share_of_gap"]
+    assert c4["share_total"] == c4["mean_gap"]
+    assert max(map(abs, fitted)) == c1["largest_residual"]
+    assert c4["board_offsets"]["steerability_level_the_index_implies"] == F(7, 2) * intercept
+
+
+def test_report_distinguishes_the_c1_residual_from_the_remainder(boards, results):
+    section = "\n".join(report_bc.stage_c_section(boards, results))
+    assert "3.5 times the intercept" in section
+    assert "316.786972" in section and "316.801268" in section
+    assert "`c1_residual`" in section and "−0.001584" in section
+    assert "`decomposition_remainder`" in section and "+0.011608" in section
+    assert "74 of 75 | 316.802246 | 316.728921" in section
+    assert "78 of 79 | 1102.390170 | 1103.008971" in section
+    assert "2026-11-18 | 68 | 1098.752995" in section
+    assert "2026-11-22 | 69 | 1099.250522" in section
 
 
 def test_tool_block_is_small_one_day_apart(boards):
@@ -480,6 +571,8 @@ GUARDS = [
     ("the block fits are exact on all dates but at most one", "c", _two_dates_inexact),
     ("the one inexact date is 2026-12-17", "c", _another_date_inexact),
     ("prediction P5 holds on every board from 2026-12-17 on", "c", _set(("p5_holds_on",), [NEXT])),
+    ("only the bash recovery history ends before the first index date and enters no formula", "c",
+     _set(("files", "agent_bash_recovery_steps", "dates"), [NEXT])),
     ("the index is 1000 x the raw headline score plus one number on the exact dates from 2026-12-02", "c",
      _set(("raw_headline_exact_dates",), ["2026-12-02", "2026-12-03"])),
     ("the raw headline score is the stated weighted mean of the raw scores", "c",
@@ -490,6 +583,10 @@ GUARDS = [
     ("the files hold a raw tool score exactly on the dates before the change of the tool signals", "c",
      _no_raw_tool_score_on_the_first_date),
     ("the three offsets differ on every date", "c", _offsets_coincide),
+    ("the November raw series fits five signals while the index fits four", "c",
+     _set(("post_hoc", "november", "2026-11-18", "five_signal_max_error_raw"), F(1, 1000))),
+    ("only MiniMax-M4 differs from the median in each fixed-slope comparison on 2026-12-17", "c",
+     _set(("post_hoc", "december_17", "index_on_blocks", "exceptions"), {})),
     ("the level of the index minus the weighted level of the signals is the mean gap", "c",
      _set(("c4", "index_level_minus_weighted"), F(5))),
     ("the level of the printed index is above the weighted level of the printed signals", "c",

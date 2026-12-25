@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 from fractions import Fraction
+from statistics import median
 
 import pandas as pd
 
@@ -36,6 +37,7 @@ BOARDS = {
     "raw_us": ("agent_praise_complaint", "score", False),
     "raw_st": ("agent_steerability", "score", False),
     "raw_bash": ("agent_bash_reliability", "score", False),
+    "raw_hallucination": ("agent_tool_hallucination", "score", False),
 }
 ALL_CONFIGS = (
     "agent", "agent_bash_recovery_steps", "agent_bash_reliability", "agent_capability",
@@ -46,14 +48,14 @@ ALL_CONFIGS = (
 W = Fraction(7, 2)                       # the nine weights add to 3.5
 STATED = {"task_outcome": Fraction(2) / W, "tool_use": Fraction(1, 2) / W, "raw_st": Fraction(1000) / W}
 NEW_SIGNALS_FROM = "2026-12-17"          # the six tool signals replace bash reliability
-RAW_HEADLINE_FROM = "2026-12-02"         # first date on which `agent` holds the raw headline score
-PRINT_DATE = "2026-12-16"                # the board of the paper; the dataset has no such date
+RAW_HEADLINE_FROM = "2026-12-02"         # agent.score includes tool hallucination on the two earlier dates
+PRINT_DATE = "2026-12-16"                # findings as of this date on p. 10; Figure 10 itself has no date
 # What was read on 2026-12-24 and cannot be recomputed from the stored files.
 COMMIT_HISTORY = {
     "read_on": "2026-12-24",
     "board_of_2026_12_15_committed": "2026-12-16 04:04 to 04:05 UTC",
     "next_agent_commit": "2026-12-18 04:02 to 04:05 UTC, the board of 2026-12-17",
-    "update_for_2026_12_16": False,
+    "board_dated_2026_12_16": False,
 }
 C5_ATTEMPT = {
     "date": "2026-12-24",
@@ -211,18 +213,66 @@ def offsets(boards: dict, date: str) -> dict:
     return out
 
 
+def november_comparison(boards: dict, date: str) -> dict:
+    """Post hoc check of two different combinations on every shared model of a November board."""
+    v = boards["values"]
+    names = ("index", "raw_headline", "raw_tc", "raw_us", "raw_st", "raw_bash", "raw_hallucination")
+    index, agent, tc, us, st, bash, hallucination = (v[name][date] for name in names)
+    models = sorted(set(index).intersection(agent, tc, us, st, bash, hallucination))
+    if not models:
+        raise StageCError(f"no common models for November comparison on {date}")
+    base = {m: tc[m] + us[m] + st[m] + bash[m] / 2 for m in models}
+    errors = [agent[m] - (base[m] + hallucination[m]) / (W + 1) for m in models]
+    shifts = [index[m] - 1000 * base[m] / W for m in models]
+    return {
+        "models": len(models),
+        "five_signal_max_error_raw": max(map(abs, errors)),
+        "four_signal_offset": sum(shifts) / len(shifts),
+        "four_signal_offset_spread": max(shifts) - min(shifts),
+    }
+
+
+def fixed_slope_checks(boards: dict, date: str) -> dict:
+    """Post hoc offsets at the stated slopes. All models stay in the original regressions."""
+    v = boards["values"]
+    index, task, tool, agent, tc, us, st = (v[name][date] for name in
+        ("index", "task_outcome", "tool_use", "raw_headline", "raw_tc", "raw_us", "raw_st"))
+
+    def describe(values: dict[str, Fraction]) -> dict:
+        if not values:
+            raise StageCError(f"no common models for a fixed-slope comparison on {date}")
+        center = median(values.values())
+        exceptions = {m: x for m, x in values.items() if abs(x - center) >= EXACT}
+        return {"models": len(values), "median": center, "mean": sum(values.values()) / len(values),
+                "exceptions": exceptions}
+
+    return {
+        "date": date,
+        "index_on_blocks": describe({
+            m: index[m] - (2 * task[m] + tool[m] / 2 + 1000 * st[m]) / W
+            for m in sorted(set(index).intersection(task, tool, st))}),
+        "task_outcome": describe({
+            m: task[m] - 500 * (tc[m] + us[m]) for m in sorted(set(task).intersection(tc, us))}),
+        "index_on_agent": describe({
+            m: index[m] - 1000 * agent[m] for m in sorted(set(index).intersection(agent))}),
+        "tool_use_implied": describe({
+            m: tool[m] - 7000 * agent[m] + 2000 * (tc[m] + us[m] + st[m])
+            for m in sorted(set(tool).intersection(agent, tc, us, st))}),
+    }
+
+
 def anchors(boards: dict, name: str, before: str, after: str) -> dict:
     """Added after freezing: the anchors of the released code's rule, and the change of their mean."""
     s0, s1 = boards["sessions"][name][before], boards["sessions"][name][after]
     v0, v1 = boards["values"][name][before], boards["values"][name][after]
     both = sorted(set(v0) & set(v1))
 
-    def median(counts: dict) -> Fraction:
+    def median_count(counts: dict) -> Fraction:
         ordered = sorted(counts.values())
         mid = len(ordered) // 2
         return Fraction(ordered[mid]) if len(ordered) % 2 else Fraction(ordered[mid - 1] + ordered[mid], 2)
 
-    m0, m1 = median(s0), median(s1)
+    m0, m1 = median_count(s0), median_count(s1)
     chosen = [m for m in both if s0[m] >= m0 and s1[m] >= m1]
     change = sum(v1[m] - v0[m] for m in chosen) / len(chosen)
     return {"board": name, "from": before, "to": after, "in_both": len(both), "anchors": len(chosen),
@@ -244,11 +294,13 @@ def c4(boards: dict, data: dict, gaps: list[dict], fits_c1: dict, fits_c2: dict,
     printed = {row["model"]: row["cells"] for row in data["figure10"]}
     models = [row["model"] for row in data["figure10"]]
     missing = [m for m in models if any(m not in v[name][date] for name in
-                                        ("index", "task_outcome", "tool_use", "raw_tc", "raw_us", "raw_st"))]
+                                        ("index", "task_outcome", "tool_use", "raw_tc", "raw_us", "raw_st",
+                                         "raw_headline"))]
     if missing:
         raise StageCError(f"printed models not on the boards of {date}: {', '.join(missing)}")
     tool = keyed.tool_weights()
     k = fits_c1[date]["constant"]
+    c1_slopes = fits_c1[date]["coefficients"]
     gap = {r["model"]: r["g"] for r in gaps}
 
     def p(model: str, column: str) -> Fraction:
@@ -266,8 +318,11 @@ def c4(boards: dict, data: dict, gaps: list[dict], fits_c1: dict, fits_c2: dict,
         d_index = p(m, keyed.INDEX_10) - v["index"][date][m]
         d_to = v["task_outcome"][date][m] - (p(m, "Task Completion") + p(m, "User Satisfaction")) / 2
         d_tu = v["tool_use"][date][m] - tool_mean[m]
+        # The decomposition uses the stated weights and 3.5 times the unrestricted C1 intercept.
+        # The actual C1 prediction uses the fitted slopes as well as that intercept.
         d_st = 1000 * v["raw_st"][date][m] + W * k - p(m, "Steerability")
         rebuilt = d_index + (2 * d_to + Fraction(1, 2) * d_tu + d_st) / W
+        prediction = k + sum(beta * v[name][date][m] for name, beta in c1_slopes.items())
         rows.append({
             "model": m,
             "gap": gap[m],
@@ -275,7 +330,8 @@ def c4(boards: dict, data: dict, gaps: list[dict], fits_c1: dict, fits_c2: dict,
             "task_outcome_block": d_to,
             "tool_block": d_tu,
             "steerability_block": d_st,
-            "fit_residual": gap[m] - rebuilt,
+            "decomposition_remainder": gap[m] - rebuilt,
+            "c1_residual": v["index"][date][m] - prediction,
             "tc_print_minus_1000_raw": p(m, "Task Completion") - 1000 * v["raw_tc"][date][m],
             "us_print_minus_1000_raw": p(m, "User Satisfaction") - 1000 * v["raw_us"][date][m],
             "st_print_minus_1000_raw": p(m, "Steerability") - 1000 * v["raw_st"][date][m],
@@ -285,7 +341,8 @@ def c4(boards: dict, data: dict, gaps: list[dict], fits_c1: dict, fits_c2: dict,
             "half_width_board": boards["half_width"][date][m],
         })
     keys = ("gap", "index_print_minus_board", "task_outcome_block", "tool_block", "steerability_block",
-            "fit_residual", "tc_print_minus_1000_raw", "us_print_minus_1000_raw", "st_print_minus_1000_raw",
+            "decomposition_remainder", "c1_residual", "tc_print_minus_1000_raw", "us_print_minus_1000_raw",
+            "st_print_minus_1000_raw",
             "index_print_minus_1000_raw", "tools_print_minus_1000_raw")
     stats = {key: summary([row[key] for row in rows]) for key in keys}
     mean_gap = stats["gap"]["mean"]
@@ -294,7 +351,7 @@ def c4(boards: dict, data: dict, gaps: list[dict], fits_c1: dict, fits_c2: dict,
         "task_outcome_block": 2 * stats["task_outcome_block"]["mean"] / W,
         "tool_block": Fraction(1, 2) * stats["tool_block"]["mean"] / W,
         "steerability_block": stats["steerability_block"]["mean"] / W,
-        "fit_residual": stats["fit_residual"]["mean"],
+        "decomposition_remainder": stats["decomposition_remainder"]["mean"],
     }
     slopes = {}
     for label, column, raw in (("Task Completion", "Task Completion", "raw_tc"),
@@ -381,6 +438,10 @@ def run(data: dict, a: dict) -> dict:
         "print_date_on_file": PRINT_DATE in dates,
         "c1": fits_c1, "c2": fits_c2, "offsets": extra, "c3": {"series": series, "steps": steps},
         "c4": c4(boards, data, a["gaps"], fits_c1, fits_c2, extra),
+        "post_hoc": {
+            "november": {d: november_comparison(boards, d) for d in dates if d.startswith("2026-11-")},
+            "december_17": fixed_slope_checks(boards, COMPARE_DATE),
+        },
         "anchors": kept,
         "dates_from_new_signals": from_new,
         "p5_holds_on": [d for d in from_new if fits_c1[d]["within_p5"]],

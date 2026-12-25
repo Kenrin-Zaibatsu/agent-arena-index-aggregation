@@ -10,7 +10,7 @@ PDF's own metadata names. The paper's byline is “Arena Team”; a footnote on
 its first page names the 17 people who developed the paper and its
 methodology on the team's behalf.
 
-- [`ledger/cells.tsv`](ledger/cells.tsv) holds every value read from Figures 8
+- [`ledger/cells.tsv`](ledger/cells.tsv) holds the score labels read from Figures 8
   to 12 of the paper (pp. 28 to 31), with the model's name, the page and the
   row, and [`results/stage_a.json`](results/stage_a.json) holds the five
   figures again. The build reads the figures from the PDF by two routes and
@@ -24,6 +24,9 @@ methodology on the team's behalf.
   [`CLAIM_INVENTORY.md`](CLAIM_INVENTORY.md) quotes one sentence of p. 7. The
   reader page quotes the paper's title and uses its names for models and
   signals.
+- [The Figure 8 check](src/figure8.py) reads vector positions in Figures 7a,
+  8 and 11. `results/stage_a.json` records calibrated positions and derived
+  quantities. The reader page plots the two minimum errors from this analysis.
 - The first table of the reader page shows the printed index of each of the
   20 rows of Figure 10 beside this audit's weighted average. The second shows
   the index and the nine scores of each row again, without their ± values.
@@ -54,10 +57,10 @@ statement of the licence rests on that tag.
   source of each.
 - The build reads the ten `full` files, and the run of the released program
   reads one of them. The ten `latest` files are stored and read by neither.
-- The result files, §9 of the report and the reader page hold figures worked
-  out from eight of the ten `full` files. The other two,
-  `agent_bash_recovery_steps` and `agent_tool_hallucination`, are read and
-  enter no formula.
+- Nine `full` histories enter the calculations in the result files, §9 of the
+  report and the reader page. The November comparison adds
+  `agent_tool_hallucination` to the original eight. Only
+  `agent_bash_recovery_steps` is read without entering a formula.
 
 ## Public sample of sessions
 
@@ -117,9 +120,10 @@ says, are governed by the terms of use of the model providers.
   shows them. One test in [`tests/test_stage_bc.py`](tests/test_stage_bc.py)
   holds the text of two further lines of `agent_index.py`.
 - Three passages of `src/stage_b.py` were written for this project after the
-  data steps of the package's example (cells 3, 5 and 7 of
-  `examples/agent_arena.ipynb`, and the parts of `examples/example_utils.py`
-  that cells 3 and 7 call), and name the cells they follow. This project
+  data steps of the package's example (zero-based cells 3, 5 and 7 of
+  `examples/agent_arena.ipynb`, and lines 598–611 and 631–686 of
+  `examples/example_utils.py` at the recorded commit). Each passage names
+  its cell. The loader restricts the sample reads to the verified files. This project
   treats the recorded lines and those three passages as taken or derived from
   code that its authors offer under the Apache License 2.0.
 
@@ -135,11 +139,12 @@ hash of the copy of each page that this audit keeps.
 
 ## Software
 
-The build and the tests need Python 3.13 with PyMuPDF, pypdf, pandas, pyarrow
-and pytest. Each is installed separately under its own terms: PyMuPDF under
+The build was tested with Python 3.13 and needs PyMuPDF, pypdf, pandas and
+pyarrow. The tests and the planted-fault check also need pytest.
+Each is installed separately under its own terms. PyMuPDF is available under
 the GNU AGPL 3.0 or a commercial licence of Artifex, pypdf and pandas under
 the BSD 3-Clause licence, pyarrow under the Apache License 2.0, pytest under
-the MIT licence. One test uses SciPy when it is installed, and some tests run
+the MIT licence. Some tests use SciPy when it is installed, and some tests run
 the reader page's script under Node.js when it is installed. The run of the
 released program has an environment of its own, whose packages
 [`external/stage-b-environment.txt`](external/stage-b-environment.txt) lists.

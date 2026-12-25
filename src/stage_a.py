@@ -1,5 +1,8 @@
 """Stage A: the tests of the pre-registration (§5) on the keyed figures.
 
+The later rank checks and Figure 8 plot analysis are separate from the
+frozen tests. The plot analysis also reads drawing commands in the PDF.
+
 Every rounding test is exact (`Fraction`). The functions take the weights as
 arguments, so the tests can feed them wrong weights and see the result change.
 """
@@ -9,6 +12,7 @@ from fractions import Fraction as F
 from math import sqrt
 
 import exact_lp
+import figure8
 import keyed
 
 HALF = F(1, 2)
@@ -265,6 +269,7 @@ def run(data: dict) -> dict:
     g = gaps(rows10, keyed.INDEX_10, weights)
     return {
         "gaps": g,
+        "figure8_plot": figure8.run(data),
         "a1": a1_stated_average(g),
         "a2": a2_conventions(g),
         "a3": a3_constant(g),

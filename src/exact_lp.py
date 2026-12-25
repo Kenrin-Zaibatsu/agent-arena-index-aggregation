@@ -2,7 +2,7 @@
 
 Two-phase simplex on a dense tableau of `Fraction`s, with Bland's rule, so it
 cannot cycle and it returns exact answers. It is meant for the handful of
-problems of Stage A (at most nine unknowns and 40 inequalities), not for speed.
+problems of Stage A, including the ten unknowns of the Figure 8 minimax fit.
 
     minimise  c·x   subject to  A_ub·x <= b_ub,  A_eq·x = b_eq,  x >= 0
 """

@@ -1,6 +1,7 @@
 """The keyed figures: two routes compared, gates K1 to K5, and the ledger.
 
-Nothing downstream reads the PDF. Every test works on what `load()` returns.
+The label tests work on the output of `load()`. The separate post hoc check
+in `figure8.py` also reads vector coordinates from the pinned PDF.
 """
 from __future__ import annotations
 

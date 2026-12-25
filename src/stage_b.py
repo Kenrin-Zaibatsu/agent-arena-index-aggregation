@@ -23,12 +23,22 @@ import sys
 import warnings
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import pandas as pd
+
+# An isolated script run (-I) does not put src/ on the import path.
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import source  # noqa: E402
+
+ROOT = source.ROOT
 EXTERNAL = ROOT / "external"
 ARENA = EXTERNAL / "arena-rank"
 RELEASE = EXTERNAL / "agent-arena-10k"
-MANIFEST = EXTERNAL / "MANIFEST.tsv"
-OUTPUT = ROOT / "results" / "stage_b.json"
+SESSIONS_FILE = RELEASE / "data" / "sessions" / "sessions-three-columns.parquet"
+OUTCOMES_FILE = RELEASE / "data" / "outcomes" / "train-00000.parquet"
+MANIFEST = source.EXTERNAL_MANIFEST
+OUTPUT = source.STAGE_B
 
 COMMIT = "281c1e91d56bfbaf6868a3846d09b4026d253d95"
 PINNED = {
@@ -93,6 +103,9 @@ def sha256(path: Path) -> str:
 
 
 def check_sources() -> dict:
+    manifest = MANIFEST.read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != source.EXTERNAL_MANIFEST_SHA256:
+        raise StageBError("external/MANIFEST.tsv is not the pinned list")
     head = (ARENA / ".git" / "HEAD").read_text(encoding="ascii").strip()
     if head != COMMIT:
         raise StageBError(f"arena-rank is at {head}, pinned {COMMIT}")
@@ -103,13 +116,10 @@ def check_sources() -> dict:
             raise StageBError(f"{name} is not the pinned file")
         files[name] = {"bytes": size, "sha256": digest}
     listed = {}
-    for line in MANIFEST.read_text(encoding="utf-8").splitlines()[1:]:
+    for line in manifest.decode("utf-8").splitlines()[1:]:
         path, size, digest, _ = line.split("\t")
         listed[path] = (int(size), digest)
-    used = [RELEASE / "data" / "outcomes" / "train-00000.parquet",
-            RELEASE / "data" / "sessions" / "sessions-three-columns.parquet",
-            PRODUCTION_BOARD]
-    for path in used:
+    for path in (OUTCOMES_FILE, SESSIONS_FILE, PRODUCTION_BOARD):
         key = path.relative_to(ROOT).as_posix()
         if key not in listed:
             raise StageBError(f"not in the manifest: {key}")
@@ -192,16 +202,22 @@ def compare(board, weights: dict[str, float], min_coverage: float) -> dict:
 
 
 def notebook_signals():
-    """Cell 5 of the notebook: 20 observations per model in place of production's 30."""
+    """Notebook cell 5 (zero-based): 20 observations per model in place of production's 30."""
     return tuple(dataclasses.replace(s, min_observations=20) if s.min_observations == 30 else s
                  for s in AGENT_SIGNALS)
 
 
+def read_release_tables() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Read only the two sample files checked by check_sources()."""
+    # Notebook cell 3 (zero-based), after load_agent_release (example_utils.py:598-611).
+    # Reading directories as in the example would include unlisted Parquet files.
+    sessions = pd.read_parquet(SESSIONS_FILE, columns=["session_id", "date", "model"])
+    outcomes = pd.read_parquet(OUTCOMES_FILE)
+    return sessions, outcomes
+
+
 def run_release() -> tuple[dict, dict]:
-    # Cell 3 of the notebook. `load_agent_release` (example_utils.py:598-611) is these two reads;
-    # the helper file is not imported because it needs plotting packages outside the requirements.
-    sessions = pd.read_parquet(RELEASE / "data" / "sessions", columns=["session_id", "date", "model"])
-    outcomes = pd.read_parquet(RELEASE / "data" / "outcomes")
+    sessions, outcomes = read_release_tables()
     observations = release_observations(outcomes, sessions)
     signals = notebook_signals()
     min_coverage = 0.99
@@ -222,7 +238,7 @@ def run_release() -> tuple[dict, dict]:
         "warnings": sorted({str(w.message) for w in caught if issubclass(w.category, UserWarning)}),
     })
 
-    # Cell 7: `load_production_agent_index`, `join_production` and `anchor_to_production`
+    # Notebook cell 7 (zero-based): `load_production_agent_index`, `join_production` and `anchor_to_production`
     # (example_utils.py:631-686), from the stored copy of the same file.
     production = pd.read_parquet(PRODUCTION_BOARD)
     production = production[(production["category"] == "overall")
@@ -383,7 +399,6 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     import jax
     import numpy as np
-    import pandas as pd
     import pyarrow
     import scipy
     from arena_rank.models import agent_index

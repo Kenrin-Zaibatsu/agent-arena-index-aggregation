@@ -151,6 +151,22 @@ The ten `agent*` configurations of the leaderboard dataset on 2026-12-24:
 `agent_task_outcome`, `agent_task_outcome_explicit`, `agent_tool_efficiency`,
 `agent_tool_hallucination`.
 
+## Follow-up analysis of the stored sources on 2026-12-25
+
+The plot check in `src/figure8.py` reads PDF form 1232 on page 28 for
+Figure 8. It compares horizontal positions with form 1210 on page 15
+(Figure 7a) and checks the Alignment Index against form 1248 on page 30
+(Figure 11). The form identifiers belong to this exact PDF. Tick positions,
+calibrated values and the optimization certificates are recorded in
+`results/stage_a.json` under `stage_a.figure8_plot`. The 0.10-point
+allowance for drawing error is an assumption of that analysis.
+
+Stage B now verifies the manifest itself before reading its entries and
+loads just the listed sessions and outcomes files. Its rerun with the
+stored estimator gave the same result file byte for byte. The November
+and December diagnostics in `stage_c.post_hoc` in `results/stage_c.json`
+use the existing `full` histories. No new data were acquired.
+
 ## Working files made from the PDF (not published)
 
 `paper/textlayer/p01.txt` to `p32.txt` hold the text of each page as PyMuPDF

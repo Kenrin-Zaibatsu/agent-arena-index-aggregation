@@ -1976,7 +1976,9 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. Third read of the corrections: "
                    "GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude Fable 5.2 in Claude Code, "
                    "2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after "
-                   "the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. The numbers of Figure 10"):
+                   "the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. Narrow read of a part of those "
+                   "corrections: GPT-6.3 Astra in Codex, 2026-12-26. Correction after the narrow read: Claude Fable "
+                   "5.2 in Claude Code, 2026-12-26. The numbers of Figure 10"):
         assert footer in read.text, footer
     # The whole list of the footer, in order: who did what. Every read is the reader's model's and
     # every correction the writer's.
@@ -1990,7 +1992,8 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
         ("Correction after that read", writer), ("Second read of the corrections", reader),
         ("Correction after it", writer), ("Third read of the corrections", reader),
         ("Correction after that one", writer), ("Fourth read of the corrections", reader),
-        ("Correction after the fourth read", writer)]
+        ("Correction after the fourth read", writer), ("Narrow read of a part of those corrections", reader),
+        ("Correction after the narrow read", writer)]
     for name, words in texts.items():
         assert "the board checks" not in words and "checks of the dots and of the board dates" not in words, name
         assert "recomputed its numbers" not in words and "recomputed their numbers" not in words, name
@@ -2012,8 +2015,65 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                    "The corrections of the 17 points of this read were read again by the reader's model, in the "
                    "session of its revision. The corrections of the 16 points of that second read were read by the "
                    "reader's model as well, in a new session, and the corrections of the 20 points of that third "
-                   "read in another new session. The corrections of the 21 points of that fourth read have been "
-                   "checked only within the writer's model family.",
+                   "read in another new session. Of the corrections of the 21 points of that fourth read, the "
+                   "reader's model read a part on 2026-12-26, with a narrow brief: the paragraph “Both at once”, the "
+                   "two points it had graded necessary, and the account of who did what. The corrections of the "
+                   "other 19 points and of the three points of that narrow read have been checked only within the "
+                   "writer's model family.",
+                   "**GPT-6.3 Astra in Codex** read a part of those corrections on 2026-12-26, in a new session "
+                   "without the history of the earlier ones and without access to the web.",
+                   "The brief was narrow on purpose and said so. It named three things: the paragraph “Both at once” "
+                   "(§4) of the report, the two points of the fourth read that the reader had graded necessary, and "
+                   "what these files say of who did what. It asked for three planted changes and for no judgement "
+                   "of the other 19 points; it gave no reason for any change and no conclusion.",
+                   "It found both points resolved, and each of the three planted changes made a test fail. It "
+                   "returned three points, all graded advisable, each about what this file said the corrections "
+                   "after its fourth read had done. The first: a sentence said that the planted-fault check compares "
+                   "the selected tests with the cases written for a condition, and not what follows from the "
+                   "comparison. The second: a sentence said that the build returns weights that fit where a fit lies "
+                   "exactly on the allowance, which holds only where some weights fit. The third was about two "
+                   "sentences: one said that the frame of a panel is compared as numbers, which holds for three of "
+                   "its four numbers, and one said that a frame or a stroke with a number below zero is read, which "
+                   "holds for those three numbers and for the two heights of a stroke. It had seen the results "
+                   "before this read. - **Claude Fable 5.2 in Claude Code** checked the three points",
+                   "without access to the web. The writer's model wrote the brief for this read and started the "
+                   "session with the Codex command-line program, naming the model. The brief was narrow on purpose",
+                   "and no conclusion. The reader had the files before and after the corrections, the differences, "
+                   "the PDF, and its own report of the fourth read with scripts and logs of that read. It was not "
+                   "given the writer's check of its 21 points or the report of the fresh reader; what this file then "
+                   "said of them was among the files. By its report three further agents of the same program helped "
+                   "it, and it worked the two ranges of “Both at once” out again from the PDF with code of its own: "
+                   "the four fractions are the four ends, and each of the four printed numbers is the nearest one "
+                   "inside its range. It found both points resolved",
+                   "**Claude Fable 5.2 in Claude Code** checked the three points against the files on the same day, "
+                   "with code of its own, and made the three planted changes again; for each, the tests that the "
+                   "reader names failed. All three points held, and it corrected them: it reworded the four sentences "
+                   "that the points concern, and one sentence in the description at the head of the planted-fault "
+                   "check, which had named one message where one of two others can come first. One of the four "
+                   "sentences now also says in which part of the results file a test looks at the length of lists; "
+                   "the reader had remarked on that outside its three points. These are changes of wording. No "
+                   "calculation, no rule of the check and no number changed.",
+                   "**Claude Sonnet 5.6 in Claude Code** read the corrections of the three points on the same day, in "
+                   "a new session: the reader's three paragraphs against the changed sentences and the code that "
+                   "they describe, the account of the narrow read against the reader's report, its brief and the "
+                   "writer's notes on how the read was run, and the changed tests. It did not run the build or the "
+                   "tests; it tried the two patterns that read a frame and a stroke on inputs of its own. It found "
+                   "the three points resolved and returned four points of its own, one of them graded necessary: "
+                   "this file said that each of the reader's three points was about one sentence on the corrections "
+                   "of the 21 points and that three sentences had been reworded, where the third point concerns two "
+                   "sentences, one of them on the corrections of the fresh reader's five points, and four had been "
+                   "reworded. The writer's model checked each against the files and corrected all four.",
+                   "The writer's model checked each against the files and corrected all five. That test again fails "
+                   "on any list longer than 20 in the part of the results file that it reads, and the build now also "
+                   "reads a frame whose lower side, width or height is below zero and a vertical stroke one of whose "
+                   "two heights is below zero.",
+                   "counts a removal of one condition only if pytest selected exactly the cases written for it.",
+                   "Where the minimum of a fit (the smallest worst error that the weights allowed in that fit reach) "
+                   "lies exactly on the allowance under one-sided rounding and some weights fit, the build now "
+                   "returns weights that fit.",
+                   "It finds the frame of a panel of Figures 1a and 6a by the left edge as the PDF writes it, "
+                   "compares the lower side, the width and the height of the frame as numbers, and stops if a bar "
+                   "between the two sides reaches above or below it.",
                    "**GPT-6.3 Astra in Codex** read the corrections of its 20 points on 2026-12-25, again in a new "
                    "session without the history of the earlier ones and without access to the web. The writer's model "
                    "wrote the brief for this read and started the session with the Codex command-line program, naming "
@@ -2083,7 +2143,11 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                 "revision") in texts[name], name
         assert "16 further points" in texts[name], name
         assert "GPT-6.3 Astra in Codex read those corrections too, in a new session" in texts[name], name
-        assert "Those last corrections have been checked only within the writer's model family." in texts[name], name
+        assert ("The corrections of the other 19 points and of those three have been checked only within the "
+                "writer's model family.") in texts[name], name
+        assert "Those last corrections" not in texts[name], name
+        assert len(re.findall(r"On 2026-12-26 GPT-6\.3 Astra in Codex read a part of those corrections with a "
+                              r"narrow brief", texts[name])) == 1, name
         assert "the other model family has not checked those two" not in texts[name], name
     # Each account says of each round of points who read and who corrected: the reader's model read, and
     # the writer's model checked and corrected. The whole clause is compared, with its subject.
@@ -2101,7 +2165,16 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                 "Fable 5.2 checked and corrected as well. In another new session GPT-6.3 Astra in Codex read those "
                 "corrections in turn: it found twelve of its 20 points resolved, five resolved in part and three "
                 "resolved with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
-                "checked and corrected. Those last corrections") in texts[name], name
+                "checked and corrected. On 2026-12-26 GPT-6.3 Astra in Codex read a part of those corrections "
+                "with a narrow brief (") in texts[name], name
+        bracket, credits = {"README.md": ("the paragraph “Both at once” in §4 of the report", "`CREDITS.md`"),
+                            "page": ("one paragraph of the report", "the credits")}[name]
+        assert (f"with a narrow brief ({bracket}, the two points it had graded necessary, and the account of who "
+                f"did what): it found both points resolved and returned three points on the wording of {credits}, "
+                "which Claude Fable 5.2 checked and corrected. The corrections of the other 19 points") in texts[name], name
+        assert ("which Claude Fable 5.2 checked and corrected. The corrections of the other 19 points and of "
+                "those three have been checked only within the writer's model family. So every part of this "
+                "audit was written by") in texts[name], name
         assert ("Claude Fable 5.2 checked the 17 points, repeated the two readings with its own code and corrected "
                 "all 17.") in texts[name], name
     assert ("recomputed the numbers then in §4.1 and returned 16 further points. Claude Fable 5.2 checked them and "
@@ -2111,7 +2184,13 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
             "20 points resolved, five resolved in part and three resolved with a new fault at the same place, and "
             "returned 21 more points, among them that the two lower ends in “Both at once” (§4) had been printed "
             "just outside their ranges. Claude Fable 5.2 checked them and corrected all 21. "
-            "Those last corrections") in texts["report"]
+            "On 2026-12-26 GPT-6.3 Astra in Codex read a part of those corrections with a narrow brief: the "
+            "paragraph “Both at once” (§4), the two points it had graded necessary, and the account of who did "
+            "what. It worked the two ranges of that paragraph out again from the PDF with code of its own, found "
+            "both points resolved and returned three points on the wording of `CREDITS.md`. Claude Fable 5.2 "
+            "checked them and corrected all three. The corrections of the other 19 points and of those three "
+            "have been checked only within the writer's model family. So every part of this audit was written "
+            "by") in texts["report"]
     for name in ("README.md", "report", "page", "CREDITS.md"):
         for gone in ("Astra checked and corrected", "Astra in Codex checked and corrected", "Astra corrected",
                      "Codex corrected", "Astra checked them and corrected", "Codex checked them and corrected"):

@@ -224,9 +224,14 @@ rounding, for any day. Only the maintainers can confirm how the level was set.
   GPT-6.3 Astra in Codex read those corrections in turn: it found twelve of
   its 20 points resolved, five resolved in part and three resolved with a new
   fault at the same place, and returned 21 more points, which Claude Fable
-  5.2 checked and corrected.
-  Those last corrections have been checked only within the writer's model
-  family. So every part of this audit was written by one of the two models in
+  5.2 checked and corrected. On 2026-12-26 GPT-6.3 Astra in Codex read a part
+  of those corrections with a narrow brief (the paragraph “Both at once” in
+  §4 of the report, the two points it had graded necessary, and the account
+  of who did what): it found both points resolved and returned three points
+  on the wording of `CREDITS.md`, which Claude Fable 5.2 checked and
+  corrected. The corrections of the other 19 points and of those three have
+  been checked only within the writer's model family. So every part of this
+  audit was written by one of the two models in
   rows 1 and 2 of the table under test, and every check of it came from their
   two model families. `CREDITS.md` gives the review history.
 

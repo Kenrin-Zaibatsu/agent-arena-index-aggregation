@@ -70,7 +70,11 @@ READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the
                "corrected as well. In another new session GPT-6.3 Astra in Codex read those corrections in "
                "turn: it found twelve of its 20 points resolved, five resolved in part and three resolved "
                "with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
-               "checked and corrected. Those last corrections have been checked only "
+               "checked and corrected. On 2026-12-26 GPT-6.3 Astra in Codex read a part of those "
+               "corrections with a narrow brief (one paragraph of the report, the two points it had graded "
+               "necessary, and the account of who did what): it found both points resolved and returned "
+               "three points on the wording of the credits, which Claude Fable 5.2 checked and corrected. "
+               "The corrections of the other 19 points and of those three have been checked only "
                "within the writer's model family. So every "
                "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
                "every check of it came from their two model families.")
@@ -690,6 +694,8 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       "Third read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude "
       "Fable 5.2 in Claude Code, 2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, "
       "2026-12-25. Correction after the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. "
+      "Narrow read of a part of those corrections: GPT-6.3 Astra in Codex, 2026-12-26. Correction after "
+      "the narrow read: Claude Fable 5.2 in Claude Code, 2026-12-26. "
       "The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."

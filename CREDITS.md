@@ -238,13 +238,16 @@ with Kenrin.
   rounded inward, with the exact ends beside them. The planted-fault check now keeps an error in a fixture
   beside what the test itself did and counts no run that has one. It counts
   a failure only for a test that passed on the unchanged copy, counts no run
-  with a result of a test that was not selected, and compares the tests
-  that pytest selected for each removal of one condition with the cases
-  written for it. Where a fit lies exactly on the allowance under one-sided
-  rounding, the build now returns weights that fit. It compares the frame
-  of a panel of Figures 1a and 6a as numbers and stops if a bar reaches
-  beyond it. Each of the eleven planted changes now makes a test fail; the
-  writer's model made them again to see it.
+  with a result of a test that was not selected, and counts a removal of
+  one condition only if pytest selected exactly the cases written for it.
+  Where the minimum of a fit (the smallest worst error that the weights
+  allowed in that fit reach) lies exactly on the allowance under one-sided
+  rounding and some weights fit, the build now returns weights that fit.
+  It finds the frame of a panel of Figures 1a and 6a by the left edge as
+  the PDF writes it, compares the lower side, the width and the height of
+  the frame as numbers, and stops if a bar between the two sides reaches
+  above or below it. Each of the eleven planted changes now makes a test
+  fail; the writer's model made them again to see it.
 - **Claude Sonnet 5.6 in Claude Code** read the corrections of the 21 points
   on the same day, in a new session: each of the reader's 21 paragraphs
   against the corrected files, the changed code with inputs of its own, the
@@ -260,8 +263,64 @@ with Kenrin.
   results file keeps of Figure 7a no longer failed on a list of all 73
   positions written in another form than exact fractions. The writer's
   model checked each against the files and corrected all five. That test
-  again fails on any list longer than 20, and the build now reads a frame
-  or a stroke with a number below zero as well.
+  again fails on any list longer than 20 in the part of the results file
+  that it reads, and the build now also reads a frame whose lower side,
+  width or height is below zero and a vertical stroke one of whose two
+  heights is below zero.
+- **GPT-6.3 Astra in Codex** read a part of those corrections on
+  2026-12-26, in a new session without the history of the earlier ones and
+  without access to the web. The writer's model wrote the brief for this
+  read and started the session with the Codex command-line program, naming
+  the model. The brief was narrow on purpose and said so. It named three
+  things: the paragraph “Both at once” (§4) of the report, the two points
+  of the fourth read that the reader had graded necessary, and what these
+  files say of who did what. It asked for three planted changes and for no
+  judgement of the other 19 points; it gave no reason for any change and
+  no conclusion. The reader had the files before and after the
+  corrections, the differences, the PDF, and its own report of the fourth
+  read with scripts and logs of that read. It was not given the writer's
+  check of its 21 points or the report of the fresh reader; what this file
+  then said of them was among the files. By its report three further
+  agents of the same program helped it, and it worked the two ranges of
+  “Both at once” out again from the PDF with code of its own: the four
+  fractions are the four ends, and each of the four printed numbers is the
+  nearest one inside its range. It found both points resolved, and each
+  of the three planted changes made a test fail. It returned three
+  points, all graded advisable, each about what this file said the
+  corrections after its fourth read had done. The first: a sentence said
+  that the planted-fault check compares the selected tests with the cases
+  written for a condition, and not what follows from the comparison. The
+  second: a sentence said that the build returns weights that fit where a
+  fit lies exactly on the allowance, which holds only where some weights
+  fit. The third was about two sentences: one said that the frame of a
+  panel is compared as numbers, which holds for three of its four numbers,
+  and one said that a frame or a stroke with a number below zero is read,
+  which holds for those three numbers and for the two heights of a stroke.
+  It had seen the results before this read.
+- **Claude Fable 5.2 in Claude Code** checked the three points against the
+  files on the same day, with code of its own, and made the three planted
+  changes again; for each, the tests that the reader names failed. All
+  three points held, and it corrected them: it reworded the four sentences
+  that the points concern, and one sentence in the description at the head
+  of the planted-fault check, which had named one message where one of two
+  others can come first. One of the four sentences now also says in which
+  part of the results file a test looks at the length of lists; the reader
+  had remarked on that outside its three points. These are changes of
+  wording. No calculation, no rule of the check and no number changed.
+- **Claude Sonnet 5.6 in Claude Code** read the corrections of the three
+  points on the same day, in a new session: the reader's three paragraphs
+  against the changed sentences and the code that they describe, the
+  account of the narrow read against the reader's report, its brief and
+  the writer's notes on how the read was run, and the changed tests. It
+  did not run the build or the tests; it tried the two patterns that read
+  a frame and a stroke on inputs of its own. It found the three points
+  resolved and returned four points of its own, one of them graded
+  necessary: this file said that each of the reader's three points was
+  about one sentence on the corrections of the 21 points and that three
+  sentences had been reworded, where the third point concerns two
+  sentences, one of them on the corrections of the fresh reader's five
+  points, and four had been reworded. The writer's model checked each
+  against the files and corrected all four.
 
 The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
@@ -288,9 +347,12 @@ code of its own. The corrections of the 17 points of this read were read
 again by the reader's model, in the session of its revision. The corrections
 of the 16 points of that second read were read by the reader's model as
 well, in a new session, and the corrections of the 20 points of that third
-read in another new session. The corrections of the 21 points of that fourth
-read have been checked only within the writer's model family. So every part of
-this audit was
+read in another new session. Of the corrections of the 21 points of that
+fourth read, the reader's model read a part on 2026-12-26, with a narrow
+brief: the paragraph “Both at once”, the two points it had graded necessary,
+and the account of who did what. The corrections of the other 19 points and
+of the three points of that narrow read have been checked only within the
+writer's model family. So every part of this audit was
 written by one of the two models in rows 1 and 2 of Figure 10, and every check
 of it came from their two model families. No human replication is claimed.
 

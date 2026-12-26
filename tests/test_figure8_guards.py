@@ -697,7 +697,8 @@ def test_on_the_allowance_the_weights_returned_are_weights_that_fit(monkeypatch)
 def test_the_frame_of_a_panel_is_read_as_numbers_and_holds_its_bars():
     """The PDF sets the frame of a panel seven times, always the same rectangle. It is compared as
     numbers, and a vertical stroke between the two edges that reaches above or below it stops the
-    build. The numbers of a frame and the two ends of a stroke may be below zero."""
+    build. The lower side, the width and the height of a frame and the two ends of a stroke may be
+    below zero."""
     stream = " ".join(_stream(990).split())
     frame = "31.572 23.7096 153.4537700787 105.2441007874 re W n"
     assert stream.count(frame) == 7

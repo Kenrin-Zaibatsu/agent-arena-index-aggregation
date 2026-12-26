@@ -51,9 +51,12 @@ The tests of an entry are those that pytest selects for the expression named
 with it. For the entries that take out one condition the check compares that
 selection with the cases written for the condition, which it takes from the
 three lists of cases in the test files (`cases_meant`), not from the
-expression. A selection that is not exactly those cases is printed as NOT THE
-CASES MEANT and does not count. For the other entries the expression is all
-there is.
+expression. A selection that is not exactly those cases does not count. It is
+printed as NOT THE CASES MEANT, unless one of two messages that are tried
+first applies: INCOMPLETE, where nothing was selected or a selected test has
+no result, and NOT AS SELECTED, where a test was selected twice or the record
+holds a result, or an error after the call, of a test that was not selected.
+For the other entries the expression is all there is.
 
 Besides the entries typed below, every `_require(...)` call of
 `src/report_bc.py` and of `src/page.py` is found by reading the file and taken

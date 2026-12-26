@@ -52,32 +52,17 @@ COLUMNS = (*keyed.MAIN_SIGNALS, *keyed.TOOL_SIGNALS)
 OFFSETS = (("offset_index", "the index"), ("offset_task_outcome", "Task Outcome"),
            ("offset_tool_use", "Tool Use"))
 
-# Who read the page before release. Filled in after the review, never before.
-READER_NOTE = (" On 2026-12-24 earlier versions of this page, the README and the report were read against the PDF and the "
+# Who read the page before release, in short. The rounds of reads and corrections are told in
+# `CREDITS.md`, the README and the report; the page names the two models, their rows and the limit.
+READER_NOTE = (" Earlier versions of this page, the README and the report were read against the PDF and the "
                "stored files by GPT-6.3 Astra in Codex, a model of another family and the one that first raised "
-               "the question. Its findings were used to correct the text. GPT-6.3 Astra is the model in row 2 "
-               "of Figure 10. On 2026-12-25 the same model reviewed the corrected files and added the check "
-               "of the plotted positions and further checks of three unusual board dates. Claude Fable 5.2 then "
-               "reviewed those additions, recomputed them with separate code and corrected eight points; two of "
-               "those corrections add to the analysis of the dots. GPT-6.3 Astra in Codex read those "
-               "corrections, recomputed the numbers then given for the dots with code of its own that reads the drawings "
-               "from the PDF, and returned 17 points, among them two further readings of the PDF (Figures 1a and 6a, and the "
-               "heights of Figure 7a). Claude Fable 5.2 checked the 17 points, repeated the two readings with "
-               "its own code and corrected all 17. GPT-6.3 Astra in Codex then read those corrections as "
-               "well, in the session in which it had made its revision, and returned 16 further points, "
-               "which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in Codex read those corrections "
-               "too, in a new session, and returned 20 more points, which Claude Fable 5.2 checked and "
-               "corrected as well. In another new session GPT-6.3 Astra in Codex read those corrections in "
-               "turn: it found twelve of its 20 points resolved, five resolved in part and three resolved "
-               "with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
-               "checked and corrected. On 2026-12-26 GPT-6.3 Astra in Codex read a part of those "
-               "corrections with a narrow brief (one paragraph of the report, the two points it had graded "
-               "necessary, and the account of who did what): it found both points resolved and returned "
-               "three points on the wording of the credits, which Claude Fable 5.2 checked and corrected. "
-               "The corrections of the other 19 points and of those three have been checked only "
-               "within the writer's model family. So every "
+               "the question. Claude Fable 5.2 made the corrections after each read. GPT-6.3 Astra also "
+               "revised the files once, adding checks of its own. GPT-6.3 Astra is the model in row 2 "
+               "of Figure 10. So every "
                "part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
-               "every check of it came from their two model families.")
+               "every check of it came from their two model families. Of the corrections after GPT-6.3 Astra's "
+               "last full read, that model read only a part. The rest of them, and the shortening of this page "
+               "on 2026-12-26, were checked only within the writer's model family.")
 LICENCE = "https://creativecommons.org/licenses/by/4.0/"   # the paper's licence
 
 
@@ -206,7 +191,16 @@ def _plot_section(a: dict, n: int) -> list[str]:
 
     w('<h2 id="h-plot">How much do the dots in Figure 8 tell us?</h2>')
     w(f"<p><strong>Added after the original checks.</strong> The slider uses whole numbers. Figure 8 "
-      f"draws the same index with finer spacing. Its dots and interval half-widths round to the printed values. "
+      f"draws the same index with finer spacing. Its dots put a tighter limit on changing weights alone if "
+      f"their positions are accurate enough; how tight depends on how the signal scores were rounded. A "
+      f"common addition and a multiplier each still fit. The steps, with what Figures 1a, 6a and 7a add, "
+      f"are set out below and in §4.1 of the "
+      f"{_file('results/RESULTS.md', 'full report')}.</p>")
+    # The steps stay on the page, closed until asked for. The heading and the paragraph above stay
+    # outside, so that a link to the section lands on something a reader can see.
+    w("<details>")
+    w("<summary>The check of the dots, step by step</summary>")
+    w(f"<p>The dots and interval half-widths of Figure 8 round to the printed values. "
       f"Figure 7a draws the index to two decimals. Its highest {n} positions are the {n} dots of Figure 8 "
       f"rounded to two decimals, to within {_d(figure8.GRID_ERROR, 5)} point. Figure 1a and the two panels of "
       f"Figure 6a headed “All models” draw each model as a dot on a vertical interval bar. In each of these "
@@ -263,6 +257,7 @@ def _plot_section(a: dict, n: int) -> list[str]:
       f"(about {' to '.join(_inward(*p['ratio'], 6))}). The ends are rounded inward. If all nine "
       f"signals were rounded down or up, the two ranges would lie elsewhere, and an addition and a multiplier "
       f"would each still fit. See §4.1 of the {_file('results/RESULTS.md', 'full report')} for the calculation.</p>")
+    w("</details>")
 
     return out
 
@@ -293,6 +288,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     _require(AXIS[0] <= SLIDER[0] / 100 - BOUND and SLIDER[1] / 100 + BOUND <= AXIS[1]
              and AXIS[0] < float(a1["min"]) and float(a1["max"]) < AXIS[1],
              "the chart's axis holds every gap and the band at both ends of the slider")
+    _require(a1["max"] < min(pm), "the gap is smaller than every printed half-width of the index")
 
     low, high = _d(a3["low"]), _d(a3["high"])
     middle = Fraction(MIDDLE, 100)
@@ -307,16 +303,13 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"whole number to an exact value, the difference can be at most 1. Rounding down or up keeps it "
       f"below 2. Adding one number between {low} and {high} to every weighted average lets all {n} rows "
       f"pass the test on whole-number labels. A multiplier or different tool weights can pass it too. "
-      f'<a href="#h-plot">The dots in Figure 8</a> put a tighter limit on changing weights alone if their '
-      f"positions are accurate enough; how tight depends on how the signal scores were rounded. A shift "
-      f"common to all rows changes no model's rank, and "
+      f"The gap is small compared with the intervals that Figure 10 prints beside the index: it is smaller "
+      f"than the half-width of every one of them (±{min(pm)} to ±{max(pm)}). A shift "
+      f"common to all rows changes no model's rank. This audit describes the gap and does not explain it, and "
       f"the estimates behind the scores were not tested here.</p>")
     w("<p>Claude Fable 5.2, an AI model, wrote the original audit at the direction of Kenrin. Claude Fable 5.2 "
-      "is also the model in row 1 of Figure 10, the table examined here. The main checks were written down on "
-      "2026-12-24. The 2026-12-18 idea note already recorded the printed gap. By 2026-12-22 the study "
-      "author had seen the main numbers of the printed figures and of the "
-      "leaderboard of 2026-12-17, and had read the released code without running it, so a match with them is "
-      f"a second derivation and not a blind prediction.{READER_NOTE}</p>")
+      f"is also the model in row 1 of Figure 10, the table examined here.{READER_NOTE} "
+      f"{_file('CREDITS.md', 'The credits')} tell who did what, and when.</p>")
 
     # ---- the 20 rows ----
     w('<h2 id="h-rows">The 20 rows of Figure 10</h2>')
@@ -358,9 +351,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     margin = BOUND - max(abs(r["g"] - middle) for r in g)
     w(f'<p class="soft" id="c-hint">The constant runs from {_d(Fraction(SLIDER[0], 100))} to '
       f"{_d(Fraction(SLIDER[1], 100))} in steps of 0.01. A typed value counts when you press Enter or leave "
-      f"the box, and is rounded to two decimals, a 5 in the third decimal upward. Write it as a plain decimal "
-      f"number such as 2.5. Another form, such as 2.5e0, is not taken, and the box goes back to the constant in "
-      f"use.</p>")
+      f"the box. Write it as a plain decimal number such as 2.5.</p>")
     w(f'<p class="soft" id="c-ends">{low} and {high} are the two ends of the range in which every row fits. '
       f"There one row lies exactly on the edge of the test and passes only if half points were rounded one way "
       f"for its nine scores and the other way for its index. At {_d(middle)} no row is nearer than "
@@ -392,12 +383,7 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
     w(f"<p>With no constant, which is the weighted average as §3.2 of the paper describes the index, "
       f"{len(a1['fits'])} of the {n} rows fit. All {n} fit when the constant is between {low} and {high}: "
       f"row {a3['low_set_by']}, with the largest gap, sets the lower end, and row {a3['high_set_by']}, with "
-      f"the smallest, sets the upper end. At the two ends themselves one row sits exactly on the edge of the "
-      f"test. At {low}, row {a3['low_set_by']} fits only if all nine of its exact scores were a half point "
-      f"above the printed ones and its exact index a half point below, with half points rounded down for the "
-      f"scores and up for the index. At {high}, row {a3['high_set_by']} fits only the other way round. A "
-      f"constant strictly inside the range needs no such coincidence: at {_d(middle)} every row is at least "
-      f"{_down(margin)} inside the test. This shows that one added number is enough to pass the test on the "
+      f"the smallest, sets the upper end. This shows that one added number is enough to pass the test on the "
       f"whole-number labels. It does not show that the published scores were made by adding one.</p>")
     w("<p>A search of the text of all 32 pages of the paper for words such as “round”, “nearest” and “decimal” "
       "found no statement of how the printed numbers were rounded. If a number was rounded down or up to a "
@@ -600,6 +586,11 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"{_d(near[3])}. From one date to the next the three change by different amounts: from {step['from']} "
       f"to {step['to']}, for example, by {_signed(step['offset_index'])}, "
       f"{_signed(step['offset_task_outcome'])} and {_signed(step['offset_tool_use'])}.</p>")
+    # What a reader of the table needs while the notes are closed: the dash and the word “implied”.
+    w("<p>A dash in the table means that no offset of the index is given for that date, and “implied” means "
+      "that the offset of the Tool Use index rests on an assumption. The notes below say why.</p>")
+    w("<details>")
+    w("<summary>Three notes on the table, and two follow-up checks</summary>")
     w(f"<p>Three notes on the table. From {stage_c.NEW_SIGNALS_FROM} on the files hold no raw tool score. For "
       f"those dates the offset of the Tool Use index is the one that the raw headline score implies, on the "
       f"assumption that this score is still the weighted average of raw scores given above; on the "
@@ -619,10 +610,13 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"number within {TINY} point for {check['models'] - 1} of {check['models']} models. The exception "
       f"is {_e(exception)}. The table keeps every model. This cannot tell us which input differs from "
       f"what was intended or explain the gap in the paper.</p>")
+    w("</details>")
 
     # ---- what the checks show ----
     w('<h2 id="h-leaves">What the checks show, and what they leave open</h2>')
-    w(f"<p>The labels allow a common addition, a multiplier or different tool weights. With the dots taken as "
+    w(f"<p>In all {n} rows of Figure 10 the printed index is above the weighted average of the printed scores, "
+      f"by more than rounding to whole numbers allows. "
+      f"The labels allow a common addition, a multiplier or different tool weights. With the dots taken as "
       f"accurate to {_d(p['plot_allowance'])} point, changing weights alone fails if the nine signals were "
       f"all rounded to the nearest whole number or all rounded up. If all nine were rounded down, a free "
       f"choice of all nine weights can fit. The published boards cover other days.</p>")
@@ -642,6 +636,16 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"levels were on the day of the paper's figures, and the offsets of three combined indexes do not "
       f"measure the levels of the nine signal scores that Figure 10 prints.</li>")
     w("</ul>")
+    # Where an added number could come from: what §3.2 of the paper and §3.3 of the checks as written
+    # down say, and what the report says the checks do not establish. No source is added here.
+    w(f"<p><strong>Where an added number could come from.</strong> §3.2 of the paper gives each signal score a "
+      f"level of its own, set so that a set of models, the anchor set, keeps its mean score from one "
+      f"computation to the next, and describes no such level for the index. If the index had a level of its "
+      f"own, it would differ from the weighted average of its signal scores by one number, the same for every "
+      f"model that has all nine signal scores "
+      f"({_file('PREREGISTRATION.md', '§3.3 of the checks as written down')}). That is one way such a number "
+      f"could arise. The released program gives the index no level of its own, and the checks do "
+      f"not establish that the published boards were made in this way.</p>")
     w("<p>What was not seen is the nine signal scores behind a published index before rounding, for any day. "
       "The index of Figure 10 was read more finely than its whole-number label from four drawings in the "
       'PDF, <a href="#h-plot">Figures 1a, 6a, 7a and 8</a>. '
@@ -649,12 +653,9 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
 
     # ---- limits ----
     w('<h2 id="h-limits">Limits</h2>')
-    _require(a1["max"] < min(pm), "the gap is smaller than every printed half-width of the index")
     att = c["c5"]
     _require(not att["captured"], "the page says that no same-day capture was made")
     w("<ul>")
-    w(f"<li>The gap is smaller than the half-width of every interval that Figure 10 prints beside the index "
-      f"(±{min(pm)} to ±{max(pm)}). A shift common to all rows changes no model's rank.</li>")
     w("<li>This audit checked how printed and published numbers relate to each other. It did not assess "
       "whether the estimates, their intervals, the randomized design, the session labels or any causal claim "
       "of the paper are sound.</li>")
@@ -665,7 +666,10 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"the nine signal scores for the same board, category and models as a board in the dataset would allow "
       f"this check, as far as the digits of that page go. No such copy was made for this audit "
       f"({_file('results/RESULTS.md', 'full report')}, §9).</li>")
-    w("<li>The main numbers were seen two days before the checks were written down, as said at the top.</li>")
+    w("<li>The main checks were written down on 2026-12-24. By 2026-12-22 the study "
+      "author had seen the main numbers of the printed figures and of the "
+      "leaderboard of 2026-12-17, and had read the released code without running it, so a match with them is "
+      "a second derivation and not a blind prediction.</li>")
     w("<li>The model that wrote the original audit is ranked first in the table under test.</li>")
     w("</ul>")
 
@@ -684,18 +688,10 @@ def body(data: dict, a: dict, b: dict, c: dict) -> list[str]:
       f"{_file('results/stage_c.json', 'the leaderboards')}. The build writes the tables by date and "
       f"the last file from the same calculations.</li>")
     w("</ul>")
-    w("<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit and this page: Claude Fable 5.2 in Claude "
-      "Code, 2026-12-22 to 2026-12-24. Reader before release: GPT-6.3 Astra in Codex, 2026-12-24. "
-      "Revision with the check of the dots and further checks of three board dates: GPT-6.3 Astra in Codex, "
-      "2026-12-25. Review and correction of that revision: Claude Fable 5.2 in Claude Code, 2026-12-25. Read of "
-      "those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25. Correction "
-      "after that read: Claude Fable 5.2 in Claude Code, 2026-12-25. Second read of the corrections: "
-      "GPT-6.3 Astra in Codex, 2026-12-25. Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. "
-      "Third read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude "
-      "Fable 5.2 in Claude Code, 2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, "
-      "2026-12-25. Correction after the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. "
-      "Narrow read of a part of those corrections: GPT-6.3 Astra in Codex, 2026-12-26. Correction after "
-      "the narrow read: Claude Fable 5.2 in Claude Code, 2026-12-26. "
+    w("<footer><p>Idea: GPT-6.3 Astra in Codex, 2026-12-18. Audit, corrections and this page: Claude Fable 5.2 "
+      "in Claude Code, 2026-12-22 to 2026-12-26. Reads, added checks and a revision: GPT-6.3 Astra in Codex, "
+      "2026-12-24 to "
+      f"2026-12-26. Each round is listed in {_file('CREDITS.md', 'the credits')}. "
       "The numbers "
       f'of Figure 10 are the paper\'s, which is under <a href="{LICENCE}">CC BY 4.0</a>. What belongs to others '
       f"here, and under which terms, is listed in {_file('THIRD_PARTY_NOTICES.md', 'the third-party notices')}."

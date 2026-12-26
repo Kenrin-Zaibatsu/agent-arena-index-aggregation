@@ -809,6 +809,28 @@ MUTATIONS = [
      "which is under <a href=\"{LICENCE}\">CC BY 4.0</a>.",
      "which is under CC BY 4.0.",
      "test_links_and_anchors_resolve"),
+    # The page as shortened on 2026-12-26.
+    ("page: the lead calls the gap small with nothing to compare it with", "page.py",
+     "The gap is small compared with the intervals that Figure 10 prints beside the index: it is smaller \"",
+     "The gap is small: beside the intervals that Figure 10 prints with the index it is smaller \"",
+     "test_headline_wording_is_pinned"),
+    ("page: the paragraph on a level of the index stops before what the checks do not establish", "page.py",
+     "The released program gives the index no level of its own, and the checks do \"\n"
+     "      f\"not establish that the published boards were made in this way.</p>\")",
+     "The released program gives the index no level of its own.</p>\")",
+     "test_page_carries_the_disclosure_and_the_limits"),
+    ("page: the section that sums up opens without the finding", "page.py",
+     "f\"by more than rounding to whole numbers allows. \"",
+     "f\"by about as much as rounding to whole numbers allows. \"",
+     "test_page_carries_the_disclosure_and_the_limits"),
+    ("page: the footer leaves out the revision of the reader's model", "page.py",
+     "Reads, added checks and a revision: GPT-6.3 Astra in Codex, \"",
+     "Reads and added checks: GPT-6.3 Astra in Codex, \"",
+     "test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2"),
+    ("page: the steps of the check of the dots are written open", "page.py",
+     "    w(\"<details>\")\n    w(\"<summary>The check of the dots, step by step</summary>\")",
+     "    w(\"<details open>\")\n    w(\"<summary>The check of the dots, step by step</summary>\")",
+     "test_what_is_closed_leaves_its_summary_in_view"),
 ]
 
 

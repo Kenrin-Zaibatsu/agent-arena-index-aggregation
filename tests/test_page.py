@@ -59,9 +59,10 @@ LEAD = ("In short. The paper describes its headline score, the Agent Arena Index
         "every printed number is the nearest whole number to an exact value, the difference can be at most 1. "
         "Rounding down or up keeps it below 2. Adding one number between 2.15 and 3.00 to every weighted average "
         "lets all 20 rows pass the test on whole-number labels. A multiplier or different tool weights can pass "
-        "it too. The dots in Figure 8 put a tighter limit on changing weights alone if their positions are "
-        "accurate enough; how tight depends on how the signal scores were rounded. A shift common to all rows "
-        "changes no model's rank, and the estimates behind the scores were not tested here.")
+        "it too. The gap is small compared with the intervals that Figure 10 prints beside the index: it is "
+        "smaller than the half-width of every one of them (±8 to ±38). A shift common to all rows changes no "
+        "model's rank. This audit describes the gap and does not explain it, and the estimates behind the scores "
+        "were not tested here.")
 
 
 # --------------------------------------------------------------------------
@@ -1391,7 +1392,7 @@ def test_the_planted_fault_check_applies_its_rule_to_each_change(tmp_path):
     # check with a single condition is taken out whole and as its one condition, and nothing else is
     # made twice.
     times = Counter((name, find, replace) for (_, name, find, replace, _), _, _ in plan)
-    assert (len(plan), len(times), max(times.values())) == (434, 409, 2)
+    assert (len(plan), len(times), max(times.values())) == (439, 414, 2)
     twice = {}
     for (label, name, find, replace, _), _, _ in plan:
         if times[name, find, replace] == 2:
@@ -1585,7 +1586,7 @@ def test_the_planted_fault_check_gives_its_whole_plan_to_the_rule(monkeypatch, c
     assert m.main() == 0
     out = capsys.readouterr().out.splitlines()
     (plan, projects, run, before), = given
-    assert plan == whole_plan and len(plan) == (434 if node else 434 - len(SCRIPT_CHANGES))
+    assert plan == whole_plan and len(plan) == (439 if node else 439 - len(SCRIPT_CHANGES))
     assert projects == ["project0", "project1", "project2", "project3"] and m.WORKERS == 4 and run is None
     assert before == dict(zip(unchanged.selected, (m.PASSED, m.PASSED, m.SKIPPED)))
     assert "unchanged copy: 2 passed, 1 skipped" in out[:2]
@@ -1960,40 +1961,22 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     # What the revision added: one check of the drawing and further checks of three board dates, not the board analysis.
     assert ("On 2026-12-25 the same model reviewed the corrected files and revised the audit, adding the Figure 8 "
             "check and further checks of the boards of 18 and 22 November and 17 December.") in texts["README.md"]
-    assert ("On 2026-12-25 the same model reviewed the corrected files and added the check of the plotted positions "
-            "and further checks of three unusual board dates.") in read.text
+    assert ("Claude Fable 5.2 made the corrections after each read. GPT-6.3 Astra also revised the files once, "
+            "adding checks of its own. GPT-6.3 Astra is the model in row 2 of Figure 10.") in read.text
     assert ("On 2026-12-25 the same model, GPT-6.3 Astra in Codex, reviewed the corrected files and added the "
             "Figure 8 check (§4.1) and further checks of the boards of 18 and 22 November and 17 December (§9).") \
         in texts["report"]
     assert "**GPT-6.3 Astra in Codex**, the reader's model again, reviewed the corrected files on 2026-12-25" \
         in texts["CREDITS.md"]
-    for footer in ("Revision with the check of the dots and further checks of three board dates: GPT-6.3 Astra in "
-                   "Codex, 2026-12-25.",
-                   "Review and correction of that revision: Claude Fable 5.2 in Claude Code, 2026-12-25.",
-                   "Read of those corrections, with two further readings of the PDF: GPT-6.3 Astra in Codex, 2026-12-25.",
-                   "Correction after that read: Claude Fable 5.2 in Claude Code, 2026-12-25.",
-                   "Second read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25.",
-                   "Correction after it: Claude Fable 5.2 in Claude Code, 2026-12-25. Third read of the corrections: "
-                   "GPT-6.3 Astra in Codex, 2026-12-25. Correction after that one: Claude Fable 5.2 in Claude Code, "
-                   "2026-12-25. Fourth read of the corrections: GPT-6.3 Astra in Codex, 2026-12-25. Correction after "
-                   "the fourth read: Claude Fable 5.2 in Claude Code, 2026-12-25. Narrow read of a part of those "
-                   "corrections: GPT-6.3 Astra in Codex, 2026-12-26. Correction after the narrow read: Claude Fable "
-                   "5.2 in Claude Code, 2026-12-26. The numbers of Figure 10"):
-        assert footer in read.text, footer
-    # The whole list of the footer, in order: who did what. Every read is the reader's model's and
-    # every correction the writer's.
+    # The footer in short, in order: who did what. The reads are the reader's model's, and the audit,
+    # the corrections and the page the writer's. The rounds are listed in the credits.
     footer = read.text[read.text.index("Idea: GPT-6.3 Astra in Codex, 2026-12-18."):]
     reader, writer = "GPT-6.3 Astra in Codex", "Claude Fable 5.2 in Claude Code"
-    assert re.findall(r"([A-Z][^:.]*): ([^,]+), 2026-12-", footer) == [
-        ("Idea", reader), ("Audit and this page", writer), ("Reader before release", reader),
-        ("Revision with the check of the dots and further checks of three board dates", reader),
-        ("Review and correction of that revision", writer),
-        ("Read of those corrections, with two further readings of the PDF", reader),
-        ("Correction after that read", writer), ("Second read of the corrections", reader),
-        ("Correction after it", writer), ("Third read of the corrections", reader),
-        ("Correction after that one", writer), ("Fourth read of the corrections", reader),
-        ("Correction after the fourth read", writer), ("Narrow read of a part of those corrections", reader),
-        ("Correction after the narrow read", writer)]
+    assert re.findall(r"([A-Z][^:.]*): ([^,]+), 2026-12-(\d\d)(?: to 2026-12-(\d\d))?", footer) == [
+        ("Idea", reader, "18", ""), ("Audit, corrections and this page", writer, "22", "26"),
+        ("Reads, added checks and a revision", reader, "24", "26")]
+    # A link's words are read as a piece of their own, so a space stands before the full stop after them.
+    assert "2026-12-26. Each round is listed in the credits . The numbers of Figure 10" in footer
     for name, words in texts.items():
         assert "the board checks" not in words and "checks of the dots and of the board dates" not in words, name
         assert "recomputed its numbers" not in words and "recomputed their numbers" not in words, name
@@ -2137,7 +2120,9 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
         assert phrase in texts["CREDITS.md"], phrase
     assert "Claude Sonnet 5.6" not in " ".join(row["model"] for row in data["figure10"])
     assert any(row["model"].startswith("Claude Sonnet 5.5") for row in data["figure10"])
-    for name in ("README.md", "report", "page"):
+    # The rounds of reads and corrections are told in the README and the report, and in the credits.
+    assert "returned 17 points" not in texts["page"] and "narrow brief" not in texts["page"]
+    for name in ("README.md", "report"):
         assert "returned 17 points, among them two further readings of the PDF" in texts[name], name
         assert ("GPT-6.3 Astra in Codex then read those corrections as well, in the session in which it had made its "
                 "revision") in texts[name], name
@@ -2154,12 +2139,11 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     # The first round of corrections, with its subject.
     assert ("Claude Fable 5.2 then reviewed that revision, recomputed those additions with separate code and "
             "corrected eight points; two of those corrections add to the analysis of the dots.") in texts["README.md"]
-    for name in ("report", "page"):
-        assert ("Claude Fable 5.2 then reviewed those additions, recomputed them with separate code and corrected "
-                "eight points; two of those corrections add to the analysis of the dots") in texts[name], name
-    for name in ("README.md", "report", "page"):
+    assert ("Claude Fable 5.2 then reviewed those additions, recomputed them with separate code and corrected "
+            "eight points; two of those corrections add to the analysis of the dots") in texts["report"]
+    for name in ("README.md", "report"):
         assert len(re.findall(r"corrected eight points", texts[name])) == 1, name
-    for name in ("README.md", "page"):
+    for name in ("README.md",):
         assert ("and returned 16 further points, which Claude Fable 5.2 checked and corrected. GPT-6.3 Astra in "
                 "Codex read those corrections too, in a new session, and returned 20 more points, which Claude "
                 "Fable 5.2 checked and corrected as well. In another new session GPT-6.3 Astra in Codex read those "
@@ -2167,8 +2151,7 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
                 "resolved with a new fault at the same place, and returned 21 more points, which Claude Fable 5.2 "
                 "checked and corrected. On 2026-12-26 GPT-6.3 Astra in Codex read a part of those corrections "
                 "with a narrow brief (") in texts[name], name
-        bracket, credits = {"README.md": ("the paragraph “Both at once” in §4 of the report", "`CREDITS.md`"),
-                            "page": ("one paragraph of the report", "the credits")}[name]
+        bracket, credits = {"README.md": ("the paragraph “Both at once” in §4 of the report", "`CREDITS.md`")}[name]
         assert (f"with a narrow brief ({bracket}, the two points it had graded necessary, and the account of who "
                 f"did what): it found both points resolved and returned three points on the wording of {credits}, "
                 "which Claude Fable 5.2 checked and corrected. The corrections of the other 19 points") in texts[name], name
@@ -2209,8 +2192,8 @@ def test_the_reviser_of_2026_12_25_is_named_as_the_model_of_row_2(read, rendered
     # §4.1 gained numbers after each of the two reads, so neither is said to have recomputed “the numbers of §4.1”.
     assert "recomputed the numbers then in §4.1 and returned 16 further points" in texts["report"]
     assert "recomputed the numbers of §4.1" not in texts["report"]
+    assert "recomputed the numbers then given for the dots with code of its own" in texts["README.md"]
     for name in ("README.md", "page"):
-        assert "recomputed the numbers then given for the dots with code of its own" in texts[name], name
         assert "recomputed the numbers of the dots" not in texts[name], name
     assert "or the reason for any change" not in texts["CREDITS.md"]
     assert "no explanation of the changes accompanied the files" not in texts["CREDITS.md"]
@@ -2302,7 +2285,7 @@ def _inline_sizes(text: str) -> list[tuple[str, str]]:
     parser = NoteOfTheChart()
     parser.feed(text)
     assert len(parser.found) == 1 and not parser.open
-    assert [tag for tag, _, _ in parser.found[0]] == ["html", "body", "main", "figure", "p"]
+    assert [tag for tag, _, _ in parser.found[0]] == ["html", "body", "main", "details", "figure", "p"]
     return [(tag, style) for tag, _, style in parser.found[0] if SIZE.search(_plain(style))]
 
 
@@ -2331,8 +2314,8 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
     assert "<link" not in text.replace('<link rel="icon"', "")
     assert ".errors .soft { margin: 4px 0 0; }" in style
     # Every rule that sets a size, with every size it sets. The note is a paragraph of class `soft` in a
-    # figure of class `errors`, inside `main`: none of these, and no rule for `p` or `figure`, is in the
-    # list. `body` is: it sets the size of running text, once.
+    # figure of class `errors`, inside `details` and `main`: none of these, and no rule for `p`, `figure`,
+    # `details` or `summary`, is in the list. `body` is: it sets the size of running text, once.
     sizes = [("body", ['16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif']),
              ("h1", ["clamp(26px, 5vw, 34px)"]), ("h2", ["21px"]),
              ("code", ["0.92em ui-monospace, Consolas, monospace"]),
@@ -2376,12 +2359,54 @@ def test_the_note_under_the_error_chart_has_the_size_of_the_page(text):
     assert sorted(twice) != sorted(sizes)
 
 
-def test_page_carries_the_disclosure_and_the_limits(read):
+def test_what_is_closed_leaves_its_summary_in_view(text, read):
+    """Two parts of the page are closed until a reader opens them. Their headings and what sums them up stay outside."""
+    opens = [m.start() for m in re.finditer("<details", text)]
+    closes = [m.start() for m in re.finditer("</details>", text)]
+    assert len(opens) == len(closes) == 2 and opens[0] < closes[0] < opens[1] < closes[1]
+    assert text.count("<details>") == 2 and text.count("<summary>") == 2    # neither is written open
+    # The steps of the check of the dots: the heading and the paragraph that sums them up come first.
+    heading, summed = text.index('<h2 id="h-plot">'), text.index("<strong>Added after the original checks.</strong>")
+    assert heading < summed < opens[0] and text.index("</h2>", heading) < summed
+    assert ("Added after the original checks. The slider uses whole numbers. Figure 8 draws the same index with "
+            "finer spacing. Its dots put a tighter limit on changing weights alone if their positions are accurate "
+            "enough; how tight depends on how the signal scores were rounded. A common addition and a multiplier "
+            "each still fit. The steps, with what Figures 1a, 6a and 7a add, are set out below and in §4.1 of "
+            "the full report .") in read.text
+    inside = text[opens[0]:closes[0]]
+    assert "<summary>The check of the dots, step by step</summary>" in inside
+    for figure in ("Figure 1a", "Figure 6a", "Figure 7a"):      # what the summary says is below is below
+        assert figure in inside, figure
+    assert 'id="h-' not in inside and 'id="h-' not in text[opens[1]:closes[1]]   # no heading that a link names
+    # The notes under the table of offsets: the table, and what its dash and its word “implied” mean, come first.
+    table, note = text.index('<table id="offsets"'), text.index("<p>A dash in the table means")
+    assert table < text.index("</table>", table) < note < opens[1]
+    assert ("A dash in the table means that no offset of the index is given for that date, and “implied” means "
+            "that the offset of the Tool Use index rests on an assumption. The notes below say why.") in read.text
+    offsets = read.tables["offsets"]["body"]
+    assert sum(row[1] == "—" for row in offsets) == 2 and any("(implied)" in row[4] for row in offsets)
+    notes = text[opens[1]:closes[1]]
+    assert "<summary>Three notes on the table, and two follow-up checks</summary>" in notes
+    assert "so no offset of the index is given in this table" in notes and "on the assumption that" in notes
+
+
+def test_page_carries_the_disclosure_and_the_limits(read, rendered):
     words = read.text
+    # The report holds the two statements that the page's paragraph on an added number rests on.
+    assert ("§3.2 of the paper describes an offset for each signal, set from that signal's anchor set, and "
+            "describes none for the index. The released program adds none to the index (§8).") in rendered
+    assert "The checks do not establish that the published boards were anchored separately." in rendered
     assert "Claude Fable 5.2 is also the model in row 1 of Figure 10, the table examined here." in words
     assert "The model that wrote the original audit is ranked first in the table under test." in words
     assert "The model that wrote this audit" not in words
-    assert "changes no model's rank, and the estimates behind the scores were not tested here." in words
+    # The size is said beside what it is small against, in the report's two statements.
+    assert ("The gap is small compared with the intervals that Figure 10 prints beside the index: it is smaller "
+            "than the half-width of every one of them (±8 to ±38). A shift common to all rows changes no model's "
+            "rank.") in words
+    assert "The gap is small:" not in words and "The gap is small." not in words
+    assert ("A shift common to all rows changes no model's rank. The gap is smaller than the half-width of every "
+            "printed interval of the index (±8 to ±38).") in rendered
+    assert "does not explain it, and the estimates behind the scores were not tested here." in words
     assert "It does not show that the published scores were made by adding one." in words
     assert "this audit describes the gap of Figure 10 and does not explain it." in words
     assert "had read the released code without running it" in words
@@ -2391,6 +2416,41 @@ def test_page_carries_the_disclosure_and_the_limits(read):
     assert "automated visitors" not in words and "written by a program" not in words
     assert "GPT-6.3 Astra in Codex, a model of another family and the one that first raised the question" in words
     assert "GPT-6.3 Astra is the model in row 2 of Figure 10." in words
+    # The page gives the two models, their rows and the limit of the checking in short; the rounds of
+    # reads and corrections are in the credits, which the page links twice.
+    assert ("So every part of this audit was written by one of the two models in rows 1 and 2 of Figure 10, and "
+            "every check of it came from their two model families. Of the corrections after GPT-6.3 Astra's last "
+            "full read, that model read only a part. The rest of them, and the shortening of this page on "
+            "2026-12-26, were checked only within the writer's model family.") in words
+    assert "The final corrections" not in words
+    assert ("The corrections of the other 19 points and of the three points of that narrow read have been checked "
+            "only within the writer's model family. The same holds for the shortening of the reader page on "
+            "2026-12-26.") in tidy(hand_written("CREDITS.md"))
+    # What was known before the checks were written down is said once, among the limits, in full.
+    assert ("The main checks were written down on 2026-12-24. By 2026-12-22 the study author had seen the main "
+            "numbers of the printed figures and of the leaderboard of 2026-12-17, and had read the released code "
+            "without running it, so a match with them is a second derivation and not a blind prediction.") in words
+    assert words.index("By 2026-12-22 the study author") > words.index("Limits")
+    assert words.count("written down on 2026-12-24") == 2 and "as said at the top" not in words
+    assert "The credits tell who did what, and when." in words
+    assert read.links.count(page.LINK_BASE + "CREDITS.md") == 2
+    # What the page says an added number could come from is what the report says, and no more.
+    assert ("Where an added number could come from. §3.2 of the paper gives each signal score a level of its own, "
+            "set so that a set of models, the anchor set, keeps its mean score from one computation to the next, "
+            "and describes no such level for the index.") in words
+    # The sentence that calls it a way follows the case it speaks of, not the released program.
+    assert ("If the index had a level of its own, it would differ from the weighted average of its signal scores "
+            "by one number, the same for every model that has all nine signal scores ( §3.3 of the checks as "
+            "written down ). That is one way such a number could arise. The released program gives the index no "
+            "level of its own, and the checks do not establish that the published boards were made in this "
+            "way.") in words
+    assert "This is a way" not in words
+    # The finding opens the section that sums up.
+    assert ("In all 20 rows of Figure 10 the printed index is above the weighted average of the printed scores, by "
+            "more than rounding to whole numbers allows. The labels allow a common addition, a multiplier or "
+            "different tool weights.") in words
+    for gone in ("probably", "is anchored separately", "explains the gap"):
+        assert gone not in words, gone
 
 
 def test_every_write_up_says_which_model_is_ranked_first(rendered):

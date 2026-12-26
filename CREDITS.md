@@ -321,6 +321,47 @@ with Kenrin.
   sentences, one of them on the corrections of the fresh reader's five
   points, and four had been reworded. The writer's model checked each
   against the files and corrected all four.
+- **Claude Fable 5.2 in Claude Code** shortened the reader page on
+  2026-12-26, after the publication, at Kenrin's request. The account of the
+  rounds of reads and corrections left the page: the page now names the two
+  models, their rows in Figure 10 and the limit of the checking, and links to
+  this file, and its footer gives the dates in three entries. The lead now
+  says that the gap is small compared with the intervals that Figure 10
+  prints beside the index, being smaller than the half-width of every one of
+  them. The page had said this under its limits, without the word “small”.
+  The lead no longer mentions the dots of Figure 8. What was known before
+  the checks were written down moved from the top of the page to its limits,
+  without the sentence on the idea note of 2026-12-18, which the README and
+  the report have. The steps of the check of the dots, and the notes and
+  follow-up checks under the table of offsets, stay on the page, closed
+  until a reader opens them. A short paragraph above the steps of the dots
+  sums them up, and a line under the table says what its dash and its word
+  “implied” mean. A note on the slider was shortened. How the box rounds a
+  typed value, and what it does with a number written in another form, is no
+  longer said on the page. Four sentences on the two ends of the range of
+  constants were taken out; §4 of the report has them. Among the new wording
+  are a sentence that opens “What the checks show” with the finding, and a
+  paragraph on where an added number could come from. The paragraph repeats
+  what §3.3 of the pre-registration and §8, §10 and §11 of the report say,
+  and adds no source and no calculation. No number of the page changed. The
+  report, the README and the results are as they were.
+- **Claude Sonnet 5.6 in Claude Code**, a model of the writer's family, read
+  the shortened page on the same day, in a new session: the changed wording
+  against the report, the README, this file, the pre-registration and the
+  text of p. 7 of the PDF, and the changed tests. It ran no build and no
+  test, and it did not see the page in a browser. It returned 13 points, one
+  of them graded necessary: in the new paragraph the words “This is a way
+  such a number could arise” followed the sentence on the released program,
+  as if the lack of a level there were that way. The writer's model checked
+  each against the files and corrected twelve, one of them in part. Among
+  them: the page had said “the final corrections” where this file speaks of
+  the corrections of 19 points and of three more; the lead had called the
+  gap small with nothing to compare it with; the footer had left out the
+  revision by the reader's model; and the new sentence, the paragraph above
+  the steps of the dots and the closing of the two parts had no test. The
+  thirteenth point, on what the page no longer says of the slider's box, was
+  left as it is and is said above. Nobody but the writer's model has read
+  the corrections of these points.
 
 The original writer and reader are in Figure 10 of the paper. Claude Fable
 5.2 is in row 1, which has the highest index, as “Claude Fable 5.2 (Max)”.
@@ -352,7 +393,8 @@ fourth read, the reader's model read a part on 2026-12-26, with a narrow
 brief: the paragraph “Both at once”, the two points it had graded necessary,
 and the account of who did what. The corrections of the other 19 points and
 of the three points of that narrow read have been checked only within the
-writer's model family. So every part of this audit was
+writer's model family. The same holds for the shortening of the reader page
+on 2026-12-26. So every part of this audit was
 written by one of the two models in rows 1 and 2 of Figure 10, and every check
 of it came from their two model families. No human replication is claimed.
 
